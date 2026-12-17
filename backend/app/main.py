@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import background, clipper, db, local_tools, media, providers, transcription
+from . import background, bpm as bpm_module, clipper, db, local_tools, media, providers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -657,3 +657,37 @@ async def media_pdf_text(file: UploadFile = File(...), summarize: bool = Form(Fa
     if summarize and full:
         result["summary"] = local_tools.summarize({"brief": full})
     return result
+
+
+@app.post("/api/media/bpm")
+async def media_bpm(file: UploadFile = File(...)):
+    """Estimate audio tempo (BPM) locally; classical DSP, labelled honestly."""
+    path = None
+    try:
+        path = media.save_upload(file.filename or "", await file.read())
+        return {"filename": file.filename, **bpm_module.estimate_bpm(path)}
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if path:
+            path.unlink(missing_ok=True)
+
+
+@app.post("/api/media/burn-subtitles")
+async def media_burn_subtitles(file: UploadFile = File(...),
+                               srt: str = Form(...),
+                               font_size: int = Form(28)):
+    """Burn SRT captions into a video locally and return the MP4."""
+    src = None
+    try:
+        src = media.save_upload(file.filename or "", await file.read())
+        if src.suffix.lower() not in media.VIDEO_EXT:
+            raise HTTPException(422, "Hanya file video yang didukung.")
+        dst = media.burn_subtitles(src, srt, font_size)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if src:
+            src.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-captioned.mp4",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))

@@ -8,6 +8,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- BPM analyzer lokal (autokorelasi onset, tanpa dependency baru; terverifikasi
+  119,4 BPM pada click track 120 BPM).
+- Caption burn-in: bakar subtitle SRT ke video via libass/FFmpeg.
 - PDF Assistant lokal: ekstrak teks per halaman (pypdf) + ringkasan ekstraktif;
   PDF scan tanpa teks tertanam dilaporkan jujur.
 - Perbesar gambar 2×/4× Lanczos (dilabeli bukan AI super-resolution).

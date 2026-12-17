@@ -299,3 +299,28 @@ def test_pdf_text_extraction_and_upscale():
     assert resp.status_code == 200
     out = Image.open(_io.BytesIO(resp.content))
     assert out.size == (100, 80)
+
+
+def test_bpm_and_burn_subtitles():
+    import array as _array, math as _math, wave as _wave
+    sr, dur = 22050, 16
+    samples = _array.array("h", [0] * (sr * dur))
+    for i in range(dur * 2):  # 120 BPM clicks
+        start = int(i * 0.5 * sr)
+        for j in range(int(0.05 * sr)):
+            samples[start + j] = int(20000 * _math.sin(2 * _math.pi * 880 * j / sr)
+                                     * (1 - j / (0.05 * sr)))
+    buf = io.BytesIO()
+    with _wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes(samples.tobytes())
+    resp = client.post("/api/media/bpm",
+                       files={"file": ("click.wav", io.BytesIO(buf.getvalue()),
+                                       "audio/wav")})
+    assert resp.status_code == 200
+    assert 112 <= resp.json()["bpm"] <= 128
+
+    bad = client.post("/api/media/burn-subtitles",
+                      files={"file": ("x.mp4", io.BytesIO(b"0"), "video/mp4")},
+                      data={"srt": "bukan srt"})
+    assert bad.status_code == 422

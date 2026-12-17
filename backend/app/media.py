@@ -223,3 +223,32 @@ def cut_clip(path: Path, start: float, end: float, aspect: str = "9:16") -> Path
         dst.unlink(missing_ok=True)
         raise MediaError("FFmpeg gagal memotong klip. Pastikan file tidak rusak.")
     return dst
+
+
+def burn_subtitles(src: Path, srt_text: str, font_size: int = 28) -> Path:
+    """Render SRT captions into the video pixels (libass via FFmpeg).
+    The SRT is written to a temp file in the data dir; the filter path is
+    escaped for FFmpeg's filter parser."""
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    if "-->" not in srt_text:
+        raise MediaError("Teks subtitle SRT tidak valid (tidak ada penanda waktu).")
+    font_size = max(12, min(int(font_size), 72))
+    srt_path = settings.uploads_dir / f"{uuid.uuid4().hex}.srt"
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
+    srt_path.write_text(srt_text, encoding="utf-8")
+    escaped = str(srt_path).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+    style = (f"FontName=DejaVu Sans,FontSize={font_size},Bold=1,"
+             "PrimaryColour=&HFFFFFF,OutlineColour=&H80000000,Outline=2,"
+             "Alignment=2,MarginV=40")
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src),
+           "-vf", f"subtitles='{escaped}':force_style='{style}'",
+           "-c:a", "copy", str(dst)]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
+    finally:
+        srt_path.unlink(missing_ok=True)
+    if result.returncode != 0:
+        dst.unlink(missing_ok=True)
+        raise MediaError(f"FFmpeg gagal membakar subtitle: {result.stderr[-300:]}")
+    return dst

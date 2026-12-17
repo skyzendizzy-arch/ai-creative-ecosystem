@@ -854,6 +854,36 @@ function MediaPage() {
     finally { setBusy(false); }
   };
   const [pdfText, setPdfText] = useState('');
+  const [bpmResult, setBpmResult] = useState('');
+  const [srtText, setSrtText] = useState('');
+  const runBpm = async () => {
+    setBusy(true); setError('');
+    try {
+      const resp = await upload('/api/media/bpm');
+      if (resp) {
+        const d = await resp.json();
+        setBpmResult(`Tempo terdeteksi: ${d.bpm} BPM\nKandidat: ` +
+          d.candidates.map((c: { bpm: number; confidence: number }) =>
+            `${c.bpm} BPM (${Math.round(c.confidence * 100)}%)`).join(', ') +
+          `\nMetode: ${d.method}`);
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
+  const runBurn = async () => {
+    setBusy(true); setError('');
+    try {
+      const resp = await upload('/api/media/burn-subtitles', { srt: srtText });
+      if (resp) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'ace-captioned.mp4'; a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runPdf = async () => {
     setBusy(true); setError(''); setPdfText('');
     try {
@@ -961,6 +991,20 @@ function MediaPage() {
         <button className="btn primary" disabled={busy || !file} onClick={runPdf}>
           {busy ? 'Memproses…' : 'Ekstrak Teks + Ringkas PDF'}</button>
         {pdfText && <pre className="prompt-box">{pdfText}</pre>}
+      </div>
+      <div className="panel">
+        <h3>BPM Analyzer & Caption Burn-in</h3>
+        <p className="muted">Deteksi tempo audio lokal (estimasi DSP klasik), dan bakar
+          subtitle SRT ke piksel video agar caption tampil di semua platform.</p>
+        <div className="row">
+          <button className="btn" disabled={busy || !file} onClick={runBpm}>Deteksi BPM</button>
+        </div>
+        {bpmResult && <pre className="prompt-box">{bpmResult}</pre>}
+        <label className="field"><span>Subtitle SRT (tempel dari hasil transkripsi/auto-clipper)</span>
+          <textarea rows={5} value={srtText} onChange={(e) => setSrtText(e.target.value)}
+            placeholder={'1\n00:00:00,000 --> 00:00:02,000\nHalo dunia'} /></label>
+        <button className="btn primary" disabled={busy || !file || !srtText.includes('-->')}
+          onClick={runBurn}>{busy ? 'Memproses…' : 'Bakar Caption ke Video & Unduh'}</button>
       </div>
       <div className="panel">
         <h3>Auto-Clipper — Usulan Klip Otomatis</h3>
