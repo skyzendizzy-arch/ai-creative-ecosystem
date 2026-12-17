@@ -5,7 +5,7 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-18
 
 ### Added
 - Picture-in-picture (video kecil di pojok, gaya reaction/facecam).
@@ -46,7 +46,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
   mastering. Video disalin tanpa re-encode gambar.
 
-## [Unreleased]
+## [0.9.0] - 2026-12-18
 
 ### Added
 - Preset color grade video: vivid, warm, cool, hitam-putih, vintage.
