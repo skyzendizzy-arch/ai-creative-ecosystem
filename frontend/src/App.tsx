@@ -1847,9 +1847,24 @@ function MediaPage() {
             : ''}</p>
         <label className="field"><span>Bahasa ucapan</span>
           <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="">Deteksi otomatis (disarankan)</option>
             <option value="id">Bahasa Indonesia</option>
             <option value="en">English</option>
-            <option value="">Deteksi otomatis</option>
+            <option value="ms">Bahasa Melayu</option>
+            <option value="ja">日本語</option>
+            <option value="zh">中文</option>
+            <option value="tl">Filipino</option>
+            <option value="th">ไทย</option>
+            <option value="vi">Tiếng Việt</option>
+            <option value="ko">한국어</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ar">العربية</option>
+            <option value="ur">اردو</option>
+            <option value="bn">বাংলা</option>
+            <option value="my">မြန်မာ</option>
+            <option value="km">ខ្មែរ</option>
+            <option value="lo">ລາວ</option>
+            <option value="es">Español</option>
           </select></label>
         <div className="actions wrap">
           <button className="btn primary" disabled={busy || !file}
