@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Potong video per 60 detik menjadi ZIP (status/story).
 - Ekstrak frame video menjadi ZIP JPG (1 fps, maks 60 frame).
 
 ## [1.2.0] - 2026-12-18

@@ -655,3 +655,30 @@ def extract_frames(src: Path, fps: float = 1.0, max_frames: int = 60) -> Path:
         frame.unlink(missing_ok=True)
     tmpdir.rmdir()
     return dst
+
+
+def split_video(src: Path, seconds: int = 60) -> Path:
+    """Split a video into equal parts (for status/story limits) as ZIP."""
+    import zipfile
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    if not (5 <= seconds <= 3600):
+        raise MediaError("Durasi bagian harus 5–3600 detik.")
+    tmpdir = settings.uploads_dir / uuid.uuid4().hex
+    tmpdir.mkdir(parents=True, exist_ok=True)
+    result = subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-i", str(src),
+         "-c", "copy", "-f", "segment", "-segment_time", str(seconds),
+         "-reset_timestamps", "1", str(tmpdir / "bagian-%03d.mp4")],
+        capture_output=True, text=True, timeout=1800)
+    parts = sorted(tmpdir.glob("*.mp4"))
+    if result.returncode != 0 or not parts:
+        raise MediaError(f"FFmpeg gagal memotong video: {result.stderr[-300:]}")
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.zip"
+    with zipfile.ZipFile(dst, "w", zipfile.ZIP_STORED) as zf:
+        for part in parts:
+            zf.write(part, part.name)
+    for part in parts:
+        part.unlink(missing_ok=True)
+    tmpdir.rmdir()
+    return dst

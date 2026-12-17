@@ -1263,6 +1263,25 @@ async def media_frames(file: UploadFile = File(...), fps: float = Form(1.0)):
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/split")
+async def media_split(file: UploadFile = File(...),
+                      seconds: int = Form(60)):
+    """Split video into equal parts (ZIP) locally."""
+    src = None
+    try:
+        src = media.save_upload(file.filename or "", await file.read())
+        if src.suffix.lower() not in media.VIDEO_EXT:
+            raise HTTPException(422, "File harus video.")
+        dst = media.split_video(src, seconds)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if src:
+            src.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-bagian-video.zip",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()

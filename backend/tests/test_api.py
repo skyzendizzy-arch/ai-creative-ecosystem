@@ -889,6 +889,21 @@ def test_extract_frames(tmp_path):
     assert len(names) >= 2 and names[0].endswith(".jpg")
 
 
+def test_split_video(tmp_path):
+    import io, shutil, subprocess, zipfile
+    if not shutil.which("ffmpeg"):
+        return
+    src = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "testsrc=duration=12:size=320x240:rate=10",
+                    "-g", "10", str(src)], capture_output=True, check=True)
+    r = client.post("/api/media/split", data={"seconds": "5"},
+                    files={"file": ("v.mp4", src.read_bytes(), "video/mp4")})
+    assert r.status_code == 200
+    names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
+    assert len(names) >= 2
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

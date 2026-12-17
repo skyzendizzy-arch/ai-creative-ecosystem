@@ -1399,6 +1399,25 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const runSplit = async () => {
+    if (!file) return;
+    setBusy(true); setError('');
+    try {
+      const form = new FormData();
+      form.append('file', file); form.append('seconds', '60');
+      const token = localStorage.getItem('ace-token') ?? '';
+      const resp = await fetch('/api/media/split', {
+        method: 'POST', body: form,
+        headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) throw new Error('Gagal memotong video (file harus video).');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ace-bagian-video.zip'; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runAudiogram = async () => {
     if (!file || !secondFile) return;
     setBusy(true); setError('');
@@ -1664,6 +1683,8 @@ function MediaPage() {
               onClick={runPip}>PiP (video kecil di pojok)</button>
             <button className="btn" disabled={busy || !file}
               onClick={runFrames}>Ekstrak frame (ZIP JPG)</button>
+            <button className="btn" disabled={busy || !file}
+              onClick={runSplit}>Potong per 60 detik (ZIP)</button>
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runAudiogram}>Audiogram (audio+gambar) & Unduh</button>
           </div></label>
