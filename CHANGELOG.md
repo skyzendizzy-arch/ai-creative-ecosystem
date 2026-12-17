@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Kartu kutipan 1080×1080 (tema gelap/terang/sunset).
 - Gambar perbandingan sebelum/sesudah berlabel.
 
 ## [1.4.0] - 2026-12-18

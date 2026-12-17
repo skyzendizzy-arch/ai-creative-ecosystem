@@ -1480,6 +1480,27 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const runQuoteCard = async () => {
+    const text = window.prompt('Teks kutipan:') ?? '';
+    if (!text.trim()) return;
+    const author = window.prompt('Penulis (boleh kosong):') ?? '';
+    setBusy(true); setError('');
+    try {
+      const form = new FormData();
+      form.append('text', text); form.append('author', author);
+      const token = localStorage.getItem('ace-token') ?? '';
+      const resp = await fetch('/api/media/quote-card', {
+        method: 'POST', body: form,
+        headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) throw new Error('Gagal membuat kartu kutipan.');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ace-quote-card.jpg'; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runAudiogram = async () => {
     if (!file || !secondFile) return;
     setBusy(true); setError('');
@@ -1751,6 +1772,8 @@ function MediaPage() {
               onClick={runMeme}>Teks Meme (atas/bawah)</button>
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runCompare}>Sebelum/Sesudah (2 gambar)</button>
+            <button className="btn" disabled={busy}
+              onClick={runQuoteCard}>Kartu Kutipan 1080×1080</button>
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runAudiogram}>Audiogram (audio+gambar) & Unduh</button>
           </div></label>

@@ -948,6 +948,18 @@ def test_side_by_side():
     assert Image.open(io.BytesIO(r.content)).size == (1440, 720)
 
 
+def test_quote_card():
+    import io
+    from PIL import Image
+    r = client.post("/api/media/quote-card",
+                    data={"text": "Konsistensi mengalahkan intensitas.",
+                          "author": "Sky", "theme": "sunset"})
+    assert r.status_code == 200
+    assert Image.open(io.BytesIO(r.content)).size == (1080, 1080)
+    assert client.post("/api/media/quote-card",
+                       data={"text": "  "}).status_code == 422
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

@@ -797,3 +797,46 @@ def side_by_side(first: Path, second: Path,
     dst = settings.uploads_dir / f"{uuid.uuid4().hex}.jpg"
     canvas.save(dst, quality=92, optimize=True)
     return dst
+
+
+def quote_card(text: str, author: str = "", theme: str = "dark") -> Path:
+    """Quote card image 1080x1080 (Pillow, local, no AI)."""
+    from PIL import Image, ImageDraw, ImageFont
+    text = text.strip()[:280]
+    if not text:
+        raise MediaError("Isi teks kutipan.")
+    themes = {"dark": ((18, 18, 28), (245, 245, 250), (150, 150, 175)),
+              "light": ((250, 248, 243), (30, 30, 40), (110, 110, 125)),
+              "sunset": ((88, 28, 52), (255, 240, 230), (255, 190, 160))}
+    bg, fg, muted = themes.get(theme, themes["dark"])
+    img = Image.new("RGB", (1080, 1080), bg)
+    draw = ImageDraw.Draw(img)
+    def load(size):
+        try:
+            return ImageFont.truetype(
+                "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", size)
+        except Exception:
+            return ImageFont.load_default()
+    font = load(56 if len(text) <= 120 else 44)
+    words, lines, current = text.split(), [], ""
+    for word in words:
+        trial = f"{current} {word}".strip()
+        if draw.textlength(trial, font=font) <= 880:
+            current = trial
+        else:
+            lines.append(current); current = word
+    if current:
+        lines.append(current)
+    line_h = (56 if len(text) <= 120 else 44) + 18
+    y = (1080 - line_h * len(lines)) // 2 - 40
+    draw.text((540, y - 90), "\u201c", font=load(90), fill=muted, anchor="mm")
+    for line in lines:
+        draw.text((540, y + line_h // 2), line, font=font, fill=fg,
+                  anchor="mm")
+        y += line_h
+    if author.strip():
+        draw.text((540, y + 50), f"— {author.strip()[:60]}",
+                  font=load(34), fill=muted, anchor="mm")
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.jpg"
+    img.save(dst, quality=92, optimize=True)
+    return dst

@@ -1343,6 +1343,18 @@ async def media_compare(file: UploadFile = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/quote-card")
+async def media_quote_card(text: str = Form(...), author: str = Form(""),
+                           theme: str = Form("dark")):
+    """Quote card image generated locally (no AI)."""
+    try:
+        dst = media.quote_card(text, author, theme)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    return FileResponse(dst, filename="ace-quote-card.jpg",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()
