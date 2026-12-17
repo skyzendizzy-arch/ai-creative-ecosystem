@@ -531,7 +531,37 @@ function AgentsPage() {
       setName(''); setSteps([]); load();
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan workflow.'); }
   };
+  type Manual = { workflow: Workflow; index: number; brief: string; output: string };
+  const [manual, setManual] = useState<Manual | null>(null);
+  const runManualStep = async (workflow: Workflow, index: number, stepBrief: string) => {
+    setBusy(true); setError('');
+    try {
+      const skillId = workflow.steps[index].skill_id;
+      const data = await api<{ output: string }>(`/api/skills/${skillId}/execute`, {
+        method: 'POST',
+        body: JSON.stringify({ inputs: { brief: stepBrief, language: 'Bahasa Indonesia' } }) });
+      setManual({ workflow, index, brief: stepBrief, output: data.output });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Langkah gagal.');
+      setManual(null);
+    } finally { setBusy(false); }
+  };
+  const approveManual = async () => {
+    if (!manual) return;
+    setResults((prev) => [...prev, {
+      step: manual.index + 1,
+      skill_id: manual.workflow.steps[manual.index].skill_id,
+      status: 'completed', output: manual.output }]);
+    const next = manual.index + 1;
+    if (next >= manual.workflow.steps.length) { setManual(null); return; }
+    await runManualStep(manual.workflow, next, manual.output.slice(0, 8000));
+  };
   const run = async (id: string) => {
+    if (wfMode === 'manual') {
+      const workflow = workflows.find((w) => w.id === id);
+      if (workflow) { setResults([]); await runManualStep(workflow, 0, brief); }
+      return;
+    }
     setBusy(true); setResults([]); setError('');
     try {
       const data = await api<{ results: typeof results }>(`/api/workflows/${id}/run`, {
@@ -602,6 +632,7 @@ function AgentsPage() {
             <select value={wfMode} onChange={(e) => setWfMode(e.target.value)}>
               <option value="sequential">Berurutan — output langkah jadi brief berikutnya</option>
               <option value="parallel">Paralel — semua agent dari brief yang sama</option>
+              <option value="manual">Manual — setujui/edit output tiap langkah</option>
             </select></label>
           <label className="field"><span>Brief awal</span>
             <textarea rows={4} value={brief} onChange={(e) => setBrief(e.target.value)}
@@ -623,6 +654,27 @@ function AgentsPage() {
           </div>
         </div>
       </div>
+      {manual && (
+        <div className="panel">
+          <h3>Persetujuan langkah {manual.index + 1}/{manual.workflow.steps.length}:{' '}
+            {skills.find((s) => s.id === manual.workflow.steps[manual.index].skill_id)?.name
+              ?? manual.workflow.steps[manual.index].skill_id}</h3>
+          <p className="muted">Periksa dan edit hasil ini. Versi yang Anda setujui
+            menjadi brief langkah berikutnya.</p>
+          <label className="field"><span>Output langkah (bisa diedit)</span>
+            <textarea rows={12} value={manual.output}
+                      onChange={(e) => setManual({ ...manual, output: e.target.value })} /></label>
+          <div className="actions wrap">
+            <button className="btn primary" disabled={busy} onClick={approveManual}>
+              {manual.index + 1 >= manual.workflow.steps.length
+                ? 'Setujui & Selesai' : 'Setujui & Lanjut'}</button>
+            <button className="btn" disabled={busy}
+                    onClick={() => runManualStep(manual.workflow, manual.index, manual.brief)}>
+              Ulangi Langkah</button>
+            <button className="btn ghost" disabled={busy} onClick={() => setManual(null)}>
+              Berhenti</button>
+          </div>
+        </div>)}
       {results.map((r) => (
         <div key={r.step} className="panel">
           <h3>Langkah {r.step}: {skills.find((s) => s.id === r.skill_id)?.name ?? r.skill_id}
@@ -639,6 +691,7 @@ function AgentsPage() {
 
 function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
+  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Project | null>(null);
   const [notice, setNotice] = useState('');
   const load = useCallback(() => {
@@ -666,9 +719,12 @@ function ProjectsPage() {
       <h1 className="page-title">My Projects</h1>
       <p className="muted">Hasil AI yang Anda simpan, tersimpan lokal di SQLite pada perangkat Anda.</p>
       {notice && <div className="banner ok">{notice}</div>}
+      <input className="grow" placeholder="Cari proyek (judul/isi/studio)…" value={query}
+             onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 12, width: '100%' }} />
       <div className="workspace">
         <div className="list">
-          {projects.map((p) => (
+          {projects.filter((p) => `${p.title} ${p.content} ${p.studio}`
+            .toLowerCase().includes(query.toLowerCase())).map((p) => (
             <div key={p.id} className="list-row">
               <div className="grow"><strong>{p.title}</strong>
                 <div className="muted small">{p.studio} · {new Date(p.updated_at).toLocaleString('id-ID')}</div></div>
@@ -710,6 +766,7 @@ function ProjectsPage() {
 
 function HistoryPage({ go }: { go: Go }) {
   const [items, setItems] = useState<Execution[]>([]);
+  const [query, setQuery] = useState('');
   const load = useCallback(() => {
     api<{ executions: Execution[] }>('/api/executions').then((d) => setItems(d.executions)).catch(() => {});
   }, []);
@@ -718,8 +775,12 @@ function HistoryPage({ go }: { go: Go }) {
     <section>
       <h1 className="page-title">History</h1>
       <p className="muted">Riwayat eksekusi skill di perangkat ini.</p>
+      <input placeholder="Cari riwayat (tool/output)…" value={query}
+             onChange={(e) => setQuery(e.target.value)}
+             style={{ marginBottom: 12, width: '100%' }} />
       <div className="list">
-        {items.map((item) => (
+        {items.filter((item) => `${item.tool_id} ${item.output ?? ''}`
+          .toLowerCase().includes(query.toLowerCase())).map((item) => (
           <div key={item.id} className="list-row">
             <div className="grow">
               <strong>{toolOf(item.tool_id)?.name ?? item.skill_id}</strong>

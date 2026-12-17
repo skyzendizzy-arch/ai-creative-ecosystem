@@ -8,6 +8,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Mode workflow manual: setujui/edit output tiap langkah sebelum lanjut,
+  dengan opsi ulangi langkah atau berhenti.
+- Pencarian proyek dan riwayat eksekusi.
 - Peluncur satu klik `mulai.bat` (Windows) dan `mulai.sh` (macOS/Linux):
   menyiapkan backend/frontend sekali, lalu membuka aplikasi di browser.
 - Editor instruksi skill di Skill Marketplace (manifest & izin tetap,
