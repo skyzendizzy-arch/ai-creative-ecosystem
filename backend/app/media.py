@@ -628,3 +628,30 @@ def picture_in_picture(main: Path, overlay: Path,
         dst.unlink(missing_ok=True)
         raise MediaError(f"FFmpeg gagal membuat PiP: {result.stderr[-300:]}")
     return dst
+
+
+def extract_frames(src: Path, fps: float = 1.0, max_frames: int = 60) -> Path:
+    """Extract frames as a ZIP of JPGs (for thumbnails/datasets)."""
+    import zipfile
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    if not (0.1 <= fps <= 10):
+        raise MediaError("fps harus 0.1–10.")
+    tmpdir = settings.uploads_dir / uuid.uuid4().hex
+    tmpdir.mkdir(parents=True, exist_ok=True)
+    result = subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-i", str(src),
+         "-vf", f"fps={fps}", "-frames:v", str(max_frames),
+         str(tmpdir / "frame-%04d.jpg")],
+        capture_output=True, text=True, timeout=1800)
+    frames = sorted(tmpdir.glob("*.jpg"))
+    if result.returncode != 0 or not frames:
+        raise MediaError(f"FFmpeg gagal ekstrak frame: {result.stderr[-300:]}")
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.zip"
+    with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
+        for frame in frames:
+            zf.write(frame, frame.name)
+    for frame in frames:
+        frame.unlink(missing_ok=True)
+    tmpdir.rmdir()
+    return dst

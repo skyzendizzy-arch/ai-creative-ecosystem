@@ -874,6 +874,21 @@ def test_pitch_and_reverb(tmp_path):
         assert r.status_code == 200 and len(r.content) > 500, op
 
 
+def test_extract_frames(tmp_path):
+    import io, shutil, subprocess, zipfile
+    if not shutil.which("ffmpeg"):
+        return
+    src = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "testsrc=duration=3:size=320x240:rate=10", str(src)],
+                   capture_output=True, check=True)
+    r = client.post("/api/media/frames", data={"fps": "1"},
+                    files={"file": ("v.mp4", src.read_bytes(), "video/mp4")})
+    assert r.status_code == 200
+    names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
+    assert len(names) >= 2 and names[0].endswith(".jpg")
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
