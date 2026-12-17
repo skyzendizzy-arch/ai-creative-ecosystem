@@ -60,6 +60,10 @@ def connect() -> Iterator[sqlite3.Connection]:
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        # Additive migrations for existing databases.
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(projects)")}
+        if "tags_json" not in columns:
+            conn.execute("ALTER TABLE projects ADD COLUMN tags_json TEXT DEFAULT '[]'")
 
 
 def rows_to_dicts(rows: list[sqlite3.Row], json_fields: tuple[str, ...] = ()) -> list[dict[str, Any]]:

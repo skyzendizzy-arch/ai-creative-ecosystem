@@ -41,7 +41,7 @@ export interface SkillSummary {
 }
 export interface Project {
   id: string; title: string; studio: string; tool_id: string; content: string;
-  inputs: Record<string, string>; created_at: string; updated_at: string;
+  inputs: Record<string, string>; tags?: string[]; created_at: string; updated_at: string;
 }
 export interface Execution {
   id: string; skill_id: string; tool_id: string; output: string; status: string;

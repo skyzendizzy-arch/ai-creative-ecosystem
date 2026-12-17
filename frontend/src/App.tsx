@@ -692,6 +692,7 @@ function AgentsPage() {
 function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [query, setQuery] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
   const [selected, setSelected] = useState<Project | null>(null);
   const [notice, setNotice] = useState('');
   const load = useCallback(() => {
@@ -719,15 +720,22 @@ function ProjectsPage() {
       <h1 className="page-title">My Projects</h1>
       <p className="muted">Hasil AI yang Anda simpan, tersimpan lokal di SQLite pada perangkat Anda.</p>
       {notice && <div className="banner ok">{notice}</div>}
-      <input className="grow" placeholder="Cari proyek (judul/isi/studio)…" value={query}
+      {tagFilter && (
+        <div className="banner info">Filter tag: #{tagFilter}{' '}
+          <button className="link-btn inline" onClick={() => setTagFilter('')}>hapus filter</button></div>)}
+      <input className="grow" placeholder="Cari proyek (judul/isi/studio/tag)…" value={query}
              onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 12, width: '100%' }} />
       <div className="workspace">
         <div className="list">
-          {projects.filter((p) => `${p.title} ${p.content} ${p.studio}`
-            .toLowerCase().includes(query.toLowerCase())).map((p) => (
+          {projects.filter((p) => `${p.title} ${p.content} ${p.studio} ${(p.tags ?? []).join(' ')}`
+            .toLowerCase().includes(query.toLowerCase())
+            && (!tagFilter || (p.tags ?? []).includes(tagFilter))).map((p) => (
             <div key={p.id} className="list-row">
               <div className="grow"><strong>{p.title}</strong>
-                <div className="muted small">{p.studio} · {new Date(p.updated_at).toLocaleString('id-ID')}</div></div>
+                <div className="muted small">{p.studio} · {new Date(p.updated_at).toLocaleString('id-ID')}
+                  {(p.tags ?? []).map((tag) => (
+                    <button key={tag} className="link-btn inline" style={{ marginLeft: 6 }}
+                            onClick={() => setTagFilter(tag)}>#{tag}</button>))}</div></div>
               <button className="btn small" onClick={() => setSelected(p)}>Buka</button>
               <button className="btn small ghost" onClick={async () => {
                 await api(`/api/projects/${p.id}`, { method: 'DELETE' });
@@ -743,6 +751,10 @@ function ProjectsPage() {
               <label className="field"><span>Judul</span>
                 <input value={selected.title}
                        onChange={(e) => edit({ title: e.target.value })} /></label>
+              <label className="field"><span>Tag (pisahkan koma, mis. tiktok, kopi, klien-a)</span>
+                <input value={(selected.tags ?? []).join(', ')}
+                       onChange={(e) => edit({ tags: e.target.value.split(',')
+                         .map((s) => s.trim()).filter(Boolean) })} /></label>
               <label className="field"><span>Isi (Markdown)</span>
                 <textarea rows={16} value={selected.content}
                           onChange={(e) => edit({ content: e.target.value })} /></label>

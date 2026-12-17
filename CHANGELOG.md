@@ -8,6 +8,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Tag proyek untuk pengelompokan (edit, filter, pencarian) dengan migrasi
+  database aditif untuk instalasi lama.
+- `scripts/smoke_test.py`: uji end-to-end terhadap backend berjalan.
 - Mode workflow manual: setujui/edit output tiap langkah sebelum lanjut,
   dengan opsi ulangi langkah atau berhenti.
 - Pencarian proyek dan riwayat eksekusi.

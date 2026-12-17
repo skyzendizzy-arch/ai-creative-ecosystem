@@ -374,3 +374,14 @@ def test_skill_instructions_editor():
     finally:
         client.put(f"/api/skills/{skill_id}/instructions",
                    json={"instructions": original})
+
+
+def test_project_tags():
+    project = client.post("/api/projects", json={
+        "title": "Bertag", "studio": "creator", "tool_id": "x",
+        "content": "isi", "tags": ["TikTok", " kopi ", "tiktok"]}).json()
+    listing = client.get("/api/projects", params={"tag": "tiktok"}).json()
+    match = [p for p in listing["projects"] if p["id"] == project["id"]]
+    assert match and match[0]["tags"] == ["tiktok", "kopi"]
+    assert "kopi" in listing["tags"]
+    client.delete(f"/api/projects/{project['id']}")

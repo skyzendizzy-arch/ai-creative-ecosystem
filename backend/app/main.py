@@ -70,6 +70,7 @@ class ProjectIn(BaseModel):
     tool_id: str = ""
     content: str = ""
     inputs: dict = Field(default_factory=dict)
+    tags: list[str] = Field(default_factory=list)
 
 
 class WorkflowIn(BaseModel):
@@ -308,20 +309,36 @@ async def execute(skill_id: str, payload: ExecuteRequest):
 
 
 # ---------------- projects ----------------
+def _clean_tags(tags: list[str]) -> list[str]:
+    cleaned, seen = [], set()
+    for tag in tags:
+        tag = tag.strip().lower()[:40]
+        if tag and tag not in seen:
+            seen.add(tag); cleaned.append(tag)
+    return cleaned[:20]
+
+
 @app.get("/api/projects")
-def list_projects():
+def list_projects(tag: str = ""):
     with db.connect() as conn:
         rows = conn.execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
-    return {"projects": db.rows_to_dicts(rows, ("inputs_json",))}
+    projects = db.rows_to_dicts(rows, ("inputs_json", "tags_json"))
+    if tag:
+        projects = [p for p in projects if tag.lower() in (p.get("tags") or [])]
+    all_tags = sorted({t for p in projects for t in (p.get("tags") or [])})
+    return {"projects": projects, "tags": all_tags}
 
 
 @app.post("/api/projects")
 def create_project(payload: ProjectIn):
     pid, ts = db.new_id(), db.now()
     with db.connect() as conn:
-        conn.execute("INSERT INTO projects VALUES (?,?,?,?,?,?,?,?)",
-                     (pid, payload.title, payload.studio, payload.tool_id, payload.content,
-                      json.dumps(payload.inputs, ensure_ascii=False), ts, ts))
+        conn.execute(
+            "INSERT INTO projects (id, title, studio, tool_id, content, inputs_json,"
+            " created_at, updated_at, tags_json) VALUES (?,?,?,?,?,?,?,?,?)",
+            (pid, payload.title, payload.studio, payload.tool_id, payload.content,
+             json.dumps(payload.inputs, ensure_ascii=False), ts, ts,
+             json.dumps(_clean_tags(payload.tags), ensure_ascii=False)))
     return {"id": pid, "title": payload.title, "created_at": ts}
 
 
@@ -331,7 +348,7 @@ def get_project(project_id: str):
         row = conn.execute("SELECT * FROM projects WHERE id=?", (project_id,)).fetchone()
     if not row:
         raise HTTPException(404, "Proyek tidak ditemukan.")
-    return db.rows_to_dicts([row], ("inputs_json",))[0]
+    return db.rows_to_dicts([row], ("inputs_json", "tags_json"))[0]
 
 
 @app.put("/api/projects/{project_id}")
@@ -339,9 +356,11 @@ def update_project(project_id: str, payload: ProjectIn):
     with db.connect() as conn:
         cur = conn.execute(
             "UPDATE projects SET title=?, studio=?, tool_id=?, content=?, inputs_json=?, "
-            "updated_at=? WHERE id=?",
+            "tags_json=?, updated_at=? WHERE id=?",
             (payload.title, payload.studio, payload.tool_id, payload.content,
-             json.dumps(payload.inputs, ensure_ascii=False), db.now(), project_id))
+             json.dumps(payload.inputs, ensure_ascii=False),
+             json.dumps(_clean_tags(payload.tags), ensure_ascii=False),
+             db.now(), project_id))
     if cur.rowcount == 0:
         raise HTTPException(404, "Proyek tidak ditemukan.")
     return {"id": project_id, "updated": True}
