@@ -14,6 +14,11 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 - Analisis media lokal: deteksi segmen hening dan pergantian adegan (FFmpeg),
   fondasi keputusan auto-clipping.
 - Operasi Media Lab baru: hapus jeda hening audio.
+- Auto-clipper lokal: usulan klip 15–60 detik dari transkrip + analisis
+  hening/adegan dengan skor rule-based transparan beserta alasannya
+  (bukan prediksi viral AI), judul ekstraktif dari baris pembuka, unduh
+  klip vertikal 9:16/1:1/16:9/asli + subtitle .srt per klip
+  (`POST /api/media/clip-suggestions`, `POST /api/media/clip`).
 
 
 ### Direncanakan

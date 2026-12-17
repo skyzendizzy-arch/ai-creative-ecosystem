@@ -41,7 +41,9 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 Mode eksekusi tiap tool ditandai di UI: **Lokal tanpa model** (7 utilitas deterministik yang
 langsung bekerja), **Model AI lokal** (61 tools via Ollama), **Pipeline media** (24 tools;
 Media Lab sudah nyata untuk probe/konversi, **transkripsi & subtitle Whisper lokal**,
-analisis segmen hening & pergantian adegan, dan silence remover).
+analisis segmen hening & pergantian adegan, silence remover, dan **auto-clipper**:
+usulan klip 15–60 detik berskor rule-based transparan beserta alasannya, unduh
+klip vertikal 9:16 + subtitle .srt per klip).
 
 ## Cara menjalankan (Mode A — lokal, direkomendasikan)
 

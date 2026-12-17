@@ -170,3 +170,64 @@ def test_analyze_silence_and_scenes(tmp_path):
     body = resp.json()
     assert body["scene_changes"], "scene change red->blue should be detected"
     assert body["silence_segments"], "silent second half should be detected"
+
+
+def test_clipper_suggestions_rank_hook_and_avoid_overlap():
+    from app.clipper import clip_srt, suggest_clips
+    segments = []
+    # Segment 0-5: strong hook opening, steady speech, clean ending.
+    texts = ["Kenapa 90 persen kreator gagal di video pertama mereka?",
+             "Karena mereka tidak punya hook yang kuat di awal.",
+             "Hook menentukan apakah penonton bertahan atau pergi.",
+             "Dalam tiga detik pertama penonton sudah memutuskan.",
+             "Jadi mulai dengan pertanyaan atau angka yang konkret.",
+             "Itulah cara paling sederhana menaikkan retensi video."]
+    t = 0.0
+    for text in texts:
+        segments.append({"start": t, "end": t + 4.0, "text": text, "words": []})
+        t += 4.0
+    # Later filler with long pauses (silence) should rank lower / not overlap.
+    for i in range(6):
+        segments.append({"start": t, "end": t + 4.0,
+                         "text": "lalu kemudian begitu saja ya.", "words": []})
+        t += 4.0
+    silence = [{"start": 24.0, "end": 40.0, "duration": 16.0}]
+    suggestions = suggest_clips(segments, silence=silence, scenes=[],
+                                min_seconds=15, max_seconds=60, count=3)
+    assert suggestions, "expected at least one suggestion"
+    top = suggestions[0]
+    assert top["start"] < 1.0 and "Kenapa" in top["title"]
+    assert top["reasons"] and 0 < top["score"] <= 100
+    for a, b in zip(suggestions, suggestions[1:]):
+        assert a["end"] <= b["start"] or b["end"] <= a["start"], "no overlap"
+    srt = clip_srt(segments, top["start"], top["end"])
+    assert "-->" in srt and "Kenapa" in srt
+
+
+def test_clipper_empty_and_short_input():
+    from app.clipper import suggest_clips
+    assert suggest_clips([]) == []
+    short = [{"start": 0.0, "end": 5.0, "text": "Halo semua.", "words": []}]
+    assert suggest_clips(short, min_seconds=15)[0]["duration"] == 5.0
+
+
+def test_cut_clip_endpoint(tmp_path):
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    video = tmp_path / "clip.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                    "-i", "color=c=green:s=320x240:d=4", "-f", "lavfi",
+                    "-i", "sine=frequency=440:duration=4",
+                    "-shortest", str(video)], check=True)
+    with open(video, "rb") as f:
+        resp = client.post("/api/media/clip",
+                           files={"file": ("clip.mp4", f, "video/mp4")},
+                           data={"start": "1", "end": "3", "aspect": "9:16"})
+    assert resp.status_code == 200 and len(resp.content) > 1000
+    with open(video, "rb") as f:
+        bad = client.post("/api/media/clip",
+                          files={"file": ("clip.mp4", f, "video/mp4")},
+                          data={"start": "3", "end": "1"})
+    assert bad.status_code == 422

@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import db, local_tools, media, providers, transcription
+from . import clipper, db, local_tools, media, providers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -506,3 +506,63 @@ async def media_analyze(file: UploadFile = File(...)):
     finally:
         if path:
             path.unlink(missing_ok=True)
+
+
+# ---------------- auto-clipper (Phase 4, local) ----------------
+@app.post("/api/media/clip-suggestions")
+async def media_clip_suggestions(file: UploadFile = File(...),
+                                 language: str = Form(""),
+                                 min_seconds: float = Form(15.0),
+                                 max_seconds: float = Form(60.0),
+                                 count: int = Form(5)):
+    """Transcribe + analyze locally, then rank clip candidates.
+
+    Scoring is a transparent rule-based heuristic (see app/clipper.py),
+    not an AI virality prediction; every suggestion lists its reasons.
+    """
+    if not (3 <= min_seconds <= max_seconds <= 600) or not (1 <= count <= 20):
+        raise HTTPException(422, "Parameter klip tidak valid: perlu "
+                                 "3 <= min_seconds <= max_seconds <= 600 dan 1 <= count <= 20.")
+    path = None
+    try:
+        path = media.save_upload(file.filename or "", await file.read())
+        info = media.probe(path)
+        has_video = any(s["type"] == "video" for s in info["streams"])
+        result = transcription.transcribe(path, language=language.strip())
+        suggestions = clipper.suggest_clips(
+            result["segments"],
+            silence=media.detect_silence(path),
+            scenes=media.detect_scenes(path) if has_video else [],
+            min_seconds=min_seconds, max_seconds=max_seconds, count=count)
+        for s in suggestions:
+            s["srt"] = clipper.clip_srt(result["segments"], s["start"], s["end"])
+        return {"filename": file.filename, "language": result["language"],
+                "duration_seconds": info["duration_seconds"],
+                "method": "rule-based (bukan prediksi viral AI)",
+                "suggestions": suggestions}
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    except transcription.TranscriptionUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    except Exception as exc:
+        raise HTTPException(500, f"Auto-clipper gagal: {exc}")
+    finally:
+        if path:
+            path.unlink(missing_ok=True)
+
+
+@app.post("/api/media/clip")
+async def media_clip(file: UploadFile = File(...), start: float = Form(...),
+                     end: float = Form(...), aspect: str = Form("9:16")):
+    """Cut one clip [start, end] locally and return it as a download."""
+    src = None
+    try:
+        src = media.save_upload(file.filename or "", await file.read())
+        dst = media.cut_clip(src, start, end, aspect)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if src:
+            src.unlink(missing_ok=True)
+    return FileResponse(dst, filename=f"ace-clip-{start:.0f}-{end:.0f}s{dst.suffix}",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))

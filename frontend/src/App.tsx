@@ -741,6 +741,10 @@ function MediaPage() {
   const [operation, setOperation] = useState('vertical-9-16');
   const [probe, setProbe] = useState('');
   const [transcript, setTranscript] = useState('');
+  type ClipSuggestion = { rank: number; start: number; end: number;
+    duration: number; score: number; title: string; reasons: string[];
+    transcript: string; srt: string };
+  const [clips, setClips] = useState<ClipSuggestion[]>([]);
   const [language, setLanguage] = useState('id');
   const [whisper, setWhisper] = useState<{ installed: boolean; model: string } | null>(null);
   useEffect(() => {
@@ -814,6 +818,33 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const runClipSuggestions = async () => {
+    setBusy(true); setError(''); setClips([]);
+    try {
+      const resp = await upload('/api/media/clip-suggestions',
+        { language, min_seconds: '15', max_seconds: '60', count: '5' });
+      if (resp) setClips((await resp.json()).suggestions ?? []);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
+  const downloadClip = async (clip: ClipSuggestion) => {
+    setBusy(true); setError('');
+    try {
+      const resp = await upload('/api/media/clip',
+        { start: String(clip.start), end: String(clip.end), aspect: '9:16' });
+      if (resp) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ace-clip-${clip.rank}.mp4`;
+        a.click();
+        URL.revokeObjectURL(url);
+        downloadText(`ace-clip-${clip.rank}.srt`, clip.srt, 'text/plain');
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runConvert = async () => {
     setBusy(true); setError('');
     try {
@@ -879,6 +910,32 @@ function MediaPage() {
         </div>
         {transcript && <pre className="prompt-box">{transcript}</pre>}
       </div>
+      <div className="panel">
+        <h3>Auto-Clipper — Usulan Klip Otomatis</h3>
+        <p className="muted">Menggabungkan transkrip Whisper, deteksi jeda hening,
+          dan pergantian adegan untuk mengusulkan klip 15–60 detik terbaik.
+          Skornya <strong>rule-based dan transparan</strong> (bukan prediksi
+          viral AI) — setiap usulan menampilkan alasannya. Unduhan klip berupa
+          video vertikal 9:16 plus subtitle .srt untuk klip itu.</p>
+        <div className="actions wrap">
+          <button className="btn primary" disabled={busy || !file}
+                  onClick={runClipSuggestions}>
+            {busy ? 'Menganalisis…' : 'Cari Usulan Klip'}</button>
+        </div>
+        {clips.map((clip) => (
+          <div key={clip.rank} className="panel">
+            <strong>#{clip.rank} · Skor {clip.score}/100 · {clip.start.toFixed(1)}s–{clip.end.toFixed(1)}s
+              ({clip.duration.toFixed(0)} detik)</strong>
+            <p>{clip.title}</p>
+            <p className="muted small">{clip.reasons.join(' · ')}</p>
+            <div className="actions">
+              <button className="btn" disabled={busy}
+                      onClick={() => downloadClip(clip)}>
+                Unduh Klip 9:16 + Subtitle</button>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -931,7 +988,7 @@ function DocsPage() {
     ['Phase 1 — Foundation', 'Selesai (v0.1.0)', 'UI, navigasi, katalog 92 tools, backend FastAPI, SQLite, konfigurasi.'],
     ['Phase 2 — Skill Engine', 'Inti selesai', 'Registrasi, validasi, enable/disable, impor/ekspor, eksekusi, prompt preview. Versioning lanjutan & chaining visual menyusul.'],
     ['Phase 3 — AI Model Engine', 'Inti selesai', 'Deteksi Ollama, pilihan model, rekomendasi RAM, provider eksternal opsional. Monitoring performa menyusul.'],
-    ['Phase 4 — Core Creative Tools', 'Berjalan', 'Transkripsi/subtitle Whisper lokal, analisis hening & adegan, silence remover, 7 utilitas lokal, Media Lab FFmpeg. Stem separation & background remover menyusul.'],
+    ['Phase 4 — Core Creative Tools', 'Berjalan', 'Transkripsi/subtitle Whisper lokal, auto-clipper rule-based (usulan klip + unduh 9:16 + SRT), analisis hening & adegan, silence remover, 7 utilitas lokal, Media Lab FFmpeg. Stem separation & background remover menyusul.'],
     ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan multi-skill. Paralel, antrean, approval manual menyusul.'],
     ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, history, ekspor MD/TXT/JSON. Autosave & template menyusul.'],
     ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal. Distribusi komunitas via GitHub menyusul.'],

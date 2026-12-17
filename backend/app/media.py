@@ -164,3 +164,51 @@ def _image_op(path: Path, operation: str) -> Path:
         else:
             img.save(dst, optimize=True)
     return dst
+
+
+ASPECTS = {"9:16": (1080, 1920), "1:1": (1080, 1080), "16:9": (1920, 1080),
+           "original": None}
+
+
+def cut_clip(path: Path, start: float, end: float, aspect: str = "9:16") -> Path:
+    """Cut [start, end] seconds out of a media file, locally with FFmpeg.
+
+    Video is re-encoded (accurate cut, H.264/AAC) and centre-cropped to the
+    requested aspect; audio-only input yields an MP3 clip. Raises MediaError
+    on invalid ranges or processing failure — never a silent empty file.
+    """
+    if aspect not in ASPECTS:
+        raise MediaError(f"Rasio '{aspect}' tidak dikenal. Pilihan: "
+                         + ", ".join(sorted(ASPECTS)))
+    if start < 0 or end <= start:
+        raise MediaError("Rentang klip tidak valid: akhir harus setelah awal.")
+    if end - start > 600:
+        raise MediaError("Klip maksimum 600 detik per potongan.")
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    info = probe(path)
+    if start >= info["duration_seconds"]:
+        raise MediaError("Waktu mulai klip melewati durasi media.")
+    has_video = any(s["type"] == "video" for s in info["streams"])
+    duration = min(end, info["duration_seconds"]) - start
+    if has_video:
+        dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
+        cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(path),
+               "-ss", f"{start:.3f}", "-t", f"{duration:.3f}"]
+        size = ASPECTS[aspect]
+        if size:
+            w, h = size
+            cmd += ["-vf", f"scale={w}:{h}:force_original_aspect_ratio=increase,"
+                           f"crop={w}:{h}"]
+        cmd += ["-c:v", "libx264", "-crf", "20", "-preset", "fast",
+                "-c:a", "aac", "-movflags", "+faststart", str(dst)]
+    else:
+        dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp3"
+        cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(path),
+               "-ss", f"{start:.3f}", "-t", f"{duration:.3f}",
+               "-vn", "-q:a", "2", str(dst)]
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    if result.returncode != 0 or not dst.exists() or dst.stat().st_size == 0:
+        dst.unlink(missing_ok=True)
+        raise MediaError("FFmpeg gagal memotong klip. Pastikan file tidak rusak.")
+    return dst
