@@ -8,6 +8,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- OCR gambar lokal (RapidOCR/ONNX, opsional) untuk screenshot/dokumen scan.
+- Autosave editor proyek (debounce 1,5 detik) dengan indikator status simpan.
 - BPM analyzer lokal (autokorelasi onset, tanpa dependency baru; terverifikasi
   119,4 BPM pada click track 120 BPM).
 - Caption burn-in: bakar subtitle SRT ke video via libass/FFmpeg.

@@ -597,10 +597,20 @@ function ProjectsPage() {
   }, []);
   useEffect(load, [load]);
 
-  const save = async () => {
+  const [dirty, setDirty] = useState(false);
+  const save = useCallback(async () => {
     if (!selected) return;
     await api(`/api/projects/${selected.id}`, { method: 'PUT', body: JSON.stringify(selected) });
-    setNotice('Proyek tersimpan.'); load();
+    setDirty(false);
+    setNotice(`Tersimpan otomatis ${new Date().toLocaleTimeString('id-ID')}.`); load();
+  }, [selected, load]);
+  useEffect(() => {
+    if (!dirty) return;
+    const timer = setTimeout(() => { save().catch(() => {}); }, 1500);
+    return () => clearTimeout(timer);
+  }, [dirty, save]);
+  const edit = (patch: Partial<Project>) => {
+    if (selected) { setSelected({ ...selected, ...patch }); setDirty(true); }
   };
   return (
     <section>
@@ -627,12 +637,12 @@ function ProjectsPage() {
             <>
               <label className="field"><span>Judul</span>
                 <input value={selected.title}
-                       onChange={(e) => setSelected({ ...selected, title: e.target.value })} /></label>
+                       onChange={(e) => edit({ title: e.target.value })} /></label>
               <label className="field"><span>Isi (Markdown)</span>
                 <textarea rows={16} value={selected.content}
-                          onChange={(e) => setSelected({ ...selected, content: e.target.value })} /></label>
+                          onChange={(e) => edit({ content: e.target.value })} /></label>
               <div className="actions wrap">
-                <button className="btn primary" onClick={save}>Simpan</button>
+                <button className="btn primary" onClick={save}>{dirty ? "Simpan sekarang" : "Tersimpan ✓"}</button>
                 <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=md`)}>Ekspor .md</a>
                 <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=txt`)}>Ekspor .txt</a>
                 <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=json`)}>Ekspor .json</a>
@@ -856,6 +866,15 @@ function MediaPage() {
   const [pdfText, setPdfText] = useState('');
   const [bpmResult, setBpmResult] = useState('');
   const [srtText, setSrtText] = useState('');
+  const [ocrText, setOcrText] = useState('');
+  const runOcr = async () => {
+    setBusy(true); setError('');
+    try {
+      const resp = await upload('/api/media/ocr');
+      if (resp) { const d = await resp.json(); setOcrText(d.text || '(tidak ada teks terdeteksi)'); }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runBpm = async () => {
     setBusy(true); setError('');
     try {
@@ -1005,6 +1024,14 @@ function MediaPage() {
             placeholder={'1\n00:00:00,000 --> 00:00:02,000\nHalo dunia'} /></label>
         <button className="btn primary" disabled={busy || !file || !srtText.includes('-->')}
           onClick={runBurn}>{busy ? 'Memproses…' : 'Bakar Caption ke Video & Unduh'}</button>
+      </div>
+      <div className="panel">
+        <h3>OCR Gambar Lokal</h3>
+        <p className="muted">Ambil teks dari gambar/screenshot/dokumen scan secara lokal
+          (RapidOCR). Terbaik untuk teks cetak Latin; tulisan tangan belum didukung.</p>
+        <button className="btn primary" disabled={busy || !file} onClick={runOcr}>
+          {busy ? 'Memproses…' : 'Ekstrak Teks dari Gambar'}</button>
+        {ocrText && <pre className="prompt-box">{ocrText}</pre>}
       </div>
       <div className="panel">
         <h3>Auto-Clipper — Usulan Klip Otomatis</h3>

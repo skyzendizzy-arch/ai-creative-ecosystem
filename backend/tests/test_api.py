@@ -324,3 +324,10 @@ def test_bpm_and_burn_subtitles():
                       files={"file": ("x.mp4", io.BytesIO(b"0"), "video/mp4")},
                       data={"srt": "bukan srt"})
     assert bad.status_code == 422
+
+
+def test_ocr_status_and_validation():
+    assert "installed" in client.get("/api/media/ocr-status").json()
+    resp = client.post("/api/media/ocr",
+                       files={"file": ("x.mp3", io.BytesIO(b"ID3"), "audio/mpeg")})
+    assert resp.status_code in (422, 503)

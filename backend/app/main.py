@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import background, bpm as bpm_module, clipper, db, local_tools, media, providers, transcription
+from . import background, bpm as bpm_module, clipper, db, local_tools, media, ocr, providers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -691,3 +691,30 @@ async def media_burn_subtitles(file: UploadFile = File(...),
             src.unlink(missing_ok=True)
     return FileResponse(dst, filename="ace-captioned.mp4",
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
+@app.get("/api/media/ocr-status")
+def ocr_status():
+    return ocr.status()
+
+
+@app.post("/api/media/ocr")
+async def media_ocr(file: UploadFile = File(...)):
+    """Extract text from an image locally (RapidOCR)."""
+    path = None
+    try:
+        path = media.save_upload(file.filename or "", await file.read())
+        if path.suffix.lower() not in media.IMAGE_EXT:
+            raise HTTPException(422, "Hanya file gambar yang didukung.")
+        return {"filename": file.filename, **ocr.ocr_image(path)}
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    except ocr.OcrUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(500, f"OCR gagal: {exc}")
+    finally:
+        if path:
+            path.unlink(missing_ok=True)
