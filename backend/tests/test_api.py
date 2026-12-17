@@ -414,3 +414,24 @@ def test_project_templates_and_benchmark_honesty():
     assert resp.status_code in (200, 503)
     if resp.status_code == 200:
         assert resp.json()["words_per_second"] > 0
+
+
+def test_security_hardening():
+    from app.skills import validate_manifest
+    base = {"id": "skill-uji-aman", "name": "Uji", "version": "1.0.0",
+            "description": "d", "purpose": "p", "input_schema": [],
+            "output_schema": {}, "permissions": ["llm:generate"]}
+    nested = {**base, "constraints": {"command": "rm -rf /"}}
+    assert any("dilarang" in e for e in validate_manifest(nested))
+    traversal = client.post("/api/skills/import", json={
+        "manifest": {**base, "id": "skill-../jahat"}, "instructions": "x" * 50})
+    assert traversal.status_code == 422
+    big = client.post("/api/skills/skill-creator-hashtag-generator/execute",
+                      json={"inputs": {"brief": "a" * 60000}})
+    assert big.status_code == 422
+    exe = client.post("/api/media/probe",
+                      files={"file": ("jahat.exe", io.BytesIO(b"MZ"), "application/octet-stream")})
+    assert exe.status_code == 422
+    headers = client.get("/api/health").headers
+    assert headers.get("x-content-type-options") == "nosniff"
+    assert "frame-ancestors" in headers.get("content-security-policy", "")

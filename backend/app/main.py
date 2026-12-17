@@ -52,6 +52,7 @@ async def guard(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
     return response
 
 
@@ -65,10 +66,10 @@ class ExecuteRequest(BaseModel):
 
 
 class ProjectIn(BaseModel):
-    title: str
-    studio: str = ""
-    tool_id: str = ""
-    content: str = ""
+    title: str = Field(max_length=200)
+    studio: str = Field(default="", max_length=60)
+    tool_id: str = Field(default="", max_length=120)
+    content: str = Field(default="", max_length=500_000)
     inputs: dict = Field(default_factory=dict)
     tags: list[str] = Field(default_factory=list)
 
@@ -272,6 +273,9 @@ async def execute_skill(skill_id: str, payload: ExecuteRequest) -> dict:
     brief = str(payload.inputs.get("brief", "")).strip()
     if not brief:
         raise HTTPException(422, "Input 'brief' wajib diisi.")
+    total_input = sum(len(str(v)) for v in payload.inputs.values())
+    if total_input > 50_000:
+        raise HTTPException(422, "Input terlalu panjang (maksimal 50000 karakter).")
 
     # 1) Deterministic local utility, when the tool has one.
     local_fn = local_tools.LOCAL_EXECUTORS.get(tool_id)
@@ -736,7 +740,10 @@ async def media_pdf_text(file: UploadFile = File(...), summarize: bool = Form(Fa
     try:
         from pypdf import PdfReader
         reader = PdfReader(_io.BytesIO(data))
-        pages = [(page.extract_text() or "").strip() for page in reader.pages]
+        if len(reader.pages) > 500:
+            raise HTTPException(422, "PDF melebihi 500 halaman.")
+        pages = [(page.extract_text() or "").strip()[:200_000]
+                 for page in reader.pages]
     except Exception as exc:
         raise HTTPException(422, f"PDF tidak bisa dibaca: {exc}")
     full = "\n\n".join(pages).strip()

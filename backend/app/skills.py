@@ -78,10 +78,23 @@ def validate_manifest(manifest: dict) -> list[str]:
         schema = manifest.get(field_name)
         if schema is not None and not isinstance(schema, list):
             errors.append(f"'{field_name}' harus berupa daftar field.")
-    # A manifest must never smuggle code.
-    for key in manifest:
-        if key.lower() in {"code", "script", "command", "exec", "entrypoint"}:
-            errors.append(f"Field '{key}' dilarang: skill bersifat deklaratif, tanpa kode.")
+    # A manifest must never smuggle code — checked recursively, since a
+    # nested "constraints: {command: ...}" is just as forbidden.
+    forbidden = {"code", "script", "command", "exec", "entrypoint",
+                 "shell", "subprocess", "eval"}
+    def walk(node, path=""):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if str(key).lower() in forbidden:
+                    errors.append(
+                        f"Field '{path}{key}' dilarang: skill deklaratif, tanpa kode.")
+                walk(value, f"{path}{key}.")
+        elif isinstance(node, list):
+            for item in node:
+                walk(item, path)
+        elif isinstance(node, str) and len(node) > 5000:
+            errors.append("Nilai teks manifest terlalu panjang (maks 5000 karakter).")
+    walk(manifest)
     return errors
 
 

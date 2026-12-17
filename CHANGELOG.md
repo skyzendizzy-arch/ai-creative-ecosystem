@@ -8,6 +8,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Pengerasan keamanan: field kode bersarang di manifest skill ditolak,
+  batas ukuran input/proyek/PDF, header CSP, tes regresi keamanan.
 - 5 template proyek siap pakai (skrip, review affiliate jujur, kalender
   konten, lirik, brand brief).
 - Uji kecepatan model lokal di Model Manager (kata/detik nyata).
