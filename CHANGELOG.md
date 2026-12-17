@@ -5,6 +5,12 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Unreleased]
+
+### Added
+- Pintasan "Paling sering dibutuhkan" di Beranda (hook, caption,
+  hashtag, subtitle, logo, palet warna).
+
 ## [1.8.0] - 2026-12-18
 
 ### Added

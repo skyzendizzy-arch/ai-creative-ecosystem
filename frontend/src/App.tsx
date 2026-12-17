@@ -313,6 +313,20 @@ function Dashboard({ go }: { go: Go }) {
           ✍️ Menulis & dokumen</button>
       </div>
 
+      <h2 className="section-title">Paling sering dibutuhkan</h2>
+      <div className="filters">
+        {([
+          ['creator-hook-generator', '🪝 Hook pembuka video'],
+          ['creator-caption-generator', '💬 Caption posting'],
+          ['creator-hashtag-generator', '#️⃣ Hashtag'],
+          ['clipper-subtitle-generator', '🎞️ Subtitle otomatis'],
+          ['design-logo-concept-generator', '🎨 Konsep logo'],
+          ['design-color-palette-generator', '🌈 Palet warna'],
+        ] as [string, string][]).map(([id, label]) => (
+          <button key={id} className="chip"
+                  onClick={() => go({ kind: 'tool', id })}>{label}</button>))}
+      </div>
+
       {recent.length > 0 && (
         <>
           <h2 className="section-title">Lanjutkan pekerjaanmu</h2>
