@@ -113,22 +113,22 @@ export default function App() {
           </div>
         </div>
         <nav>
-          {navItem('Dashboard', '⌂', { kind: 'dashboard' }, view.kind === 'dashboard')}
-          {navItem('Explore Tools', '⌕', { kind: 'explore' }, view.kind === 'explore')}
+          {navItem('Beranda', '⌂', { kind: 'dashboard' }, view.kind === 'dashboard')}
+          {navItem('Semua Tools', '⌕', { kind: 'explore' }, view.kind === 'explore')}
           <div className="nav-group">Studio</div>
           {studios.map((s) => navItem(s.name.replace('AI ', '').replace(' Studio', ''),
             s.icon, { kind: 'studio', id: s.id },
             (view.kind === 'studio' && view.id === s.id) ||
             (view.kind === 'tool' && toolOf(view.id)?.studio === s.id)))}
-          <div className="nav-group">Sistem</div>
-          {navItem('AI Agent Center', '⬢', { kind: 'agents' }, view.kind === 'agents')}
-          {navItem('Skill Marketplace', '❖', { kind: 'skills' }, view.kind === 'skills')}
-          {navItem('Media Lab (FFmpeg)', '▣', { kind: 'media' }, view.kind === 'media')}
-          {navItem('My Projects', '▤', { kind: 'projects' }, view.kind === 'projects')}
-          {navItem('History', '↺', { kind: 'history' }, view.kind === 'history')}
-          {navItem('Model Manager', '⬡', { kind: 'models' }, view.kind === 'models')}
-          {navItem('Settings', '⚙', { kind: 'settings' }, view.kind === 'settings')}
-          {navItem('Documentation', '☰', { kind: 'docs' }, view.kind === 'docs')}
+          <div className="nav-group">Lainnya</div>
+          {navItem('Workflow Otomatis', '⬢', { kind: 'agents' }, view.kind === 'agents')}
+          {navItem('Instruksi Tool', '❖', { kind: 'skills' }, view.kind === 'skills')}
+          {navItem('Media Lab', '▣', { kind: 'media' }, view.kind === 'media')}
+          {navItem('Proyek Saya', '▤', { kind: 'projects' }, view.kind === 'projects')}
+          {navItem('Riwayat', '↺', { kind: 'history' }, view.kind === 'history')}
+          {navItem('Model AI', '⬡', { kind: 'models' }, view.kind === 'models')}
+          {navItem('Pengaturan', '⚙', { kind: 'settings' }, view.kind === 'settings')}
+          {navItem('Panduan', '☰', { kind: 'docs' }, view.kind === 'docs')}
         </nav>
         <div className="sidebar-foot">
           <span className={`dot ${backend}`} />
@@ -399,7 +399,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
         body: JSON.stringify({ inputs, save_to_project: save }),
       });
       setResult(data);
-      if (data.project_id) setNotice('Hasil tersimpan ke My Projects.');
+      if (data.project_id) setNotice('Hasil tersimpan ke Proyek Saya.');
     } catch (e) {
       if (e instanceof ApiError && e.status === 503) {
         const detail = e.detail as { detail: string; rendered_prompt: { system: string; user: string } };
@@ -584,7 +584,7 @@ function SkillsPage({ go }: { go: Go }) {
     `${s.name} ${s.description} ${s.id}`.toLowerCase().includes(query.toLowerCase()));
   return (
     <section>
-      <h1 className="page-title">Skill Marketplace</h1>
+      <h1 className="page-title">Instruksi Tool</h1>
       <p className="muted">Marketplace lokal: {skills.length} skill deklaratif (manifest YAML +
         instruksi Markdown, tanpa kode yang bisa dieksekusi). Impor/ekspor untuk berbagi dengan komunitas.</p>
       {error && <div className="banner warn">{error}</div>}
@@ -749,7 +749,7 @@ function AgentsPage() {
 
   return (
     <section>
-      <h1 className="page-title">AI Agent Center & Workflow Builder</h1>
+      <h1 className="page-title">Workflow Otomatis</h1>
       <p className="muted">Rangkai beberapa AI Skill menjadi workflow multi-agent berurutan:
         output tiap langkah menjadi brief langkah berikutnya. Contoh: Ide Konten → Hook →
         Caption → Hashtag → Kalender.</p>
@@ -926,7 +926,7 @@ function ProjectsPage() {
   };
   return (
     <section>
-      <h1 className="page-title">My Projects</h1>
+      <h1 className="page-title">Proyek Saya</h1>
       <p className="muted">Hasil AI yang Anda simpan, tersimpan lokal di SQLite pada perangkat Anda.</p>
       {notice && <div className="banner ok">{notice}</div>}
       <div className="actions wrap" style={{ marginBottom: 12 }}>
@@ -1000,7 +1000,7 @@ function HistoryPage({ go }: { go: Go }) {
   useEffect(load, [load]);
   return (
     <section>
-      <h1 className="page-title">History</h1>
+      <h1 className="page-title">Riwayat</h1>
       <p className="muted">Riwayat eksekusi skill di perangkat ini.</p>
       <input placeholder="Cari riwayat (tool/output)…" value={query}
              onChange={(e) => setQuery(e.target.value)}
@@ -1059,7 +1059,7 @@ function ModelsPage() {
   }, []);
   return (
     <section>
-      <h1 className="page-title">Model Manager</h1>
+      <h1 className="page-title">Model AI</h1>
       <p className="muted">Model AI berjalan lokal via Ollama (gratis, open-source). Provider eksternal
         bersifat opsional dan tidak pernah menjadi syarat fungsi inti.</p>
       {error && <div className="banner warn">{error}</div>}
@@ -1946,7 +1946,7 @@ function SettingsPage({ theme, setTheme }: {
   useEffect(() => { api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, []);
   return (
     <section>
-      <h1 className="page-title">Settings</h1>
+      <h1 className="page-title">Pengaturan</h1>
       <div className="panel">
         <h3>Tampilan</h3>
         <div className="actions">
@@ -2042,7 +2042,7 @@ function DocsPage() {
   ];
   return (
     <section>
-      <h1 className="page-title">Documentation</h1>
+      <h1 className="page-title">Panduan</h1>
       <p className="muted">Dokumentasi lengkap ada di folder proyek: <code>docs/PLANNING.md</code> (perencanaan
         & roadmap), <code>docs/ARCHITECTURE.md</code>, <code>docs/SECURITY.md</code>, dan <code>README.md</code>.
         API interaktif tersedia di <code>http://localhost:8000/docs</code> saat backend berjalan.</p>

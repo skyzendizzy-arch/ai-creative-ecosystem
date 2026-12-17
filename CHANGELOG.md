@@ -15,6 +15,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
   penjelasan hasil dan tombol yang lebih jelas.
 - Dashboard mulai dari kebutuhan ("Mau buat apa hari ini?") dengan
   pintasan per tujuan; halaman Explore berbahasa awam.
+- Navigasi & judul halaman bahasa Indonesia awam (Beranda, Semua Tools,
+  Workflow Otomatis, Instruksi Tool, Proyek Saya, Riwayat, Model AI,
+  Pengaturan, Panduan).
 
 ## [1.5.0] - 2026-12-18
 
