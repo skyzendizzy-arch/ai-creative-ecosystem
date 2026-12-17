@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Teks meme atas/bawah pada gambar.
 - Kolase grid dari 2–9 gambar.
 
 ## [1.3.0] - 2026-12-18

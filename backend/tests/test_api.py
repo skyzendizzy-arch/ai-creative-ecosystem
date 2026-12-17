@@ -920,6 +920,20 @@ def test_collage():
     assert Image.open(io.BytesIO(r.content)).size == (1080, 1080)
 
 
+def test_meme_text():
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (800, 600), (60, 60, 90)).save(buf, "PNG")
+    r = client.post("/api/media/meme",
+                    data={"top": "Ketika kode jalan", "bottom": "Di percobaan pertama"},
+                    files={"file": ("x.png", buf.getvalue(), "image/png")})
+    assert r.status_code == 200 and len(r.content) > 5000
+    r2 = client.post("/api/media/meme", data={"top": "", "bottom": ""},
+                     files={"file": ("x.png", buf.getvalue(), "image/png")})
+    assert r2.status_code == 422
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

@@ -1438,6 +1438,29 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const runMeme = async () => {
+    if (!file) return;
+    const top = window.prompt('Teks atas meme (boleh kosong):') ?? '';
+    const bottom = window.prompt('Teks bawah meme (boleh kosong):') ?? '';
+    if (!top && !bottom) return;
+    setBusy(true); setError('');
+    try {
+      const form = new FormData();
+      form.append('file', file); form.append('top', top);
+      form.append('bottom', bottom);
+      const token = localStorage.getItem('ace-token') ?? '';
+      const resp = await fetch('/api/media/meme', {
+        method: 'POST', body: form,
+        headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) throw new Error('Gagal membuat meme (file harus gambar).');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ace-meme.jpg'; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runAudiogram = async () => {
     if (!file || !secondFile) return;
     setBusy(true); setError('');
@@ -1705,6 +1728,8 @@ function MediaPage() {
               onClick={runFrames}>Ekstrak frame (ZIP JPG)</button>
             <button className="btn" disabled={busy || !file}
               onClick={runSplit}>Potong per 60 detik (ZIP)</button>
+            <button className="btn" disabled={busy || !file}
+              onClick={runMeme}>Teks Meme (atas/bawah)</button>
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runAudiogram}>Audiogram (audio+gambar) & Unduh</button>
           </div></label>

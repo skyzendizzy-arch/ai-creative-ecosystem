@@ -705,3 +705,60 @@ def collage(images: list[Path], cols: int = 2, cell: int = 540) -> Path:
     dst = settings.uploads_dir / f"{uuid.uuid4().hex}.jpg"
     canvas.save(dst, quality=92, optimize=True)
     return dst
+
+
+def meme_text(src: Path, top: str = "", bottom: str = "") -> Path:
+    """Classic meme caption: bold white text with black outline,
+    top and/or bottom, auto-wrapped and sized to image width."""
+    from PIL import Image, ImageDraw, ImageFont
+    top, bottom = top.strip()[:120], bottom.strip()[:120]
+    if not top and not bottom:
+        raise MediaError("Isi teks atas atau bawah.")
+    img = Image.open(src).convert("RGB")
+    if img.width < 400:
+        img = img.resize((800, round(img.height * 800 / img.width)),
+                         Image.LANCZOS)
+    draw = ImageDraw.Draw(img)
+    font_size = max(28, img.width // 12)
+    font = None
+    for candidate in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                      "DejaVuSans-Bold.ttf"):
+        try:
+            font = ImageFont.truetype(candidate, font_size)
+            break
+        except Exception:
+            continue
+    if font is None:
+        font = ImageFont.load_default()
+
+    def wrap(text: str) -> list[str]:
+        words, lines, current = text.upper().split(), [], ""
+        for word in words:
+            trial = f"{current} {word}".strip()
+            if draw.textlength(trial, font=font) <= img.width - 40:
+                current = trial
+            else:
+                lines.append(current)
+                current = word
+        if current:
+            lines.append(current)
+        return lines
+
+    def draw_block(text: str, at_top: bool) -> None:
+        lines = wrap(text)
+        line_h = font_size + 8
+        y = 16 if at_top else img.height - 16 - line_h * len(lines)
+        for line in lines:
+            w = draw.textlength(line, font=font)
+            draw.text(((img.width - w) / 2, y), line, font=font,
+                      fill="white", stroke_width=max(2, font_size // 12),
+                      stroke_fill="black")
+            y += line_h
+
+    if top:
+        draw_block(top, True)
+    if bottom:
+        draw_block(bottom, False)
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.jpg"
+    img.save(dst, quality=92, optimize=True)
+    return dst

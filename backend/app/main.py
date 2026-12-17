@@ -1303,6 +1303,25 @@ async def media_collage(files: list[UploadFile] = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/meme")
+async def media_meme(file: UploadFile = File(...),
+                     top: str = Form(""), bottom: str = Form("")):
+    """Meme caption text on an image, locally."""
+    src = None
+    try:
+        src = media.save_upload(file.filename or "", await file.read())
+        if src.suffix.lower() not in media.IMAGE_EXT:
+            raise HTTPException(422, "File harus gambar.")
+        dst = media.meme_text(src, top, bottom)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if src:
+            src.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-meme.jpg",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()
