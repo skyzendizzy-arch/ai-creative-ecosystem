@@ -1,5 +1,9 @@
 # AI Creative Ecosystem
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+Repo publik: https://github.com/skyzendizzy-arch/ai-creative-ecosystem
+
 Platform AI kreatif **open-source, local-first, dan tanpa biaya wajib** untuk content creator,
 video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan digital.
 

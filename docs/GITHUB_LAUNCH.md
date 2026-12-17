@@ -26,6 +26,16 @@ Persiapan publikasi repo publik AI Creative Ecosystem.
 - [x] Pemindaian rahasia: tidak ada API key/password/token hardcoded, tidak ada file data ter-commit
 - [x] Branch `main` dengan commit awal; file terbesar 180 KB (katalog tools)
 
+## Status publikasi (2026-12-17)
+
+- [x] Repo publik dibuat: https://github.com/skyzendizzy-arch/ai-creative-ecosystem
+- [x] 227 file terunggah ke `main` (commit `5f5547d`)
+- [ ] `.github/workflows/ci.yml` belum terunggah: GitHub App tidak punya izin
+      `workflows`. Tambahkan manual lewat web GitHub (Add file → Create new file →
+      `.github/workflows/ci.yml`, salin isi dari repo lokal) agar CI aktif.
+- [ ] Topics, Discussions, branch protection, dan rilis `v0.1.0` diatur manual
+      di web GitHub (catatan rilis ada di bawah).
+
 ## Langkah publikasi
 
 1. Hubungkan akun GitHub pemilik repo (OAuth) dan beri akses repo ke Muse GitHub App,
