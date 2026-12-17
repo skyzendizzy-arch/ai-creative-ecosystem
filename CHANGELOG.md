@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- QR code lokal untuk link affiliate (dari Utilitas Cepat, via segno).
 - Filter gambar: hitam-putih, sepia, vivid, persegi latar blur.
 
 ## [0.5.0] - 2026-12-17

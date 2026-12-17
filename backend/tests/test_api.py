@@ -650,6 +650,13 @@ def test_image_filters(tmp_path):
             assert px[0] == px[1] == px[2]
 
 
+def test_qr_code_png():
+    r = client.get("/api/qr", params={"text": "https://example.com/produk"})
+    assert r.status_code == 200
+    assert r.content[:8] == b"\x89PNG\r\n\x1a\n"
+    assert client.get("/api/qr", params={"text": ""}).status_code == 422
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

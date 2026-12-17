@@ -242,6 +242,24 @@ async def backup_restore(file: UploadFile = File(...)):
     return {"ok": True, "restored_at": db.now()}
 
 
+@app.get("/api/qr")
+def qr_code(text: str, scale: int = 8):
+    """Local QR code PNG for a link/text (affiliate links, menus, Wi-Fi).
+    Generated on-device with segno; nothing leaves the machine."""
+    import io
+    import segno
+    text = (text or "").strip()
+    if not text or len(text) > 1000:
+        raise HTTPException(422, "Teks QR harus 1-1000 karakter.")
+    scale = max(2, min(int(scale), 20))
+    buf = io.BytesIO()
+    segno.make(text, error="m").save(buf, kind="png", scale=scale, border=2)
+    from fastapi.responses import Response
+    return Response(buf.getvalue(), media_type="image/png",
+                    headers={"Content-Disposition":
+                             "attachment; filename=ace-qr.png"})
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "version": app.version,

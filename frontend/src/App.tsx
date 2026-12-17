@@ -246,6 +246,19 @@ function QuickUtilities() {
         {utm.startsWith('http') && (
           <button className="btn small" onClick={() => navigator.clipboard.writeText(utm)}>
             Salin URL UTM</button>)}
+        {(utm.startsWith('http') || url.trim()) && (
+          <button className="btn small" onClick={async () => {
+            const target = utm.startsWith('http') ? utm : url.trim();
+            const token = localStorage.getItem('ace-token') ?? '';
+            const resp = await fetch(
+              `/api/qr?text=${encodeURIComponent(target)}`,
+              { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+            const blob = await resp.blob();
+            const objUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = objUrl; link.download = 'ace-qr.png'; link.click();
+            URL.revokeObjectURL(objUrl);
+          }}>Unduh QR Code Link</button>)}
       </div>
     </div>
   );
