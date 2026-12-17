@@ -5,6 +5,13 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.0.0] - 2026-12-18
+
+Rilis stabil pertama: 92 tools / 6 studio / 92 AI Skills, Skill Engine
+berversi, Model Engine lokal, workflow + antrean terjadwal, Media Lab
+40+ operasi lokal, autentikasi opsional, installer desktop, mode web,
+cadangan data. 53 tes backend + 4 tes E2E + smoke test lulus.
+
 ## [0.9.0] - 2026-12-18
 
 ### Added
@@ -45,6 +52,13 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
   ke target -14 LUFS (EBU R128 loudnorm FFmpeg, true peak -1,5 dB) — standar
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
   mastering. Video disalin tanpa re-encode gambar.
+
+## [1.0.0] - 2026-12-18
+
+Rilis stabil pertama: 92 tools / 6 studio / 92 AI Skills, Skill Engine
+berversi, Model Engine lokal, workflow + antrean terjadwal, Media Lab
+40+ operasi lokal, autentikasi opsional, installer desktop, mode web,
+cadangan data. 53 tes backend + 4 tes E2E + smoke test lulus.
 
 ## [0.9.0] - 2026-12-18
 
