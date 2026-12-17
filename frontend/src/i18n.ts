@@ -21,9 +21,17 @@ export const LANGUAGES: { code: Lang; label: string }[] = [
   { code: 'lo', label: 'ລາວ' },
 ];
 export function currentLang(): Lang {
-  const saved = localStorage.getItem('ace-lang');
   const codes: Lang[] = ['id','en','es','ja','zh','fil','th','vi','ko','ms','hi','ar','ur','bn','my','km','lo'];
-  return codes.includes(saved as Lang) ? (saved as Lang) : 'id';
+  const saved = localStorage.getItem('ace-lang');
+  if (codes.includes(saved as Lang)) return saved as Lang;
+  // First visit: follow the browser language when we support it
+  // (Filipino browsers report tl/fil).
+  for (const pref of navigator.languages ?? [navigator.language]) {
+    const code = pref.toLowerCase().split('-')[0];
+    const mapped = code === 'tl' ? 'fil' : code;
+    if (codes.includes(mapped as Lang)) return mapped as Lang;
+  }
+  return 'id';
 }
 const dict: Record<Lang, Record<string, string>> = {
   id: {
