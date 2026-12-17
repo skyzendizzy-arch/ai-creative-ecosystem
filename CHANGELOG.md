@@ -5,7 +5,7 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-17
 
 ### Added
 - Waveform & spektrogram audio → PNG di Media Lab.
@@ -27,7 +27,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
   mastering. Video disalin tanpa re-encode gambar.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-17
 
 ### Added
 - Filter gambar: hitam-putih, sepia, vivid, persegi latar blur.

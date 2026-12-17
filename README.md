@@ -9,7 +9,7 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 
 **92 tools · 6 studio · 92 AI Skills khusus · model AI lokal via Ollama · media lokal via FFmpeg**
 
-> Status: **v0.5.0 — Phase 1–3 (fondasi, Skill Engine, Model Engine) + Phase 4 media
+> Status: **v0.6.0 — Phase 1–3 (fondasi, Skill Engine, Model Engine) + Phase 4 media
 > lokal yang luas + workflow paralel/manual & template, editor+versi skill, tag proyek, utilitas cepat, pengerasan keamanan.** Sudah nyata dan terverifikasi:
 > transkripsi/subtitle Whisper, auto-clipper, caption burn-in, smart crop wajah,
 > hapus latar U2Net, OCR, BPM analyzer, label pembicara, pemisahan vokal/instrumental
