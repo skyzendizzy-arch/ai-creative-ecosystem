@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Riwayat versi instruksi skill: setiap edit mengarsipkan versi lama,
+  bisa dipulihkan dari Skill Marketplace.
+- `docs/MODEL_EVALUATION.md`: keputusan jujur stem separation, generasi
+  media, diarization, dan upscaler (beban, lisensi, syarat klaim AI).
 - Tag proyek untuk pengelompokan (edit, filter, pencarian) dengan migrasi
   database aditif untuk instalasi lama.
 - `scripts/smoke_test.py`: uji end-to-end terhadap backend berjalan.

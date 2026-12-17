@@ -35,6 +35,10 @@ CREATE TABLE IF NOT EXISTS skill_state (
     skill_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS skill_versions (
+    id TEXT PRIMARY KEY, skill_id TEXT NOT NULL, instructions TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 

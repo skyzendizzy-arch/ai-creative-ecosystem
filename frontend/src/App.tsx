@@ -383,6 +383,13 @@ function SkillsPage({ go }: { go: Go }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
+  type SkillVersion = { id: string; instructions: string; created_at: string };
+  const [versions, setVersions] = useState<SkillVersion[]>([]);
+  const loadVersions = async (id: string) => {
+    const data = await api<{ versions: SkillVersion[] }>(`/api/skills/${id}/versions`)
+      .catch(() => ({ versions: [] }));
+    setVersions(data.versions);
+  };
   const [error, setError] = useState('');
 
   const load = useCallback(() => {
@@ -399,6 +406,7 @@ function SkillsPage({ go }: { go: Go }) {
   const showDetail = async (id: string) => {
     const data = await api<{ instructions: string } & SkillSummary>(`/api/skills/${id}`);
     setDetail(data); setDraft(data.instructions); setEditing(false); setNotice('');
+    loadVersions(id);
   };
   const saveInstructions = async () => {
     if (!detail) return;
@@ -408,6 +416,7 @@ function SkillsPage({ go }: { go: Go }) {
         { method: 'PUT', body: JSON.stringify({ instructions: draft }) });
       setDetail({ ...detail, instructions: draft });
       setEditing(false);
+      loadVersions(detail.id);
       setNotice(result.valid ? 'Instruksi skill tersimpan & valid.'
                              : 'Tersimpan, tetapi skill kini tidak valid — periksa manifest.');
       load();
@@ -476,6 +485,24 @@ function SkillsPage({ go }: { go: Go }) {
             <>
               <pre className="prompt-box">{detail.instructions}</pre>
               <button className="btn" onClick={() => setEditing(true)}>Edit Instruksi Skill</button>
+              {versions.length > 0 && (
+                <>
+                  <h4>Riwayat versi instruksi</h4>
+                  <div className="list">
+                    {versions.map((v) => (
+                      <div key={v.id} className="list-row">
+                        <div className="grow muted small">
+                          {new Date(v.created_at).toLocaleString('id-ID')} ·{' '}
+                          {v.instructions.slice(0, 80)}…</div>
+                        <button className="btn small" onClick={async () => {
+                          await api(`/api/skills/${detail.id}/versions/${v.id}/restore`,
+                                    { method: 'POST' });
+                          showDetail(detail.id);
+                          setNotice('Versi lama dipulihkan (versi sebelumnya tetap terarsip).');
+                        }}>Pulihkan</button>
+                      </div>))}
+                  </div>
+                </>)}
             </>
           )}
         </div>)}

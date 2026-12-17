@@ -219,6 +219,9 @@ def update_skill_instructions(skill_id: str, payload: SkillInstructionsUpdate):
         raise HTTPException(422, "Instruksi terlalu pendek (minimal 40 karakter).")
     if len(text) > 30000:
         raise HTTPException(422, "Instruksi terlalu panjang (maksimal 30000 karakter).")
+    with db.connect() as conn:
+        conn.execute("INSERT INTO skill_versions VALUES (?,?,?,?)",
+                     (db.new_id(), skill_id, skill.instructions, db.now()))
     (skill.path / "SKILL.md").write_text(text + "\n", encoding="utf-8")
     registry.reload()
     updated = registry.get(skill_id)
@@ -871,3 +874,37 @@ async def media_diarize(file: UploadFile = File(...),
     finally:
         if path:
             path.unlink(missing_ok=True)
+
+
+@app.get("/api/skills/{skill_id}/versions")
+def skill_versions(skill_id: str):
+    """Previous instruction versions (newest first), saved on every edit."""
+    if not registry.get(skill_id):
+        raise HTTPException(404, "Skill tidak ditemukan.")
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT id, skill_id, instructions, created_at FROM skill_versions"
+            " WHERE skill_id=? ORDER BY created_at DESC LIMIT 50",
+            (skill_id,)).fetchall()
+    return {"versions": db.rows_to_dicts(rows)}
+
+
+@app.post("/api/skills/{skill_id}/versions/{version_id}/restore")
+def restore_skill_version(skill_id: str, version_id: str):
+    """Restore a previous instruction version (current one is archived)."""
+    skill = registry.get(skill_id)
+    if not skill:
+        raise HTTPException(404, "Skill tidak ditemukan.")
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT instructions FROM skill_versions WHERE id=? AND skill_id=?",
+            (version_id, skill_id)).fetchone()
+        if not row:
+            raise HTTPException(404, "Versi tidak ditemukan.")
+        conn.execute("INSERT INTO skill_versions VALUES (?,?,?,?)",
+                     (db.new_id(), skill_id, skill.instructions, db.now()))
+    (skill.path / "SKILL.md").write_text(row["instructions"].rstrip() + "\n",
+                                         encoding="utf-8")
+    registry.reload()
+    return {"skill_id": skill_id, "restored": version_id,
+            "valid": registry.get(skill_id).valid}

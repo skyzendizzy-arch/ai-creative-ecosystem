@@ -385,3 +385,21 @@ def test_project_tags():
     assert match and match[0]["tags"] == ["tiktok", "kopi"]
     assert "kopi" in listing["tags"]
     client.delete(f"/api/projects/{project['id']}")
+
+
+def test_skill_version_history_and_restore():
+    skill_id = "skill-creator-hashtag-generator"
+    original = client.get(f"/api/skills/{skill_id}").json()["instructions"]
+    try:
+        client.put(f"/api/skills/{skill_id}/instructions",
+                   json={"instructions": original + "\n\nVersi uji A.\n"})
+        versions = client.get(f"/api/skills/{skill_id}/versions").json()["versions"]
+        assert versions and "Versi uji A" not in versions[0]["instructions"]
+        restored = client.post(
+            f"/api/skills/{skill_id}/versions/{versions[0]['id']}/restore")
+        assert restored.status_code == 200 and restored.json()["valid"]
+        assert client.get(f"/api/skills/{skill_id}").json()["instructions"] \
+            .strip() == original.strip()
+    finally:
+        client.put(f"/api/skills/{skill_id}/instructions",
+                   json={"instructions": original})
