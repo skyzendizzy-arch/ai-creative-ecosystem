@@ -831,6 +831,20 @@ def test_strip_metadata(tmp_path):
     assert b"KameraRahasia" not in r2.content
 
 
+def test_image_social_sizes():
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (800, 600), (30, 90, 160)).save(buf, "PNG")
+    for op, size in [("image-resize-1080", (1080, 1080)),
+                     ("image-resize-story", (1080, 1920)),
+                     ("image-resize-thumb", (1280, 720))]:
+        r = client.post("/api/media/convert", data={"operation": op},
+                        files={"file": ("x.png", buf.getvalue(), "image/png")})
+        assert r.status_code == 200, op
+        assert Image.open(io.BytesIO(r.content)).size == size
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

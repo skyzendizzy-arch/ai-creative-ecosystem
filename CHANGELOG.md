@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Resize gambar ukuran sosmed: 1080×1080, 1080×1920, 1280×720.
 - Penghapus metadata/EXIF (video, audio, gambar) untuk privasi sebelum berbagi.
 
 ## [1.0.0] - 2026-12-18

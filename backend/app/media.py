@@ -250,7 +250,8 @@ def convert(path: Path, operation: str) -> Path:
 
 IMAGE_OPS = ["image-convert-png", "image-convert-jpg", "image-compress", "image-strip-metadata",
              "image-upscale-2x", "image-upscale-4x", "image-grayscale",
-             "image-sepia", "image-vivid", "image-blur-bg-square"]
+             "image-sepia", "image-vivid", "image-blur-bg-square",
+             "image-resize-1080", "image-resize-story", "image-resize-thumb"]
 
 
 def _image_op(path: Path, operation: str) -> Path:
@@ -270,6 +271,21 @@ def _image_op(path: Path, operation: str) -> Path:
             img = img.resize((img.width * factor, img.height * factor),
                              Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 80, 3))
             img.save(dst, optimize=True)
+            return dst
+        if operation.startswith("image-resize-"):
+            # Social sizes, cover-crop to exact dimensions.
+            sizes = {"image-resize-1080": (1080, 1080),
+                     "image-resize-story": (1080, 1920),
+                     "image-resize-thumb": (1280, 720)}
+            tw, th = sizes[operation]
+            img = img.convert("RGB")
+            scale = max(tw / img.width, th / img.height)
+            img = img.resize((round(img.width * scale),
+                              round(img.height * scale)), Image.LANCZOS)
+            left = (img.width - tw) // 2
+            top = (img.height - th) // 2
+            img.crop((left, top, left + tw, top + th)).save(
+                dst, quality=92, optimize=True)
             return dst
         if operation == "image-strip-metadata":
             # Re-save pixels only: EXIF/GPS/device info dropped.
