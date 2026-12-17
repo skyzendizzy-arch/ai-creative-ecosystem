@@ -5,7 +5,7 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Unreleased]
+## [1.6.0] - 2026-12-18
 
 ### Changed
 - Media Lab lebih mudah: panduan 3 langkah bahasa awam, pencarian
@@ -18,6 +18,11 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 - Navigasi & judul halaman bahasa Indonesia awam (Beranda, Semua Tools,
   Workflow Otomatis, Instruksi Tool, Proyek Saya, Riwayat, Model AI,
   Pengaturan, Panduan).
+- Halaman Model AI bahasa awam: penjelasan "otak" lokal, status siap/
+  belum siap, panduan 3 langkah, satu rekomendasi sesuai RAM perangkat
+  dengan tombol salin perintah, pilihan ukuran model berlabel sederhana
+  (Ringan/Seimbang/Lebih pintar/Sangat pintar), dan detail teknis
+  provider eksternal dipindah ke bagian pengguna lanjut.
 - Halaman Model AI bahasa awam ("otak AI"), panduan pasang langkah
   demi langkah, rekomendasi model Bahasa Indonesia (Qwen).
 
@@ -100,7 +105,7 @@ cadangan data. 53 tes backend + 4 tes E2E + smoke test lulus.
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
   mastering. Video disalin tanpa re-encode gambar.
 
-## [Unreleased]
+## [1.6.0] - 2026-12-18
 
 ### Added
 - Gambar perbandingan sebelum/sesudah berlabel.
