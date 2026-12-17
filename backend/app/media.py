@@ -77,7 +77,59 @@ OPERATIONS = {
     "thumbnail-jpg": (".jpg", lambda s, d: ["ffmpeg", "-y", "-i", str(s), "-frames:v", "1", "-q:v", "2", str(d)]),
     "compress-video": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s), "-vcodec", "libx264",
                                              "-crf", "28", "-preset", "fast", "-c:a", "aac", str(d)]),
+    # Remove silent gaps (audio-only filter; video stream copied, so this is
+    # exact for audio files and podcasts. For video, use the detected silence
+    # segments to cut precisely — see detect_silence()).
+    "silence-remove-audio": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s), "-vn",
+        "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.3:"
+               "stop_periods=-1:stop_threshold=-45dB:stop_silence=0.3",
+        "-q:a", "2", str(d)]),
 }
+
+
+def detect_silence(path: Path, threshold_db: float = -45.0,
+                   min_duration: float = 0.6) -> list[dict]:
+    """Return silent segments [{start, end, duration}] via FFmpeg silencedetect."""
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    result = subprocess.run(
+        ["ffmpeg", "-i", str(path), "-af",
+         f"silencedetect=noise={threshold_db}dB:d={min_duration}", "-f", "null", "-"],
+        capture_output=True, text=True, timeout=900)
+    import re
+    segments, start = [], None
+    for line in result.stderr.splitlines():
+        m = re.search(r"silence_start: ([0-9.]+)", line)
+        if m:
+            start = float(m.group(1))
+        m = re.search(r"silence_end: ([0-9.]+) \| silence_duration: ([0-9.]+)", line)
+        if m and start is not None:
+            segments.append({"start": round(start, 3), "end": round(float(m.group(1)), 3),
+                             "duration": round(float(m.group(2)), 3)})
+            start = None
+    return segments
+
+
+def detect_scenes(path: Path, threshold: float = 0.4) -> list[dict]:
+    """Return scene-change timestamps [{time, score}] via FFmpeg scene select."""
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    result = subprocess.run(
+        ["ffmpeg", "-i", str(path), "-vf",
+         f"select='gt(scene,{threshold})',metadata=print", "-f", "null", "-"],
+        capture_output=True, text=True, timeout=900)
+    import re
+    scenes, pending_time = [], None
+    for line in result.stderr.splitlines():
+        m = re.search(r"pts_time:([0-9.]+)", line)
+        if m:
+            pending_time = float(m.group(1))
+        m = re.search(r"lavfi\.scene_score=([0-9.]+)", line)
+        if m and pending_time is not None:
+            scenes.append({"time": round(pending_time, 3),
+                           "score": round(float(m.group(1)), 3)})
+            pending_time = None
+    return scenes
 
 
 def convert(path: Path, operation: str) -> Path:

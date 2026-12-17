@@ -1,0 +1,5 @@
+# Optional local media AI (Phase 4). Install only if you want these features:
+#   pip install -r requirements-media.txt
+# Models download once on first use, then run fully offline.
+-r requirements.txt
+faster-whisper>=1.0

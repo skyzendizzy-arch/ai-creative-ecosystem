@@ -740,6 +740,13 @@ function MediaPage() {
   const [file, setFile] = useState<File | null>(null);
   const [operation, setOperation] = useState('vertical-9-16');
   const [probe, setProbe] = useState('');
+  const [transcript, setTranscript] = useState('');
+  const [language, setLanguage] = useState('id');
+  const [whisper, setWhisper] = useState<{ installed: boolean; model: string } | null>(null);
+  useEffect(() => {
+    api<{ installed: boolean; model: string }>('/api/media/transcription-status')
+      .then(setWhisper).catch(() => {});
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const operations: [string, string][] = [
@@ -750,6 +757,7 @@ function MediaPage() {
     ['audio-to-wav', 'Audio → WAV'],
     ['thumbnail-jpg', 'Ambil thumbnail frame pertama → JPG'],
     ['compress-video', 'Kompres video (H.264 CRF 28)'],
+    ['silence-remove-audio', 'Hapus jeda hening audio → MP3'],
     ['image-convert-png', 'Gambar → PNG'],
     ['image-convert-jpg', 'Gambar → JPG'],
     ['image-compress', 'Kompres gambar → JPG kualitas 55'],
@@ -771,6 +779,38 @@ function MediaPage() {
     try {
       const resp = await upload('/api/media/probe');
       if (resp) setProbe(JSON.stringify(await resp.json(), null, 2));
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
+  const runAnalyze = async () => {
+    setBusy(true); setError(''); setProbe('');
+    try {
+      const resp = await upload('/api/media/analyze');
+      if (resp) {
+        const data = await resp.json();
+        const silence = (data.silence_segments as { start: number; end: number }[])
+          .map((s) => `${s.start}s–${s.end}s`).join(', ') || 'tidak ada';
+        const scenes = (data.scene_changes as { time: number }[])
+          .map((s) => `${s.time}s`).join(', ') || 'tidak ada';
+        setProbe(`Durasi: ${data.probe.duration_seconds}s\nSegmen hening: ${silence}\nPergantian adegan: ${scenes}`);
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
+  const runTranscribe = async (format: string) => {
+    setBusy(true); setError(''); setTranscript('');
+    try {
+      const resp = await upload('/api/media/transcribe', { language, format });
+      if (resp) {
+        if (format === 'json') {
+          const data = await resp.json();
+          setTranscript(data.text || '(tidak ada ucapan terdeteksi)');
+        } else {
+          const text = await resp.text();
+          setTranscript(text);
+          downloadText(format === 'srt' ? 'subtitle.srt' : 'subtitle.vtt', text, 'text/plain');
+        }
+      }
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
@@ -807,10 +847,37 @@ function MediaPage() {
           </select></label>
         <div className="actions">
           <button className="btn" disabled={busy || !file} onClick={runProbe}>Probe Media</button>
+          <button className="btn" disabled={busy || !file} onClick={runAnalyze}>
+            Analisis Hening & Adegan</button>
           <button className="btn primary" disabled={busy || !file} onClick={runConvert}>
             {busy ? 'Memproses…' : 'Proses & Unduh Hasil'}</button>
         </div>
         {probe && <pre className="prompt-box">{probe}</pre>}
+      </div>
+      <div className="panel">
+        <h3>Transkripsi & Subtitle Lokal (Whisper)</h3>
+        <p className="muted">Speech-to-text sepenuhnya di perangkat Anda via faster-whisper.
+          {whisper
+            ? whisper.installed
+              ? ` Model aktif: ${whisper.model} (terunduh sekali, lalu offline).`
+              : ' Belum terpasang di backend — jalankan: pip install -r requirements-media.txt'
+            : ''}</p>
+        <label className="field"><span>Bahasa ucapan</span>
+          <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="id">Bahasa Indonesia</option>
+            <option value="en">English</option>
+            <option value="">Deteksi otomatis</option>
+          </select></label>
+        <div className="actions wrap">
+          <button className="btn primary" disabled={busy || !file}
+                  onClick={() => runTranscribe('json')}>
+            {busy ? 'Mentranskripsi…' : 'Transkripsi'}</button>
+          <button className="btn" disabled={busy || !file}
+                  onClick={() => runTranscribe('srt')}>Unduh Subtitle .srt</button>
+          <button className="btn" disabled={busy || !file}
+                  onClick={() => runTranscribe('vtt')}>Unduh Subtitle .vtt</button>
+        </div>
+        {transcript && <pre className="prompt-box">{transcript}</pre>}
       </div>
     </section>
   );
@@ -864,7 +931,7 @@ function DocsPage() {
     ['Phase 1 — Foundation', 'Selesai (v0.1.0)', 'UI, navigasi, katalog 92 tools, backend FastAPI, SQLite, konfigurasi.'],
     ['Phase 2 — Skill Engine', 'Inti selesai', 'Registrasi, validasi, enable/disable, impor/ekspor, eksekusi, prompt preview. Versioning lanjutan & chaining visual menyusul.'],
     ['Phase 3 — AI Model Engine', 'Inti selesai', 'Deteksi Ollama, pilihan model, rekomendasi RAM, provider eksternal opsional. Monitoring performa menyusul.'],
-    ['Phase 4 — Core Creative Tools', 'Sebagian', '7 utilitas lokal + Media Lab FFmpeg nyata. Subtitle/ASR, stem separation, background remover menyusul dengan model lokal.'],
+    ['Phase 4 — Core Creative Tools', 'Berjalan', 'Transkripsi/subtitle Whisper lokal, analisis hening & adegan, silence remover, 7 utilitas lokal, Media Lab FFmpeg. Stem separation & background remover menyusul.'],
     ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan multi-skill. Paralel, antrean, approval manual menyusul.'],
     ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, history, ekspor MD/TXT/JSON. Autosave & template menyusul.'],
     ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal. Distribusi komunitas via GitHub menyusul.'],

@@ -40,7 +40,8 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 
 Mode eksekusi tiap tool ditandai di UI: **Lokal tanpa model** (7 utilitas deterministik yang
 langsung bekerja), **Model AI lokal** (61 tools via Ollama), **Pipeline media** (24 tools;
-Media Lab FFmpeg sudah nyata untuk probe/konversi, pipeline penuh di Phase 4).
+Media Lab sudah nyata untuk probe/konversi, **transkripsi & subtitle Whisper lokal**,
+analisis segmen hening & pergantian adegan, dan silence remover).
 
 ## Cara menjalankan (Mode A — lokal, direkomendasikan)
 
@@ -61,7 +62,12 @@ npm install
 npm run dev
 # Buka http://localhost:5173
 
-# 3) Model AI lokal (sekali pasang, gratis)
+# 3) Opsional — transkripsi/subtitle lokal (Phase 4)
+.venv/bin/pip install -r requirements-media.txt   # faster-whisper
+# Model Whisper terunduh sekali saat pertama dipakai (default "base" ±145 MB),
+# lalu berjalan offline. Ganti ukuran via ACE_WHISPER_MODEL=tiny|small|medium.
+
+# 4) Model AI lokal (sekali pasang, gratis)
 #    Pasang Ollama dari https://ollama.com, lalu:
 ollama pull llama3.2:3b    # ringan, RAM ±4 GB
 ollama pull llama3.1:8b    # kualitas lebih baik, RAM ±8 GB

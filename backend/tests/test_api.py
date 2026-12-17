@@ -131,3 +131,42 @@ def test_skill_import_validation():
         "manifest": {"id": "skill-bad", "permissions": ["shell:exec"]},
         "instructions": "x"})
     assert resp.status_code == 422
+
+
+def test_subtitle_formatting():
+    from app.transcription import to_srt, to_vtt, to_word_timed_text
+    result = {"segments": [{"start": 0.5, "end": 2.25, "text": "Halo dunia",
+                            "words": [{"word": "Halo", "start": 0.5, "end": 1.0},
+                                      {"word": "dunia", "start": 1.1, "end": 2.25}]}]}
+    assert "00:00:00,500 --> 00:00:02,250" in to_srt(result)
+    assert to_vtt(result).startswith("WEBVTT")
+    assert "[0.50]Halo" in to_word_timed_text(result)
+
+
+def test_transcription_status():
+    body = client.get("/api/media/transcription-status").json()
+    assert "installed" in body and "base" in body["models"]
+
+
+def test_analyze_silence_and_scenes(tmp_path):
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg"):
+        return  # media analysis requires FFmpeg; covered manually where present
+    video = tmp_path / "scenes.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "color=c=red:s=320x240:d=1",
+                    "-f", "lavfi", "-i", "color=c=blue:s=320x240:d=1",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+                    "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono",
+                    "-filter_complex",
+                    "[0][1]concat=n=2:v=1:a=0[v];[2][3]concat=n=2:v=0:a=1[a]",
+                    "-map", "[v]", "-map", "[a]", "-t", "2", str(video)],
+                   check=True)
+    with open(video, "rb") as f:
+        resp = client.post("/api/media/analyze",
+                           files={"file": ("scenes.mp4", f, "video/mp4")})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["scene_changes"], "scene change red->blue should be detected"
+    assert body["silence_segments"], "silent second half should be detected"

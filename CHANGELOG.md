@@ -7,6 +7,15 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [Unreleased]
 
+### Added
+- Transkripsi & subtitle lokal via faster-whisper (opsional,
+  `requirements-media.txt`): output JSON/SRT/VTT/teks/timing kata-per-kata,
+  model `ACE_WHISPER_MODEL` (default `base`), audio tidak meninggalkan perangkat.
+- Analisis media lokal: deteksi segmen hening dan pergantian adegan (FFmpeg),
+  fondasi keputusan auto-clipping.
+- Operasi Media Lab baru: hapus jeda hening audio.
+
+
 ### Direncanakan
 
 - Phase 2 — Pendalaman Skill Engine: versioning matang, chaining

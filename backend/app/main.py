@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import db, local_tools, media, providers
+from . import db, local_tools, media, providers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -449,3 +449,60 @@ def media_operations():
     return {"ffmpeg": media.ffmpeg_available(),
             "operations": sorted(media.OPERATIONS) + ["image-convert-png",
                                                       "image-convert-jpg", "image-compress"]}
+
+
+# ---------------- transcription & analysis (Phase 4, local) ----------------
+@app.get("/api/media/transcription-status")
+def transcription_status():
+    return transcription.status()
+
+
+@app.post("/api/media/transcribe")
+async def media_transcribe(file: UploadFile = File(...), language: str = Form(""),
+                           format: str = Form("json")):
+    """Local speech-to-text. format: json | srt | vtt | txt | words."""
+    path = None
+    try:
+        path = media.save_upload(file.filename or "", await file.read())
+        result = transcription.transcribe(path, language=language.strip())
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    except transcription.TranscriptionUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    except Exception as exc:  # model download / decode failures stay actionable
+        raise HTTPException(500, f"Transkripsi gagal: {exc}")
+    finally:
+        if path:
+            path.unlink(missing_ok=True)
+    if format == "srt":
+        return PlainTextResponse(transcription.to_srt(result), headers={
+            "Content-Disposition": 'attachment; filename="subtitle.srt"'})
+    if format == "vtt":
+        return PlainTextResponse(transcription.to_vtt(result), headers={
+            "Content-Disposition": 'attachment; filename="subtitle.vtt"'})
+    if format == "txt":
+        return PlainTextResponse(result["text"])
+    if format == "words":
+        return PlainTextResponse(transcription.to_word_timed_text(result))
+    return result
+
+
+@app.post("/api/media/analyze")
+async def media_analyze(file: UploadFile = File(...)):
+    """Silence segments + scene changes + probe, all local FFmpeg analysis.
+    This is the foundation for automatic clipping decisions."""
+    path = None
+    try:
+        path = media.save_upload(file.filename or "", await file.read())
+        info = media.probe(path)
+        has_video = any(s["type"] == "video" for s in info["streams"])
+        return {
+            "filename": file.filename, "probe": info,
+            "silence_segments": media.detect_silence(path),
+            "scene_changes": media.detect_scenes(path) if has_video else [],
+        }
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if path:
+            path.unlink(missing_ok=True)
