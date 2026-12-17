@@ -478,6 +478,12 @@ function AgentsPage() {
     output?: string; error?: unknown }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  type Template = { id: string; name: string; description: string; steps: string[] };
+  const [templates, setTemplates] = useState<Template[]>([]);
+  useEffect(() => {
+    api<{ templates: Template[] }>('/api/workflows/templates')
+      .then((d) => setTemplates(d.templates)).catch(() => {});
+  }, []);
 
   const load = useCallback(() => {
     api<{ workflows: Workflow[] }>('/api/workflows').then((d) => setWorkflows(d.workflows)).catch(() => {});
@@ -519,6 +525,17 @@ function AgentsPage() {
       {error && <div className="banner warn">{error}</div>}
       <div className="workspace">
         <div className="panel">
+          <h3>Template siap pakai</h3>
+          <div className="list">
+            {templates.map((tpl) => (
+              <div key={tpl.id} className="list-row">
+                <div className="grow"><strong>{tpl.name}</strong>
+                  <div className="muted small">{tpl.description} ({tpl.steps.length} langkah)</div></div>
+                <button className="btn small" onClick={() => {
+                  setName(tpl.name); setSteps(tpl.steps);
+                }}>Pakai</button>
+              </div>))}
+          </div>
           <h3>Buat workflow</h3>
           <label className="field"><span>Nama workflow</span>
             <input value={name} onChange={(e) => setName(e.target.value)}
@@ -646,6 +663,8 @@ function ProjectsPage() {
                 <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=md`)}>Ekspor .md</a>
                 <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=txt`)}>Ekspor .txt</a>
                 <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=json`)}>Ekspor .json</a>
+                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=docx`)}>Ekspor .docx</a>
+                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=pdf`)}>Ekspor .pdf</a>
               </div>
               <h3>Pratinjau</h3>
               <Markdown text={selected.content} />
@@ -778,6 +797,8 @@ function MediaPage() {
     ['thumbnail-jpg', 'Ambil thumbnail frame pertama → JPG'],
     ['compress-video', 'Kompres video (H.264 CRF 28)'],
     ['silence-remove-audio', 'Hapus jeda hening audio → MP3'],
+    ['vocal-center-mp3', 'Ambil vokal tengah stereo → MP3 (klasik, bukan AI)'],
+    ['instrumental-side-mp3', 'Kurangi vokal tengah → instrumental MP3 (klasik, bukan AI)'],
     ['image-convert-png', 'Gambar → PNG'],
     ['image-convert-jpg', 'Gambar → JPG'],
     ['image-compress', 'Kompres gambar → JPG kualitas 55'],

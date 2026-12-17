@@ -80,6 +80,14 @@ OPERATIONS = {
     # Remove silent gaps (audio-only filter; video stream copied, so this is
     # exact for audio files and podcasts. For video, use the detected silence
     # segments to cut precisely — see detect_silence()).
+    # Classical mid/side stereo separation (NOT AI stem separation):
+    # vocals are usually mixed center, so mid ~= vocal-forward and
+    # side ~= instrumental. Works only on stereo mixes; labelled in UI.
+    "vocal-center-mp3": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s), "-vn",
+        "-af", "pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80,lowpass=f=12000",
+        "-q:a", "2", str(d)]),
+    "instrumental-side-mp3": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s), "-vn",
+        "-af", "pan=stereo|c0=c0-c1|c1=c1-c0", "-q:a", "2", str(d)]),
     "silence-remove-audio": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s), "-vn",
         "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.3:"
                "stop_periods=-1:stop_threshold=-45dB:stop_silence=0.3",

@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import background, bpm as bpm_module, clipper, db, local_tools, media, ocr, providers, transcription
+from . import background, bpm as bpm_module, clipper, db, exporters, local_tools, media, ocr, providers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -339,6 +339,17 @@ def export_project(project_id: str, format: str = "md"):
     if format == "json":
         return JSONResponse(project, headers={
             "Content-Disposition": f'attachment; filename="{safe}.json"'})
+    if format in ("docx", "pdf"):
+        from fastapi.responses import Response
+        if format == "docx":
+            data = exporters.to_docx(project["title"], project["content"])
+            media_type = ("application/vnd.openxmlformats-officedocument"
+                          ".wordprocessingml.document")
+        else:
+            data = exporters.to_pdf(project["title"], project["content"])
+            media_type = "application/pdf"
+        return Response(data, media_type=media_type, headers={
+            "Content-Disposition": f'attachment; filename="{safe}.{format}"'})
     body = f"# {project['title']}\n\n{project['content']}\n"
     ext = "md" if format == "md" else "txt"
     return PlainTextResponse(body, headers={
@@ -362,6 +373,41 @@ def delete_execution(execution_id: str):
 
 
 # ---------------- workflows (agent orchestration) ----------------
+WORKFLOW_TEMPLATES = [
+    {"id": "konten-viral", "name": "Paket Konten Viral",
+     "description": "Ide → hook → skrip → caption + hashtag (paralel di akhir tidak otomatis; jalankan berurutan atau paralel).",
+     "steps": ["skill-creator-content-idea-generator", "skill-creator-hook-generator",
+               "skill-creator-video-script-generator", "skill-creator-caption-generator",
+               "skill-creator-hashtag-generator"]},
+    {"id": "affiliate-lengkap", "name": "Paket Affiliate Lengkap",
+     "description": "Angle → hook jualan → skrip promo → CTA → caption.",
+     "steps": ["skill-affiliate-marketing-angle-generator", "skill-affiliate-sales-hook-generator",
+               "skill-affiliate-promotional-script-generator", "skill-affiliate-cta-generator",
+               "skill-affiliate-affiliate-caption-generator"]},
+    {"id": "lagu-dari-ide", "name": "Lagu dari Ide",
+     "description": "Judul → lirik → struktur lagu → progresi chord.",
+     "steps": ["skill-music-song-title-generator", "skill-music-lyrics-generator",
+               "skill-music-song-structure-generator", "skill-music-chord-progression-assistant"]},
+    {"id": "brand-kit", "name": "Brand Kit Cepat",
+     "description": "Konsep logo → palet warna → tipografi → identitas brand.",
+     "steps": ["skill-design-logo-concept-generator", "skill-design-color-palette-generator",
+               "skill-design-typography-assistant", "skill-design-brand-identity-assistant"]},
+    {"id": "artikel-seo", "name": "Artikel SEO",
+     "description": "Riset topik → artikel blog → optimasi SEO → ringkasan.",
+     "steps": ["skill-writing-research-assistant", "skill-creator-blog-writer",
+               "skill-creator-seo-content-optimizer", "skill-writing-summarizer"]},
+]
+
+
+@app.get("/api/workflows/templates")
+def workflow_templates():
+    """Ready-made multi-agent templates; only steps whose skills exist."""
+    available = {s.id for s in registry.all()}
+    return {"templates": [
+        {**tpl, "steps": [s for s in tpl["steps"] if s in available]}
+        for tpl in WORKFLOW_TEMPLATES]}
+
+
 @app.get("/api/workflows")
 def list_workflows():
     with db.connect() as conn:

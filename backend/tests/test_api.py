@@ -331,3 +331,18 @@ def test_ocr_status_and_validation():
     resp = client.post("/api/media/ocr",
                        files={"file": ("x.mp3", io.BytesIO(b"ID3"), "audio/mpeg")})
     assert resp.status_code in (422, 503)
+
+
+def test_export_docx_pdf_and_templates():
+    project = client.post("/api/projects", json={
+        "title": "Uji Ekspor", "studio": "creator", "tool_id": "x",
+        "content": "# Judul\n\nHalo **dunia**.\n\n- satu\n- dua"}).json()
+    docx = client.get(f"/api/projects/{project['id']}/export",
+                      params={"format": "docx"})
+    assert docx.status_code == 200 and docx.content[:2] == b"PK"
+    pdf = client.get(f"/api/projects/{project['id']}/export",
+                     params={"format": "pdf"})
+    assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
+    templates = client.get("/api/workflows/templates").json()["templates"]
+    assert len(templates) == 5
+    assert all(len(t["steps"]) >= 4 for t in templates)

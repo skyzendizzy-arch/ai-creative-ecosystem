@@ -8,6 +8,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Pemisahan vokal/instrumental stereo klasik mid/side (dilabeli bukan AI stem).
+- Ekspor proyek ke DOCX dan PDF dengan struktur Markdown.
+- 5 template workflow multi-agent siap pakai di Agent Center.
 - OCR gambar lokal (RapidOCR/ONNX, opsional) untuk screenshot/dokumen scan.
 - Autosave editor proyek (debounce 1,5 detik) dengan indikator status simpan.
 - BPM analyzer lokal (autokorelasi onset, tanpa dependency baru; terverifikasi
