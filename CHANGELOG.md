@@ -8,6 +8,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Cadangan & pemulihan data lokal (ZIP database) dari Settings, dengan
+  validasi manifest/SQLite dan salinan .bak sebelum pemulihan.
 - Normalisasi loudness Media Lab: audio → MP3 dan video → MP4 dinormalisasi
   ke target -14 LUFS (EBU R128 loudnorm FFmpeg, true peak -1,5 dB) — standar
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI

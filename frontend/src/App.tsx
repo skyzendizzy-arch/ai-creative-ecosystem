@@ -1535,6 +1535,35 @@ function SettingsPage({ theme, setTheme }: {
         </div>
       </div>
       <div className="panel">
+        <h3>Cadangan data</h3>
+        <p className="muted small">Unduh ZIP berisi seluruh data lokal (proyek, workflow,
+          jadwal, akun). Pulihkan kapan pun; database lama disimpan sebagai .bak.</p>
+        <div className="actions">
+          <button className="btn" onClick={async () => {
+            const token = localStorage.getItem('ace-token') ?? '';
+            const resp = await fetch('/api/backup', {
+              headers: token ? { Authorization: `Bearer ${token}` } : {} });
+            const blob = await resp.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url; link.download = 'ace-backup.zip'; link.click();
+            URL.revokeObjectURL(url);
+          }}>Unduh cadangan</button>
+          <label className="btn">Pulihkan cadangan
+            <input type="file" accept=".zip" hidden onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const form = new FormData(); form.append('file', file);
+              const token = localStorage.getItem('ace-token') ?? '';
+              const resp = await fetch('/api/backup/restore', {
+                method: 'POST', body: form,
+                headers: token ? { Authorization: `Bearer ${token}` } : {} });
+              alert(resp.ok ? 'Cadangan dipulihkan.' : 'Gagal memulihkan cadangan.');
+              if (resp.ok) location.reload();
+            }} /></label>
+        </div>
+      </div>
+      <div className="panel">
         <h3>Sistem lokal</h3>
         {system ? (
           <ul>

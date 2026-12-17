@@ -188,6 +188,60 @@ def auth_logout(request: Request):
     return {"ok": True}
 
 
+@app.get("/api/backup")
+def backup_export():
+    """Download a ZIP backup of the local database (projects, workflows,
+    schedules, skills state, users). Restore via /api/backup/restore."""
+    import io, zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.write(settings.db_path, "ace.sqlite3")
+        zf.writestr("manifest.json", json.dumps(
+            {"app": "ai-creative-ecosystem", "version": "0.4.0",
+             "created_at": db.now()}))
+    from fastapi.responses import Response
+    return Response(buf.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition":
+                             "attachment; filename=ace-backup.zip"})
+
+
+@app.post("/api/backup/restore")
+async def backup_restore(file: UploadFile = File(...)):
+    """Restore a backup ZIP. The current database is kept as
+    ace.sqlite3.bak next to it before replacing."""
+    import io, shutil, sqlite3, zipfile
+    data = await file.read()
+    if len(data) > 500 * 1024 * 1024:
+        raise HTTPException(422, "File backup terlalu besar (maks 500 MB).")
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+        names = zf.namelist()
+        if "ace.sqlite3" not in names or "manifest.json" not in names:
+            raise ValueError("bukan backup ACE")
+        manifest = json.loads(zf.read("manifest.json"))
+        if manifest.get("app") != "ai-creative-ecosystem":
+            raise ValueError("bukan backup ACE")
+        db_bytes = zf.read("ace.sqlite3")
+    except Exception:
+        raise HTTPException(422, "File bukan backup AI Creative Ecosystem yang valid.")
+    # Validate it is a real SQLite db with our tables before replacing.
+    tmp = settings.data_dir / "restore-check.sqlite3"
+    tmp.write_bytes(db_bytes)
+    try:
+        conn = sqlite3.connect(tmp)
+        tables = {r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        conn.close()
+        if not {"projects", "workflows"}.issubset(tables):
+            raise HTTPException(422, "Database backup tidak lengkap.")
+    finally:
+        tmp.unlink(missing_ok=True)
+    shutil.copy(settings.db_path, str(settings.db_path) + ".bak")
+    settings.db_path.write_bytes(db_bytes)
+    db.init_db(); auth.init_auth()
+    return {"ok": True, "restored_at": db.now()}
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "version": app.version,

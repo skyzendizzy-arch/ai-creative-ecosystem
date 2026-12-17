@@ -550,6 +550,21 @@ def test_media_gif_contact_sheet_speed(tmp_path):
     assert r.status_code == 200 and len(r.content) > 1000
 
 
+def test_backup_export_and_restore():
+    import io, zipfile
+    r = client.get("/api/backup")
+    assert r.status_code == 200
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    assert "ace.sqlite3" in zf.namelist()
+    assert "manifest.json" in zf.namelist()
+    bad = client.post("/api/backup/restore",
+                      files={"file": ("x.zip", b"bukan zip", "application/zip")})
+    assert bad.status_code == 422
+    ok = client.post("/api/backup/restore",
+                     files={"file": ("ace-backup.zip", r.content, "application/zip")})
+    assert ok.status_code == 200, ok.text
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
