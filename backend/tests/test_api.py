@@ -657,6 +657,22 @@ def test_qr_code_png():
     assert client.get("/api/qr", params={"text": ""}).status_code == 422
 
 
+def test_subtitle_shift_and_vtt():
+    srt = "1\n00:00:01,000 --> 00:00:03,500\nHalo\n"
+    r = client.post("/api/subtitles/shift",
+                    json={"srt": srt, "shift_seconds": 1.5})
+    assert r.status_code == 200
+    assert "00:00:02,500 --> 00:00:05,000" in r.json()["srt"]
+    assert r.json()["vtt"].startswith("WEBVTT")
+    assert "00:00:02.500" in r.json()["vtt"]
+    neg = client.post("/api/subtitles/shift",
+                      json={"srt": srt, "shift_seconds": -5})
+    assert "00:00:00,000" in neg.json()["srt"]
+    assert client.post("/api/subtitles/shift",
+                       json={"srt": "bukan srt", "shift_seconds": 1}
+                       ).status_code == 422
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

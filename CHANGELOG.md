@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Geser waktu subtitle SRT (±detik) + konversi ke WebVTT di Media Lab.
 - QR code lokal untuk link affiliate (dari Utilitas Cepat, via segno).
 - Filter gambar: hitam-putih, sepia, vivid, persegi latar blur.
 

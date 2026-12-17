@@ -260,6 +260,37 @@ def qr_code(text: str, scale: int = 8):
                              "attachment; filename=ace-qr.png"})
 
 
+class SubtitleShiftIn(BaseModel):
+    srt: str = Field(max_length=500_000)
+    shift_seconds: float = Field(ge=-3600, le=3600)
+
+
+@app.post("/api/subtitles/shift")
+def subtitle_shift(body: SubtitleShiftIn):
+    """Shift all SRT timestamps by N seconds (fix out-of-sync captions)
+    and also return a WebVTT version. Pure local text processing."""
+    import re
+    if "-->" not in body.srt:
+        raise HTTPException(422, "Teks SRT tidak valid (tidak ada penanda waktu).")
+    pattern = re.compile(r"(\d{2}):(\d{2}):(\d{2}),(\d{3})")
+
+    def shift_match(m: re.Match) -> str:
+        total = (int(m.group(1)) * 3600 + int(m.group(2)) * 60
+                 + int(m.group(3)) + int(m.group(4)) / 1000
+                 + body.shift_seconds)
+        total = max(0.0, total)
+        h, rem = divmod(total, 3600)
+        mi, s = divmod(rem, 60)
+        return f"{int(h):02d}:{int(mi):02d}:{int(s):02d},{int(round((s % 1) * 1000)):03d}"
+
+    shifted = pattern.sub(shift_match, body.srt)
+    vtt = "WEBVTT\n\n" + re.sub(
+        r"(\d{2}:\d{2}:\d{2}),(\d{3})", r"\1.\2", shifted)
+    # Drop SRT index numbers for VTT cleanliness.
+    vtt = re.sub(r"(?m)^\d+\n(?=\d{2}:)", "", vtt)
+    return {"srt": shifted, "vtt": vtt}
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "version": app.version,

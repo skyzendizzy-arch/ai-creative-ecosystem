@@ -1332,6 +1332,24 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const [shiftSec, setShiftSec] = useState('0.5');
+  const runShift = async () => {
+    setBusy(true); setError('');
+    try {
+      const data = await api<{ srt: string; vtt: string }>('/api/subtitles/shift', {
+        method: 'POST',
+        body: JSON.stringify({ srt: srtText, shift_seconds: Number(shiftSec) }) });
+      for (const [name, content] of [['ace-shifted.srt', data.srt],
+                                     ['ace-shifted.vtt', data.vtt]] as const) {
+        const url = URL.createObjectURL(new Blob([content], { type: 'text/plain' }));
+        const link = document.createElement('a');
+        link.href = url; link.download = name; link.click();
+        URL.revokeObjectURL(url);
+      }
+      setSrtText(data.srt);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const [wmText, setWmText] = useState('');
   const [wmPos, setWmPos] = useState('bottom-right');
   const runWatermark = async () => {
@@ -1484,6 +1502,13 @@ function MediaPage() {
             placeholder={'1\n00:00:00,000 --> 00:00:02,000\nHalo dunia'} /></label>
         <button className="btn primary" disabled={busy || !file || !srtText.includes('-->')}
           onClick={runBurn}>{busy ? 'Memproses…' : 'Bakar Caption ke Video & Unduh'}</button>
+        <div className="row">
+          <input type="number" step="0.1" value={shiftSec}
+                 onChange={(e) => setShiftSec(e.target.value)}
+                 style={{ maxWidth: 110 }} />
+          <button className="btn" disabled={busy || !srtText.includes('-->')}
+            onClick={runShift}>Geser Waktu Subtitle (detik) & Unduh SRT+VTT</button>
+        </div>
         <label className="field"><span>Watermark teks (mis. @username Anda)</span>
           <input value={wmText} onChange={(e) => setWmText(e.target.value)}
                  placeholder="@kanalanda" /></label>
