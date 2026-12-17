@@ -411,7 +411,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
         <div>
           <h1 className="page-title">{tool.name}</h1>
           <p className="muted">{tool.description}</p>
-          <p><strong>Output:</strong> {tool.deliverable}</p>
+          <p><strong>Yang kamu dapat:</strong> {tool.deliverable}</p>
         </div>
         <span className={`mode-badge ${tool.execution_mode}`}>{MODE_LABEL[tool.execution_mode]}</span>
       </div>
@@ -423,6 +423,9 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
 
       <div className="workspace">
         <form className="panel" onSubmit={(e) => { e.preventDefault(); run(false); }}>
+          <p className="muted small">Ceritakan kebutuhanmu dengan kata-katamu sendiri —
+            makin jelas ceritanya (untuk siapa, gaya apa, tujuannya apa),
+            makin bagus hasilnya. Kolom bertanda * wajib diisi.</p>
           {tool.inputs.map((input) => (
             <label key={input.name} className="field">
               <span>{input.label}{input.required ? ' *' : ''}</span>
@@ -444,13 +447,14 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
           ))}
           <div className="actions">
             <button className="btn primary" disabled={busy} type="submit">
-              {busy ? 'Memproses…' : 'Jalankan Skill'}</button>
+              {busy ? 'Sedang dibuat…' : 'Buat Hasilnya'}</button>
             <button className="btn" disabled={busy} type="button" onClick={() => run(true)}>
-              Jalankan + Simpan Proyek</button>
-            <button className="btn ghost" type="button" onClick={preview}>Pratinjau Prompt</button>
+              Buat + Simpan ke Proyek</button>
+            <button className="btn ghost" type="button" onClick={preview}>Lihat Prompt (untuk pengguna lanjut)</button>
           </div>
-          <p className="muted small">Skill: <code>{tool.skill_id}</code> · instruksi & batasan
-            keamanan skill ini bisa dilihat di Skill Marketplace.</p>
+          <p className="muted small">Tool ini punya instruksi khusus sendiri
+            (<code>{tool.skill_id}</code>) yang bisa kamu lihat dan ubah di
+            Skill Marketplace.</p>
         </form>
 
         <div className="panel output-panel">
@@ -476,7 +480,9 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
                 {result.model && result.model !== '-' ? ` · Model: ${result.model}` : ''}</p>
               <Markdown text={result.output} />
             </>
-          ) : !error && <div className="empty">Isi brief lalu jalankan skill. Hasil akan muncul di sini.</div>}
+          ) : !error && <div className="empty">Hasilmu akan muncul di sini.
+            Isi kolom di sebelah kiri, lalu klik "Buat Hasilnya".
+            Hasil bisa disalin, diunduh, atau disimpan sebagai proyek.</div>}
           {promptPreview && (
             <details open={!result}>
               <summary>Prompt yang dirender untuk model</summary>
@@ -935,7 +941,7 @@ function ProjectsPage() {
               }}>Hapus</button>
             </div>))}
           {projects.length === 0 && (
-            <div className="empty">Belum ada proyek. Jalankan tool lalu pilih “Jalankan + Simpan Proyek”.</div>)}
+            <div className="empty">Belum ada proyek. Jalankan tool lalu pilih “Buat + Simpan ke Proyek”.</div>)}
         </div>
         <div className="panel">
           {selected ? (

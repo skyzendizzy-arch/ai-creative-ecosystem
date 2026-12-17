@@ -11,6 +11,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 - Media Lab lebih mudah: panduan 3 langkah bahasa awam, pencarian
   operasi kata kunci, pengelompokan Video/Audio/Gambar.
 - Dokumen prinsip produk (docs/PRINSIP_PRODUK.md).
+- Halaman tool bahasa awam: "Buat Hasilnya", panduan mengisi brief,
+  penjelasan hasil dan tombol yang lebih jelas.
 
 ## [1.5.0] - 2026-12-18
 
