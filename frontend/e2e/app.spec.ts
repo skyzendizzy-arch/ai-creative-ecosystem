@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test';
+
+test('dashboard loads with studios and stats', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('AI Creative')).toBeVisible();
+  await expect(page.getByText('92').first()).toBeVisible();
+});
+
+test('explore tools and open a tool workspace', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Explore Tools/ }).click();
+  await expect(page.getByPlaceholder(/Cari 92 tools/)).toBeVisible();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
+  await page.getByText('Hashtag Generator').first().click();
+  await expect(page.getByRole('button', { name: /Jalankan/ }).first()).toBeVisible();
+});
+
+test('local hashtag tool runs without a model', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Explore Tools/ }).click();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
+  await page.getByText('Hashtag Generator').first().click();
+  const brief = page.locator('textarea').first();
+  await brief.fill('kopi rumahan untuk pemula');
+  await page.getByRole('button', { name: /Jalankan Skill/ }).first().click();
+  await expect(page.locator('body')).toContainText(/#\w+/, { timeout: 15_000 });
+});
+
+test('settings shows web mode backend URL', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Settings/ }).click();
+  await expect(page.getByText('Mode web — alamat backend')).toBeVisible();
+});

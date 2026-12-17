@@ -8,6 +8,19 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Normalisasi loudness Media Lab: audio → MP3 dan video → MP4 dinormalisasi
+  ke target -14 LUFS (EBU R128 loudnorm FFmpeg, true peak -1,5 dB) — standar
+  volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
+  mastering. Video disalin tanpa re-encode gambar.
+
+## [0.4.0] - 2026-12-17
+
+### Added
+- Mode web resmi: konfigurasi Netlify/Vercel/GitHub Pages, alamat backend
+  bisa diatur dari Settings tanpa build ulang.
+- Uji E2E Playwright (4 tes: dashboard, explore, tool lokal, settings).
+- Antrean terjadwal workflow: jadwalkan workflow tiap N menit (min 5),
+  loop latar memeriksa tiap 30 detik, jeda/aktifkan/hapus dari Agent Center.
 - Autentikasi multi-pengguna opsional: akun lokal (PBKDF2), sesi token
   30 hari, pengguna pertama jadi admin; API terkunci setelah akun pertama
   dibuat. Layar masuk/daftar di frontend.

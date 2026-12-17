@@ -28,7 +28,7 @@ from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
 
-app = FastAPI(title="AI Creative Ecosystem", version="0.3.0",
+app = FastAPI(title="AI Creative Ecosystem", version="0.4.0",
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -595,6 +595,125 @@ async def run_workflow(workflow_id: str, payload: WorkflowRunRequest):
         inputs = {**inputs, "brief": result["output"][:8000]}
     return {"workflow_id": workflow_id, "name": row["name"],
             "mode": "sequential", "results": results}
+
+# ---------------- scheduled workflow queue ----------------
+with db.connect() as _conn:
+    _conn.executescript("""
+    CREATE TABLE IF NOT EXISTS schedules (
+        id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL,
+        interval_minutes INTEGER NOT NULL, inputs_json TEXT DEFAULT '{}',
+        enabled INTEGER NOT NULL DEFAULT 1,
+        next_run_at TEXT NOT NULL, last_run_at TEXT DEFAULT '',
+        last_status TEXT DEFAULT '', created_at TEXT NOT NULL
+    );""")
+
+
+class ScheduleIn(BaseModel):
+    workflow_id: str
+    interval_minutes: int = Field(ge=5, le=10080)
+    inputs: dict = Field(default_factory=dict)
+
+
+def _schedule_dict(row) -> dict:
+    d = dict(row)
+    d["inputs"] = json.loads(d.pop("inputs_json") or "{}")
+    d["enabled"] = bool(d["enabled"])
+    return d
+
+
+@app.get("/api/schedules")
+def list_schedules():
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM schedules ORDER BY created_at").fetchall()
+    return {"schedules": [_schedule_dict(r) for r in rows]}
+
+
+@app.post("/api/schedules")
+def create_schedule(body: ScheduleIn):
+    from datetime import datetime, timedelta, timezone
+    with db.connect() as conn:
+        wf = conn.execute("SELECT id FROM workflows WHERE id=?",
+                          (body.workflow_id,)).fetchone()
+        if not wf:
+            raise HTTPException(404, "Workflow tidak ditemukan.")
+        sid = db.new_id()
+        next_run = (datetime.now(timezone.utc)
+                    + timedelta(minutes=body.interval_minutes)).isoformat()
+        conn.execute(
+            "INSERT INTO schedules VALUES (?,?,?,?,1,?,'','',?)",
+            (sid, body.workflow_id, body.interval_minutes,
+             json.dumps(body.inputs), next_run, db.now()))
+        row = conn.execute("SELECT * FROM schedules WHERE id=?",
+                           (sid,)).fetchone()
+    return _schedule_dict(row)
+
+
+@app.post("/api/schedules/{schedule_id}/toggle")
+def toggle_schedule(schedule_id: str):
+    with db.connect() as conn:
+        cur = conn.execute(
+            "UPDATE schedules SET enabled=1-enabled WHERE id=?",
+            (schedule_id,))
+        if cur.rowcount == 0:
+            raise HTTPException(404, "Jadwal tidak ditemukan.")
+        row = conn.execute("SELECT * FROM schedules WHERE id=?",
+                           (schedule_id,)).fetchone()
+    return _schedule_dict(row)
+
+
+@app.delete("/api/schedules/{schedule_id}")
+def delete_schedule(schedule_id: str):
+    with db.connect() as conn:
+        cur = conn.execute("DELETE FROM schedules WHERE id=?", (schedule_id,))
+    if cur.rowcount == 0:
+        raise HTTPException(404, "Jadwal tidak ditemukan.")
+    return {"ok": True}
+
+
+async def _run_due_schedules() -> int:
+    """Run every due schedule once; returns how many ran. Used by the
+    background loop and directly by tests."""
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    with db.connect() as conn:
+        due = conn.execute(
+            "SELECT * FROM schedules WHERE enabled=1 AND next_run_at<=?",
+            (now.isoformat(),)).fetchall()
+    ran = 0
+    for row in due:
+        status = "ok"
+        try:
+            result = await run_workflow(
+                row["workflow_id"],
+                WorkflowRunRequest(
+                    inputs=json.loads(row["inputs_json"] or "{}")))
+            if any(r["status"] == "failed" for r in result["results"]):
+                status = "failed"
+        except Exception as exc:  # keep the queue alive on any failure
+            status = f"error: {exc}"[:200]
+        next_run = (now + timedelta(
+            minutes=row["interval_minutes"])).isoformat()
+        with db.connect() as conn:
+            conn.execute(
+                "UPDATE schedules SET last_run_at=?, last_status=?, "
+                "next_run_at=? WHERE id=?",
+                (now.isoformat(), status, next_run, row["id"]))
+        ran += 1
+    return ran
+
+
+@app.on_event("startup")
+async def _scheduler_loop() -> None:
+    async def loop() -> None:
+        while True:
+            await asyncio.sleep(30)
+            try:
+                await _run_due_schedules()
+            except Exception:
+                pass  # never let the queue kill the app
+    asyncio.create_task(loop())
+
 
 
 # ---------------- media (local FFmpeg / Pillow) ----------------

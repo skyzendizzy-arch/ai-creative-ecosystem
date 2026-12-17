@@ -23,3 +23,5 @@ data/
 build/
 .build-venv/
 *.spec.bak
+frontend/test-results/
+frontend/playwright-report/

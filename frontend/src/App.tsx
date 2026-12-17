@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import catalogData from '../../shared/tools.json';
 import {
-  api, apiUrl, ApiError,
+  api, apiUrl, ApiError, setToken,
   type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
 } from './api';
 import { Markdown } from './markdown';
@@ -253,6 +253,8 @@ function QuickUtilities() {
 
 function Dashboard({ go }: { go: Go }) {
   const [system, setSystem] = useState<Record<string, unknown> | null>(null);
+  const [apiUrlInput, setApiUrlInput] = useState(
+    () => localStorage.getItem('ace-api-url') ?? '');
   useEffect(() => { api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, []);
   const ollama = system?.ollama as { available?: boolean; models?: string[] } | undefined;
   const localTools = tools.filter((t) => t.execution_mode === 'local');
@@ -644,9 +646,13 @@ function AgentsPage() {
       .then((d) => setTemplates(d.templates)).catch(() => {});
   }, []);
 
+  type Schedule = { id: string; workflow_id: string; interval_minutes: number;
+    enabled: boolean; next_run_at: string; last_status: string };
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
   const load = useCallback(() => {
     api<{ workflows: Workflow[] }>('/api/workflows').then((d) => setWorkflows(d.workflows)).catch(() => {});
     api<{ skills: SkillSummary[] }>('/api/skills').then((d) => setSkills(d.skills)).catch(() => {});
+    api<{ schedules: Schedule[] }>('/api/schedules').then((d) => setSchedules(d.schedules)).catch(() => {});
   }, []);
   useEffect(load, [load]);
 
@@ -773,11 +779,38 @@ function AgentsPage() {
                     .join(' → ')}</div></div>
                 <button className="btn small primary" disabled={busy || !brief.trim()}
                         onClick={() => run(w.id)}>{busy ? 'Berjalan…' : 'Jalankan'}</button>
+                <button className="btn small" onClick={async () => {
+                  const mins = Number(prompt('Jalankan otomatis tiap berapa menit? (min 5)', '1440'));
+                  if (!mins || mins < 5) return;
+                  await api('/api/schedules', { method: 'POST', body: JSON.stringify({
+                    workflow_id: w.id, interval_minutes: mins,
+                    inputs: { brief, language: 'Bahasa Indonesia' } }) });
+                  load();
+                }}>Jadwalkan</button>
                 <button className="btn small ghost" onClick={async () => {
                   await api(`/api/workflows/${w.id}`, { method: 'DELETE' }); load();
                 }}>Hapus</button>
               </div>))}
             {workflows.length === 0 && <div className="empty">Belum ada workflow tersimpan.</div>}
+          </div>
+          <h3>Antrean terjadwal</h3>
+          <div className="list">
+            {schedules.map((s) => (
+              <div key={s.id} className="list-row">
+                <div className="grow">
+                  <strong>{workflows.find((w) => w.id === s.workflow_id)?.name ?? s.workflow_id}</strong>
+                  <div className="muted small">tiap {s.interval_minutes} menit · berikutnya{' '}
+                    {new Date(s.next_run_at).toLocaleString('id-ID')}
+                    {s.last_status ? ` · terakhir: ${s.last_status}` : ''}</div>
+                </div>
+                <button className="btn small" onClick={async () => {
+                  await api(`/api/schedules/${s.id}/toggle`, { method: 'POST' }); load();
+                }}>{s.enabled ? 'Jeda' : 'Aktifkan'}</button>
+                <button className="btn small ghost" onClick={async () => {
+                  await api(`/api/schedules/${s.id}`, { method: 'DELETE' }); load();
+                }}>Hapus</button>
+              </div>))}
+            {schedules.length === 0 && <div className="empty">Belum ada jadwal. Klik "Jadwalkan" pada workflow.</div>}
           </div>
         </div>
       </div>
@@ -1068,6 +1101,8 @@ function MediaPage() {
     ['thumbnail-jpg', 'Ambil thumbnail frame pertama → JPG'],
     ['compress-video', 'Kompres video (H.264 CRF 28)'],
     ['silence-remove-audio', 'Hapus jeda hening audio → MP3'],
+    ['normalize-loudness-mp3', 'Normalisasi volume audio ke -14 LUFS → MP3 (standar platform, bukan AI)'],
+    ['normalize-loudness-video', 'Normalisasi volume video ke -14 LUFS → MP4 (standar platform, bukan AI)'],
     ['vocal-center-mp3', 'Ambil vokal tengah stereo → MP3 (klasik, bukan AI)'],
     ['instrumental-side-mp3', 'Kurangi vokal tengah → instrumental MP3 (klasik, bukan AI)'],
     ['image-convert-png', 'Gambar → PNG'],
@@ -1463,6 +1498,8 @@ function SettingsPage({ theme, setTheme }: {
   theme: 'dark' | 'light'; setTheme: (t: 'dark' | 'light') => void;
 }) {
   const [system, setSystem] = useState<Record<string, unknown> | null>(null);
+  const [apiUrlInput, setApiUrlInput] = useState(
+    () => localStorage.getItem('ace-api-url') ?? '');
   useEffect(() => { api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, []);
   return (
     <section>
@@ -1474,6 +1511,23 @@ function SettingsPage({ theme, setTheme }: {
                   onClick={() => setTheme('dark')}>Mode gelap</button>
           <button className={`btn ${theme === 'light' ? 'primary' : ''}`}
                   onClick={() => setTheme('light')}>Mode terang</button>
+        </div>
+      </div>
+      <div className="panel">
+        <h3>Mode web — alamat backend</h3>
+        <p className="muted small">Kosongkan untuk mode lokal. Bila frontend ini di-hosting
+          statis (GitHub Pages/Netlify/Vercel), isi alamat backend Anda sendiri
+          (mis. lewat Cloudflare Tunnel/Tailscale) lalu muat ulang.</p>
+        <div className="actions">
+          <input className="grow" value={apiUrlInput}
+                 onChange={(e) => setApiUrlInput(e.target.value)}
+                 placeholder="https://backend-anda.example.com" />
+          <button className="btn primary" onClick={() => {
+            const v = apiUrlInput.trim().replace(/\/$/, '');
+            if (v) localStorage.setItem('ace-api-url', v);
+            else localStorage.removeItem('ace-api-url');
+            location.reload();
+          }}>Simpan & muat ulang</button>
         </div>
       </div>
       <div className="panel">

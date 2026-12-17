@@ -92,6 +92,16 @@ OPERATIONS = {
         "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.3:"
                "stop_periods=-1:stop_threshold=-45dB:stop_silence=0.3",
         "-q:a", "2", str(d)]),
+    # Loudness normalization to the -14 LUFS integrated target used by
+    # major short-video/music platforms (EBU R128 loudnorm, single pass).
+    # Classical signal processing, NOT AI mastering; labelled in UI.
+    # loudnorm upsamples internally, so pin output back to 48 kHz.
+    "normalize-loudness-mp3": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s), "-vn",
+        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000",
+        "-q:a", "2", str(d)]),
+    "normalize-loudness-video": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+        "-ar", "48000", "-c:a", "aac", "-movflags", "+faststart", str(d)]),
 }
 
 

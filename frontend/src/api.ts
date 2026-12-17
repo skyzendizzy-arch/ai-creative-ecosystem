@@ -1,6 +1,11 @@
 // API client. In local dev, Vite proxies /api to the FastAPI backend.
 // For static hosting (Mode B), set VITE_API_URL to your self-hosted backend.
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
+// Backend URL: build-time VITE_API_URL, overridable at runtime from
+// Settings (Mode B web hosting points at the user's own backend).
+export const getApiBase = () =>
+  (localStorage.getItem('ace-api-url') ?? '').replace(/\/$/, '')
+  || ((import.meta.env.VITE_API_URL as string | undefined) ?? '');
+const BASE = getApiBase();
 
 export class ApiError extends Error {
   status: number;

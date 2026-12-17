@@ -466,6 +466,70 @@ def test_generate_music_local_procedural():
     assert too_long.status_code == 422
 
 
+def test_scheduled_workflow_queue():
+    import asyncio
+    from app import db as app_db
+    from app.main import _run_due_schedules
+    wf = client.post("/api/workflows", json={
+        "name": "Jadwal tes",
+        "steps": [{"skill_id": "skill-creator-hashtag-generator"}]}).json()
+    sched = client.post("/api/schedules", json={
+        "workflow_id": wf["id"], "interval_minutes": 60,
+        "inputs": {"brief": "kopi lokal"}})
+    assert sched.status_code == 200, sched.text
+    sid = sched.json()["id"]
+    assert client.post("/api/schedules", json={
+        "workflow_id": wf["id"], "interval_minutes": 1}).status_code == 422
+    # Force due, then run the queue directly.
+    with app_db.connect() as conn:
+        conn.execute("UPDATE schedules SET next_run_at='2020-01-01' WHERE id=?",
+                     (sid,))
+    assert asyncio.run(_run_due_schedules()) == 1
+    listed = client.get("/api/schedules").json()["schedules"]
+    mine = [s for s in listed if s["id"] == sid][0]
+    assert mine["last_status"] == "ok" and mine["last_run_at"]
+    assert mine["next_run_at"] > "2020-01-01"
+    toggled = client.post(f"/api/schedules/{sid}/toggle").json()
+    assert toggled["enabled"] is False
+    assert client.delete(f"/api/schedules/{sid}").status_code == 200
+
+
+def test_loudness_normalization_raises_quiet_audio():
+    import array as _array, math as _math, re as _re, subprocess as _sp
+    import tempfile as _tf, wave as _wave
+    from pathlib import Path as _Path
+    sr, dur = 44100, 4
+    # Very quiet 440 Hz tone (~-34 dBFS peak): normalization must lift it.
+    samples = _array.array("h", [int(600 * _math.sin(2 * _math.pi * 440 * i / sr))
+                                 for i in range(sr * dur)])
+    buf = io.BytesIO()
+    with _wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes(samples.tobytes())
+    resp = client.post("/api/media/convert",
+                       files={"file": ("pelan.wav", io.BytesIO(buf.getvalue()),
+                                       "audio/wav")},
+                       data={"operation": "normalize-loudness-mp3"})
+    assert resp.status_code == 200, resp.text
+    assert len(resp.content) > 1000
+    with _tf.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
+        tmp.write(resp.content)
+        tmp_path = tmp.name
+    try:
+        out = _sp.run(["ffmpeg", "-i", tmp_path, "-af", "volumedetect",
+                       "-f", "null", "-"], capture_output=True, text=True)
+        mean = float(_re.search(r"mean_volume: (-?[0-9.]+) dB", out.stderr).group(1))
+    finally:
+        _Path(tmp_path).unlink(missing_ok=True)
+    # Input mean was about -37 dB; -14 LUFS target must land far louder.
+    assert mean > -25, mean
+    bad = client.post("/api/media/convert",
+                      files={"file": ("pelan.wav", io.BytesIO(buf.getvalue()),
+                                      "audio/wav")},
+                      data={"operation": "normalize-loudness-xyz"})
+    assert bad.status_code == 422
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
