@@ -297,6 +297,15 @@ function Dashboard({ go }: { go: Go }) {
         </div>
       </div>
 
+      {system && !ollama?.available && (
+        <div className="banner info">
+          <strong>Baru pertama kali?</strong> Kamu sudah bisa langsung memakai
+          Media Lab dan tools tanpa model. Untuk tools yang menulis dengan AI,
+          pasang "otak AI" gratis sekali saja —{' '}
+          <button className="link-btn inline" onClick={() => go({ kind: 'models' })}>
+            lihat panduan langkah demi langkah →</button>
+        </div>)}
+
       <h2 className="section-title">Mulai dari kebutuhanmu</h2>
       <div className="filters">
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'creator' })}>
