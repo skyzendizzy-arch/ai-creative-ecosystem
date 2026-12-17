@@ -177,6 +177,12 @@ OPERATIONS = {
         "-vf", "hue=s=0,eq=contrast=1.15", "-c:a", "copy", str(d)]),
     "grade-vintage": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
         "-vf", "curves=vintage,eq=saturation=0.85", "-c:a", "copy", str(d)]),
+    # Strip all metadata (GPS, device, timestamps) for privacy before
+    # sharing. Stream copy, no quality loss.
+    "strip-metadata": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-map_metadata", "-1", "-c", "copy", str(d)]),
+    "strip-metadata-audio": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-map_metadata", "-1", "-vn", "-q:a", "2", str(d)]),
 }
 
 
@@ -242,7 +248,7 @@ def convert(path: Path, operation: str) -> Path:
     return dst
 
 
-IMAGE_OPS = ["image-convert-png", "image-convert-jpg", "image-compress",
+IMAGE_OPS = ["image-convert-png", "image-convert-jpg", "image-compress", "image-strip-metadata",
              "image-upscale-2x", "image-upscale-4x", "image-grayscale",
              "image-sepia", "image-vivid", "image-blur-bg-square"]
 
@@ -264,6 +270,10 @@ def _image_op(path: Path, operation: str) -> Path:
             img = img.resize((img.width * factor, img.height * factor),
                              Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 80, 3))
             img.save(dst, optimize=True)
+            return dst
+        if operation == "image-strip-metadata":
+            # Re-save pixels only: EXIF/GPS/device info dropped.
+            img.convert("RGB").save(dst, quality=92, optimize=True)
             return dst
         if operation == "image-grayscale":
             img.convert("L").convert("RGB").save(dst, quality=90, optimize=True)

@@ -805,6 +805,32 @@ def test_picture_in_picture(tmp_path):
     assert r.status_code == 200 and len(r.content) > 5000
 
 
+def test_strip_metadata(tmp_path):
+    import io, shutil, subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    src = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "testsrc=duration=2:size=320x240:rate=10",
+                    "-metadata", "title=Rahasia", "-metadata",
+                    "location=-6.2+106.8/", str(src)],
+                   capture_output=True, check=True)
+    r = client.post("/api/media/convert", data={"operation": "strip-metadata"},
+                    files={"file": ("v.mp4", src.read_bytes(), "video/mp4")})
+    assert r.status_code == 200
+    assert b"Rahasia" not in r.content
+    from PIL import Image
+    buf = io.BytesIO()
+    img = Image.new("RGB", (40, 40), (10, 20, 30))
+    exif = Image.Exif(); exif[271] = "KameraRahasia"
+    img.save(buf, "JPEG", exif=exif)
+    r2 = client.post("/api/media/convert",
+                     data={"operation": "image-strip-metadata"},
+                     files={"file": ("x.jpg", buf.getvalue(), "image/jpeg")})
+    assert r2.status_code == 200
+    assert b"KameraRahasia" not in r2.content
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
