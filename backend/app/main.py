@@ -17,6 +17,7 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
@@ -995,3 +996,10 @@ async def model_benchmark(payload: ExecuteRequest):
             "elapsed_seconds": round(elapsed, 2), "words": words,
             "words_per_second": round(words / elapsed, 1) if elapsed else None,
             "sample": text[:400]}
+
+
+# Desktop/installer mode: serve the built frontend from the same process
+# when frontend/dist is present (bundled by PyInstaller or built locally).
+_FRONTEND_DIST = settings.catalog_path.parents[1] / "frontend" / "dist"
+if _FRONTEND_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=_FRONTEND_DIST, html=True), name="frontend")

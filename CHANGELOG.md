@@ -8,6 +8,10 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Installer desktop PyInstaller (satu folder): backend menyajikan frontend,
+  data di `~/.ai-creative-ecosystem`, skrip build Windows/macOS/Linux,
+  workflow rilis CI tiga OS, panduan `docs/INSTALLER.md`. Binary Linux
+  terverifikasi jalan (health, frontend, 92 tools).
 - Generator musik lokal di Media Lab: backing track WAV (pop/lo-fi/
   sinematik/enerjik) disintesis prosedural dari aturan teori musik —
   progresi akor, bass, arpeggio, melodi pentatonik ber-seed, drum —

@@ -7,15 +7,20 @@ and is never sent to the frontend.
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]  # repository root
+# Frozen (PyInstaller) builds bundle resources under sys._MEIPASS and keep
+# user data in the home directory; source runs use the repository layout.
+FROZEN = getattr(sys, "frozen", False)
+ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
+_DEFAULT_DATA = (Path.home() / ".ai-creative-ecosystem" / "data") if FROZEN else ROOT / "data"
 
 
 @dataclass(frozen=True)
 class Settings:
-    data_dir: Path = Path(os.getenv("ACE_DATA_DIR", ROOT / "data"))
+    data_dir: Path = Path(os.getenv("ACE_DATA_DIR", _DEFAULT_DATA))
     skills_dir: Path = Path(os.getenv("ACE_SKILLS_DIR", ROOT / "skills"))
     catalog_path: Path = Path(os.getenv("ACE_CATALOG", ROOT / "shared" / "tools.json"))
     ollama_url: str = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
