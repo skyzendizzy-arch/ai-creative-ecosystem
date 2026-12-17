@@ -705,6 +705,23 @@ def test_audiogram(tmp_path):
     assert r.status_code == 200 and len(r.content) > 5000
 
 
+def test_slideshow(tmp_path):
+    import io, shutil
+    if not shutil.which("ffmpeg"):
+        return
+    from PIL import Image
+    files = []
+    for i, color in enumerate([(200, 80, 40), (40, 120, 200), (60, 180, 90)]):
+        buf = io.BytesIO()
+        Image.new("RGB", (400, 300), color).save(buf, "PNG")
+        files.append(("files", (f"{i}.png", buf.getvalue(), "image/png")))
+    r = client.post("/api/media/slideshow",
+                    data={"seconds_each": "1"}, files=files)
+    assert r.status_code == 200 and len(r.content) > 5000
+    one = client.post("/api/media/slideshow", files=files[:1])
+    assert one.status_code == 422
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

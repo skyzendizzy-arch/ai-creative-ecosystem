@@ -1177,6 +1177,27 @@ async def media_audiogram(file: UploadFile = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/slideshow")
+async def media_slideshow(files: list[UploadFile] = File(...),
+                          seconds_each: float = Form(3.0)):
+    """Slideshow MP4 from 2-20 images (Ken Burns + crossfade)."""
+    paths = []
+    try:
+        for upload in files:
+            path = media.save_upload(upload.filename or "", await upload.read())
+            paths.append(path)
+            if path.suffix.lower() not in media.IMAGE_EXT:
+                raise HTTPException(422, "Slideshow hanya menerima gambar.")
+        dst = media.slideshow(paths, seconds_each)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-slideshow.mp4",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()

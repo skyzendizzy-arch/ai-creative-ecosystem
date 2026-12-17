@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Slideshow video dari 2-20 gambar (zoom Ken Burns + crossfade).
 - Audiogram: audio + gambar sampul → MP4 persegi dengan waveform animasi.
 
 ## [0.6.0] - 2026-12-17

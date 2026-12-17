@@ -1298,6 +1298,27 @@ function MediaPage() {
     finally { setBusy(false); }
   };
   const [secondFile, setSecondFile] = useState<File | null>(null);
+  const [slideFiles, setSlideFiles] = useState<FileList | null>(null);
+  const runSlideshow = async () => {
+    if (!slideFiles || slideFiles.length < 2) return;
+    setBusy(true); setError('');
+    try {
+      const form = new FormData();
+      Array.from(slideFiles).forEach((f) => form.append('files', f));
+      form.append('seconds_each', '3');
+      const token = localStorage.getItem('ace-token') ?? '';
+      const resp = await fetch('/api/media/slideshow', {
+        method: 'POST', body: form,
+        headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) throw new Error('Gagal membuat slideshow (butuh 2-20 gambar).');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ace-slideshow.mp4'; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runAudiogram = async () => {
     if (!file || !secondFile) return;
     setBusy(true); setError('');
@@ -1561,6 +1582,13 @@ function MediaPage() {
               onClick={runMerge}>Gabung & Unduh</button>
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runAudiogram}>Audiogram (audio+gambar) & Unduh</button>
+          </div></label>
+        <label className="field"><span>Slideshow dari beberapa gambar (2-20, zoom halus + crossfade)</span>
+          <div className="row">
+            <input type="file" accept="image/*" multiple
+                   onChange={(e) => setSlideFiles(e.target.files)} />
+            <button className="btn" disabled={busy || !slideFiles || slideFiles.length < 2}
+              onClick={runSlideshow}>Buat Slideshow & Unduh</button>
           </div></label>
       </div>
       <div className="panel">

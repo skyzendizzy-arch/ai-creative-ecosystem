@@ -449,3 +449,46 @@ def audiogram(audio: Path, image: Path) -> Path:
         dst.unlink(missing_ok=True)
         raise MediaError(f"FFmpeg gagal membuat audiogram: {result.stderr[-300:]}")
     return dst
+
+
+def slideshow(images: list[Path], seconds_each: float = 3.0) -> Path:
+    """Slideshow MP4 (1080x1080) from 2-20 images with slow zoom
+    (Ken Burns) and crossfades. Silent audio track included."""
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    if not 2 <= len(images) <= 20:
+        raise MediaError("Slideshow butuh 2-20 gambar.")
+    seconds_each = max(1.0, min(float(seconds_each), 10.0))
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
+    inputs: list[str] = []
+    for img in images:
+        inputs += ["-loop", "1", "-t", str(seconds_each), "-i", str(img)]
+    parts = []
+    for i in range(len(images)):
+        frames = int(seconds_each * 30)
+        parts.append(
+            f"[{i}:v]scale=1620:1620:force_original_aspect_ratio=increase,"
+            f"crop=1620:1620,zoompan=z='min(zoom+0.0012,1.18)':d={frames}:"
+            f"s=1080x1080:fps=30,setsar=1[v{i}]")
+    chain = ";".join(parts)
+    # Crossfade chain: each xfade offset accumulates.
+    label = "v0"
+    offset = seconds_each - 0.5
+    for i in range(1, len(images)):
+        out = f"x{i}"
+        chain += (f";[{label}][v{i}]xfade=transition=fade:duration=0.5:"
+                  f"offset={offset:.2f}[{out}]")
+        label = out
+        offset += seconds_each - 0.5
+    total = seconds_each * len(images) - 0.5 * (len(images) - 1)
+    result = subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", *inputs,
+         "-f", "lavfi", "-t", str(total), "-i", "anullsrc=r=48000:cl=stereo",
+         "-filter_complex", chain, "-map", f"[{label}]",
+         "-map", f"{len(images)}:a", "-c:v", "libx264", "-preset", "fast",
+         "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(dst)],
+        capture_output=True, text=True, timeout=1800)
+    if result.returncode != 0 or not dst.exists():
+        dst.unlink(missing_ok=True)
+        raise MediaError(f"FFmpeg gagal membuat slideshow: {result.stderr[-300:]}")
+    return dst
