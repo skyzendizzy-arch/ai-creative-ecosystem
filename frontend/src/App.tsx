@@ -87,6 +87,9 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    const lang = currentLang();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' || lang === 'ur' ? 'rtl' : 'ltr';
     localStorage.setItem('ace-theme', theme);
   }, [theme]);
 

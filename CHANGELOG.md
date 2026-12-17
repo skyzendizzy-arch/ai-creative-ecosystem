@@ -5,6 +5,12 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.1.0] - 2026-12-18
+
+### Added
+- 6 bahasa Asia tambahan: العربية, اردو, বাংলা, မြန်မာ, ខ្មែរ, ລາວ
+  (total 17 bahasa; dukungan RTL untuk Arab/Urdu).
+
 ## [2.0.0] - 2026-12-18
 
 ### Added
@@ -130,6 +136,12 @@ cadangan data. 53 tes backend + 4 tes E2E + smoke test lulus.
   ke target -14 LUFS (EBU R128 loudnorm FFmpeg, true peak -1,5 dB) — standar
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
   mastering. Video disalin tanpa re-encode gambar.
+
+## [2.1.0] - 2026-12-18
+
+### Added
+- 6 bahasa Asia tambahan: العربية, اردو, বাংলা, မြန်မာ, ខ្មែរ, ລາວ
+  (total 17 bahasa; dukungan RTL untuk Arab/Urdu).
 
 ## [2.0.0] - 2026-12-18
 
