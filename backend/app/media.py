@@ -102,6 +102,22 @@ OPERATIONS = {
     "normalize-loudness-video": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
         "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
         "-ar", "48000", "-c:a", "aac", "-movflags", "+faststart", str(d)]),
+    # Animated GIF (first 10s, 12fps, 480px wide, palette-optimized).
+    "gif-from-video": (".gif", lambda s, d: ["ffmpeg", "-y", "-t", "10",
+        "-i", str(s), "-vf",
+        "fps=12,scale=480:-1:flags=lanczos,split[a][b];"
+        "[a]palettegen[p];[b][p]paletteuse", str(d)]),
+    # Contact sheet: 12 frames tiled 4x3 for a quick visual overview.
+    "contact-sheet-jpg": (".jpg", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "fps=1/2,scale=320:-1,tile=4x3", "-frames:v", "1",
+        "-q:v", "3", str(d)]),
+    # Speed changes (pitch preserved for audio via atempo).
+    "speed-2x": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-filter_complex", "[0:v]setpts=0.5*PTS[v];[0:a]atempo=2.0[a]",
+        "-map", "[v]", "-map", "[a]", str(d)]),
+    "speed-05x": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-filter_complex", "[0:v]setpts=2.0*PTS[v];[0:a]atempo=0.5[a]",
+        "-map", "[v]", "-map", "[a]", str(d)]),
 }
 
 

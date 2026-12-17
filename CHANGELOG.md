@@ -13,6 +13,12 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
   mastering. Video disalin tanpa re-encode gambar.
 
+## [Unreleased]
+
+### Added
+- Media Lab: video→GIF animasi, contact sheet 12 frame, ubah kecepatan
+  2x/0.5x (pitch audio tetap).
+
 ## [0.4.0] - 2026-12-17
 
 ### Added

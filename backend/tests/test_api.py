@@ -530,6 +530,26 @@ def test_loudness_normalization_raises_quiet_audio():
     assert bad.status_code == 422
 
 
+def test_media_gif_contact_sheet_speed(tmp_path):
+    import shutil, subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    src = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "testsrc=duration=4:size=320x240:rate=10",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
+                    "-shortest", str(src)], capture_output=True, check=True)
+    for op, magic in [("gif-from-video", b"GIF"),
+                      ("contact-sheet-jpg", b"\xff\xd8")]:
+        r = client.post("/api/media/convert", data={"operation": op},
+                        files={"file": ("v.mp4", src.read_bytes(), "video/mp4")})
+        assert r.status_code == 200, (op, r.text)
+        assert r.content[:len(magic)] == magic
+    r = client.post("/api/media/convert", data={"operation": "speed-2x"},
+                    files={"file": ("v.mp4", src.read_bytes(), "video/mp4")})
+    assert r.status_code == 200 and len(r.content) > 1000
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
