@@ -274,10 +274,10 @@ function Dashboard({ go }: { go: Go }) {
   return (
     <section>
       <div className="hero">
-        <h1>Pusat tools AI kreatif Anda —<br /><span className="grad">lokal, open-source, Rp0.</span></h1>
-        <p>92 tools dalam 6 studio, masing-masing dengan AI Skill khusus. Berjalan di komputer Anda
-           sendiri via Ollama & FFmpeg. Tanpa API berbayar, tanpa langganan wajib, data tidak
-           meninggalkan perangkat.</p>
+        <h1>Mau buat apa hari ini?<br /><span className="grad">Semua gratis, di perangkatmu sendiri.</span></h1>
+        <p>92 tools untuk konten, klip video, affiliate, musik, desain, dan tulisan —
+           masing-masing dengan instruksi AI khusus. Tanpa biaya, tanpa langganan,
+           dan file-mu tidak pernah meninggalkan perangkat ini.</p>
         <div className="hero-actions">
           <button className="btn primary" onClick={() => go({ kind: 'explore' })}>Jelajahi Tools</button>
           <button className="btn" onClick={() => go({ kind: 'models' })}>Siapkan Model AI Lokal</button>
@@ -290,6 +290,22 @@ function Dashboard({ go }: { go: Go }) {
           <div><strong>{ollama?.available ? ollama.models?.length ?? 0 : '—'}</strong>
                <span>model Ollama terdeteksi</span></div>
         </div>
+      </div>
+
+      <h2 className="section-title">Mulai dari kebutuhanmu</h2>
+      <div className="filters">
+        <button className="chip" onClick={() => go({ kind: 'studio', id: 'creator' })}>
+          🎬 Buat konten & caption</button>
+        <button className="chip" onClick={() => go({ kind: 'media' })}>
+          ✂️ Potong / ubah video & gambar</button>
+        <button className="chip" onClick={() => go({ kind: 'studio', id: 'affiliate' })}>
+          🛒 Jualan & affiliate</button>
+        <button className="chip" onClick={() => go({ kind: 'studio', id: 'music' })}>
+          🎵 Musik & lirik</button>
+        <button className="chip" onClick={() => go({ kind: 'studio', id: 'design' })}>
+          🎨 Desain & logo</button>
+        <button className="chip" onClick={() => go({ kind: 'studio', id: 'writing' })}>
+          ✍️ Menulis & dokumen</button>
       </div>
 
       <h2 className="section-title">Studio</h2>
@@ -306,7 +322,7 @@ function Dashboard({ go }: { go: Go }) {
       </div>
 
       <h2 className="section-title">Langsung bisa dipakai — tanpa model AI</h2>
-      <p className="muted">Utilitas deterministik lokal berikut bekerja sekarang juga, bahkan sebelum Ollama terpasang.</p>
+      <p className="muted">Tools berikut langsung bekerja sekarang juga — tidak perlu memasang model AI apa pun.</p>
       <div className="tool-grid">{localTools.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>
       <h2 className="section-title">Utilitas cepat</h2>
       <QuickUtilities />
@@ -324,9 +340,10 @@ function Explore({ go, query }: { go: Go; query: string }) {
   [studio, mode, query]);
   return (
     <section>
-      <h1 className="page-title">Explore Tools</h1>
-      <p className="muted">{filtered.length} dari {tools.length} tools. Setiap tool memiliki AI Skill
-        khusus dengan instruksi, workflow, dan batasan keamanannya sendiri.</p>
+      <h1 className="page-title">Semua Tools</h1>
+      <p className="muted">Menampilkan {filtered.length} dari {tools.length} tools.
+        Saring berdasarkan studio atau cara kerjanya, atau cari lewat kotak
+        pencarian di atas.</p>
       <div className="filters">
         <button className={studio === 'all' ? 'chip active' : 'chip'} onClick={() => setStudio('all')}>Semua studio</button>
         {studios.map((s) => (
