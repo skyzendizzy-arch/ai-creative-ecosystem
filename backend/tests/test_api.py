@@ -599,6 +599,21 @@ def test_media_trim(tmp_path):
     assert bad.status_code == 422
 
 
+def test_media_fade_rotate_mirror(tmp_path):
+    import shutil, subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    src = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "testsrc=duration=3:size=320x240:rate=10",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=3",
+                    "-shortest", str(src)], capture_output=True, check=True)
+    for op in ("audio-fade-mp3", "rotate-90", "mirror-video"):
+        r = client.post("/api/media/convert", data={"operation": op},
+                        files={"file": ("v.mp4", src.read_bytes(), "video/mp4")})
+        assert r.status_code == 200 and len(r.content) > 500, op
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

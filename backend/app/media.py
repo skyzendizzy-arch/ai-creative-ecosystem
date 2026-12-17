@@ -118,6 +118,19 @@ OPERATIONS = {
     "speed-05x": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
         "-filter_complex", "[0:v]setpts=2.0*PTS[v];[0:a]atempo=0.5[a]",
         "-map", "[v]", "-map", "[a]", str(d)]),
+    # Audio fades (2s in, 3s out via areverse trick so no duration needed).
+    "audio-fade-mp3": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vn", "-af",
+        "afade=t=in:st=0:d=2,areverse,afade=t=in:st=0:d=3,areverse",
+        "-q:a", "2", str(d)]),
+    # Rotate video 90 degrees (portrait phone footage fix).
+    "rotate-90": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "transpose=1", "-c:a", "copy", str(d)]),
+    "rotate-270": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "transpose=2", "-c:a", "copy", str(d)]),
+    # Mirror horizontally (selfie-video flip).
+    "mirror-video": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "hflip", "-c:a", "copy", str(d)]),
 }
 
 
