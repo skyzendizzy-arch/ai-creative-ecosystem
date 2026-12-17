@@ -7,7 +7,15 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [Unreleased]
 
+### Changed
+- Media Lab lebih mudah: panduan 3 langkah bahasa awam, pencarian
+  operasi kata kunci, pengelompokan Video/Audio/Gambar.
+- Dokumen prinsip produk (docs/PRINSIP_PRODUK.md).
+
+## [1.5.0] - 2026-12-18
+
 ### Added
+- Flip horizontal/vertikal dan putar gambar 90° searah jarum jam di Media Lab.
 - Kartu kutipan 1080×1080 (tema gelap/terang/sunset).
 - Gambar perbandingan sebelum/sesudah berlabel.
 

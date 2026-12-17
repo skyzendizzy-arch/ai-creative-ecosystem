@@ -1091,6 +1091,7 @@ function ModelsPage() {
 function MediaPage() {
   const [file, setFile] = useState<File | null>(null);
   const [operation, setOperation] = useState('vertical-9-16');
+  const [opSearch, setOpSearch] = useState('');
   const [probe, setProbe] = useState('');
   const [transcript, setTranscript] = useState('');
   type ClipSuggestion = { rank: number; start: number; end: number;
@@ -1159,7 +1160,22 @@ function MediaPage() {
     ['image-sepia', 'Gambar sepia vintage → JPG'],
     ['image-vivid', 'Gambar lebih hidup (warna+kontras+tajam) → JPG'],
     ['image-blur-bg-square', 'Gambar persegi latar blur (posting sosmed) → JPG'],
+    ['image-flip-horizontal', 'Cerminkan gambar horizontal (flip selfie) → JPG'],
+    ['image-flip-vertical', 'Balik gambar vertikal (atas-bawah) → JPG'],
+    ['image-rotate-90', 'Putar gambar 90° searah jarum jam → JPG'],
   ];
+  const opCategory = (value: string): string => {
+    if (value.startsWith('image-')) return 'Gambar';
+    if (value.startsWith('grade-') || value.startsWith('video-') ||
+        ['vertical-9-16','square-1-1','landscape-16-9','compress-video',
+         'gif-from-video','contact-sheet-jpg','speed-2x','speed-05x',
+         'rotate-90','rotate-270','mirror-video','loop-3x','boomerang',
+         'thumbnail-jpg','denoise-video','normalize-loudness-video',
+         'strip-metadata'].includes(value)) return 'Video';
+    return 'Audio';
+  };
+  const visibleOps = operations.filter(([, label]) =>
+    label.toLowerCase().includes(opSearch.trim().toLowerCase()));
   const upload = async (path: string, extra?: Record<string, string>) => {
     if (!file) { setError('Pilih file terlebih dahulu.'); return null; }
     const form = new FormData();
@@ -1650,19 +1666,33 @@ function MediaPage() {
   };
   return (
     <section>
-      <h1 className="page-title">Media Lab — FFmpeg lokal</h1>
-      <p className="muted">Probe dan konversi media nyata yang berjalan di perangkat Anda.
-        File tidak diunggah ke server eksternal mana pun. Fondasi ini yang akan dipakai
-        Clipper Studio penuh di Phase 4 (subtitle, deteksi momen, smart crop).</p>
+      <h1 className="page-title">Media Lab</h1>
+      <p className="muted">Ubah video, audio, dan gambar langsung di perangkat Anda —
+        tanpa unggah ke internet, tanpa biaya. Caranya 3 langkah:
+        <strong> 1)</strong> pilih file, <strong>2)</strong> pilih mau diapakan,
+        <strong> 3)</strong> klik "Proses &amp; Unduh Hasil".</p>
       {error && <div className="banner warn">{error}</div>}
       <div className="panel">
         <label className="field"><span>File video / audio / gambar</span>
           <input type="file" accept="video/*,audio/*,image/*"
                  onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-        <label className="field"><span>Operasi</span>
+        <label className="field"><span>Cari kebutuhan (mis. "vertikal", "noise", "kompres")</span>
+          <input type="search" value={opSearch} placeholder="Ketik kata kunci…"
+                 onChange={(e) => setOpSearch(e.target.value)} /></label>
+        <label className="field"><span>Mau diapakan file ini?</span>
           <select value={operation} onChange={(e) => setOperation(e.target.value)}>
-            {operations.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {['Video', 'Audio', 'Gambar'].map((cat) => {
+              const items = visibleOps.filter(([v]) => opCategory(v) === cat);
+              return items.length ? (
+                <optgroup key={cat} label={cat}>
+                  {items.map(([value, label]) =>
+                    <option key={value} value={value}>{label}</option>)}
+                </optgroup>) : null;
+            })}
           </select></label>
+        {visibleOps.length === 0 &&
+          <p className="muted">Tidak ada operasi yang cocok. Coba kata lain,
+            mis. "video", "audio", atau "gambar".</p>}
         <div className="actions">
           <button className="btn" disabled={busy || !file} onClick={runProbe}>Probe Media</button>
           <button className="btn" disabled={busy || !file} onClick={runAnalyze}>

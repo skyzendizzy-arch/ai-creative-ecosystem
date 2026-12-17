@@ -269,12 +269,16 @@ def convert(path: Path, operation: str) -> Path:
 IMAGE_OPS = ["image-convert-png", "image-convert-jpg", "image-compress", "image-strip-metadata",
              "image-upscale-2x", "image-upscale-4x", "image-grayscale",
              "image-sepia", "image-vivid", "image-blur-bg-square",
-             "image-resize-1080", "image-resize-story", "image-resize-thumb"]
+             "image-resize-1080", "image-resize-story", "image-resize-thumb",
+             "image-flip-horizontal", "image-flip-vertical", "image-rotate-90"]
 
 
 def _image_op(path: Path, operation: str) -> Path:
     from PIL import Image  # local import: only needed for image ops
 
+    if operation not in IMAGE_OPS:
+        raise MediaError(f"Operasi '{operation}' tidak dikenal. Pilihan: "
+                         + ", ".join(IMAGE_OPS))
     if path.suffix.lower() not in IMAGE_EXT:
         raise MediaError("Operasi gambar hanya untuk file gambar.")
     ext = ".png" if operation in ("image-convert-png", "image-upscale-2x",
@@ -336,6 +340,16 @@ def _image_op(path: Path, operation: str) -> Path:
             fg = img.convert("RGB")
             bg.paste(fg, ((side - fg.width) // 2, (side - fg.height) // 2))
             bg.save(dst, quality=92, optimize=True)
+            return dst
+        if operation in ("image-flip-horizontal", "image-flip-vertical",
+                         "image-rotate-90"):
+            # Classical geometric transform (Pillow transpose), not AI.
+            # Pillow ROTATE_270 is 270° counter-clockwise = 90° clockwise.
+            method = {"image-flip-horizontal": Image.Transpose.FLIP_LEFT_RIGHT,
+                      "image-flip-vertical": Image.Transpose.FLIP_TOP_BOTTOM,
+                      "image-rotate-90": Image.Transpose.ROTATE_270}[operation]
+            img.convert("RGB").transpose(method).save(
+                dst, quality=92, optimize=True)
             return dst
         if ext == ".jpg":
             img = img.convert("RGB")

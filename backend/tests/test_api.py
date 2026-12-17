@@ -960,6 +960,44 @@ def test_quote_card():
                        data={"text": "  "}).status_code == 422
 
 
+def test_image_flip_and_rotate():
+    import io
+    from PIL import Image
+    # Asymmetric source: only the top-left quadrant is white (40x20).
+    src = Image.new("RGB", (40, 20), (0, 0, 0))
+    for x in range(20):
+        for y in range(10):
+            src.putpixel((x, y), (255, 255, 255))
+    buf = io.BytesIO()
+    src.save(buf, "PNG")
+    data = buf.getvalue()
+
+    def run(op):
+        r = client.post("/api/media/convert", data={"operation": op},
+                        files={"file": ("x.png", data, "image/png")})
+        assert r.status_code == 200, op
+        return Image.open(io.BytesIO(r.content)).convert("RGB")
+
+    def bright(img, xy):
+        return img.getpixel(xy)[0] > 200
+
+    def dark(img, xy):
+        return img.getpixel(xy)[0] < 55
+
+    flipped_h = run("image-flip-horizontal")  # white quadrant -> top-right
+    assert flipped_h.size == (40, 20)
+    assert bright(flipped_h, (37, 2)) and dark(flipped_h, (2, 2))
+
+    flipped_v = run("image-flip-vertical")  # white quadrant -> bottom-left
+    assert flipped_v.size == (40, 20)
+    assert bright(flipped_v, (2, 17)) and dark(flipped_v, (2, 2))
+
+    rotated = run("image-rotate-90")  # 90° clockwise: dims swap, white -> top-right
+    assert rotated.size == (20, 40)
+    assert bright(rotated, (17, 2)) and dark(rotated, (2, 2))
+    assert dark(rotated, (17, 37)) and dark(rotated, (2, 37))
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
