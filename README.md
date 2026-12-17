@@ -9,10 +9,14 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 
 **92 tools · 6 studio · 92 AI Skills khusus · model AI lokal via Ollama · media lokal via FFmpeg**
 
-> Status: **v0.1.0 — Phase 1 (Foundation) + inti Skill Engine, Model Engine, Workflow,
-> dan Project Management.** Fitur media berat (subtitle/ASR, stem separation, background
-> remover) adalah Phase 4 dan ditandai jujur di UI — tidak ada tombol palsu, tidak ada
-> hasil AI karangan. Lihat [docs/PLANNING.md](docs/PLANNING.md) untuk roadmap 9 phase.
+> Status: **v0.2.0 — Phase 1–3 (fondasi, Skill Engine, Model Engine) + Phase 4 media
+> lokal yang luas + workflow paralel & template.** Sudah nyata dan terverifikasi:
+> transkripsi/subtitle Whisper, auto-clipper, caption burn-in, smart crop wajah,
+> hapus latar U2Net, OCR, BPM analyzer, label pembicara, pemisahan vokal/instrumental
+> klasik, PDF Assistant, ekspor DOCX/PDF. Yang belum (AI stem separation, generasi
+> audio/gambar) ditandai jujur di UI — tidak ada tombol palsu, tidak ada hasil AI
+> karangan. Lihat [docs/PLANNING.md](docs/PLANNING.md) dan
+> [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Prinsip
 
@@ -40,10 +44,10 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 
 Mode eksekusi tiap tool ditandai di UI: **Lokal tanpa model** (7 utilitas deterministik yang
 langsung bekerja), **Model AI lokal** (61 tools via Ollama), **Pipeline media** (24 tools;
-Media Lab sudah nyata untuk probe/konversi, **transkripsi & subtitle Whisper lokal**,
-analisis segmen hening & pergantian adegan, silence remover, dan **auto-clipper**:
-usulan klip 15–60 detik berskor rule-based transparan beserta alasannya, unduh
-klip vertikal 9:16 + subtitle .srt per klip).
+Media Lab nyata untuk probe/konversi, transkripsi & subtitle Whisper, auto-clipper
+berskor transparan, caption burn-in, smart crop wajah, hapus latar, OCR, BPM,
+label pembicara, vokal/instrumental klasik, PDF Assistant, dan analisis
+hening/adegan — semua diproses di perangkat Anda).
 
 ## Cara menjalankan (Mode A — lokal, direkomendasikan)
 
@@ -64,8 +68,8 @@ npm install
 npm run dev
 # Buka http://localhost:5173
 
-# 3) Opsional — transkripsi/subtitle lokal (Phase 4)
-.venv/bin/pip install -r requirements-media.txt   # faster-whisper
+# 3) Opsional — fitur media AI lokal (Whisper, U2Net, OCR, OpenCV)
+.venv/bin/pip install -r requirements-media.txt
 # Model Whisper terunduh sekali saat pertama dipakai (default "base" ±145 MB),
 # lalu berjalan offline. Ganti ukuran via ACE_WHISPER_MODEL=tiny|small|medium.
 

@@ -7,6 +7,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### Added
 - Smart crop vertikal mengikuti wajah (OpenCV Haar, opsional) dengan fallback
   tengah frame yang dilaporkan.
@@ -57,11 +59,11 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ### Belum Tersedia (Penandaan Jujur)
 
 Fitur berikut **belum tersedia** dan tidak boleh diklaim berfungsi sebelum
-phase-nya selesai: pemrosesan video/audio berat (clipping otomatis,
-transkripsi, pemisahan vokal/instrumen), generasi gambar dan audio AI,
-image upscaler/background remover berbasis model, Workflow Builder visual,
-eksekusi paralel, marketplace publik, autentikasi multi-pengguna, dan
-deployment web resmi. Detail ada di `docs/PLANNING.md`.
+phase-nya selesai: AI stem separation (yang ada baru pemisahan stereo
+klasik), generasi audio/gambar dengan model, diarization neural (yang ada
+baru estimasi pitch), AI image upscaler (yang ada baru Lanczos),
+marketplace publik, autentikasi multi-pengguna, dan installer resmi.
+Detail ada di `docs/PLANNING.md`.
 
 ## [0.1.0] - 2026-12-17
 
