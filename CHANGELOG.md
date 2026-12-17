@@ -10,6 +10,14 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [0.3.0] - 2026-12-17
 
 ### Added
+- Prioritas Sky dari checklist 106 item dicatat di `docs/PRIORITAS_SKY.md`
+  (94 dikerjakan, 12 dilewati).
+- Instruksi 87 skill diperdalam: fokus studio, quality checklist, dan
+  anti-patterns (5 tool yang dilewati Sky tidak diubah).
+- Prioritas Sky dari checklist 106 item dicatat di `docs/PRIORITAS_SKY.md`
+  (94 dikerjakan, 12 dilewati).
+- Instruksi 87 skill diperdalam: fokus studio, quality checklist, dan
+  anti-patterns (5 tool yang dilewati Sky tidak diubah).
 - Utilitas cepat lokal di Dashboard: analisis kata/keterbacaan/estimasi
   durasi bicara, pembuat URL UTM affiliate, dan disclosure affiliate siap salin.
 - Pengerasan keamanan: field kode bersarang di manifest skill ditolak,

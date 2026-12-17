@@ -435,3 +435,11 @@ def test_security_hardening():
     headers = client.get("/api/health").headers
     assert headers.get("x-content-type-options") == "nosniff"
     assert "frame-ancestors" in headers.get("content-security-policy", "")
+
+
+def test_skill_instructions_have_quality_checklist():
+    skills = client.get("/api/skills").json()["skills"]
+    assert all(s["valid"] for s in skills)
+    detail = client.get("/api/skills/skill-creator-hook-generator").json()
+    assert "Quality checklist" in detail["instructions"]
+    assert "Anti-patterns" in detail["instructions"]
