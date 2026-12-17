@@ -1,0 +1,168 @@
+# Kebijakan Keamanan dan Privasi — AI Creative Ecosystem
+
+Dokumen ini menjelaskan model keamanan proyek, cara melaporkan
+kerentanan, dan tanggung jawab pengguna. Arsitektur lengkap ada di
+[`ARCHITECTURE.md`](ARCHITECTURE.md) dan [`PLANNING.md`](PLANNING.md).
+
+## 1. Prinsip
+
+1. **Local-first, privacy-first.** Secara bawaan, aplikasi berjalan di
+   komputer pengguna, inferensi dilakukan model lokal (Ollama), dan data
+   tersimpan di SQLite lokal. Konten pengguna tidak dikirim ke server
+   proyek — proyek ini tidak mengoperasikan server yang menerima konten
+   pengguna.
+2. **Tidak ada API berbayar wajib.** Provider eksternal OpenAI-compatible
+   bersifat opsional dan hanya aktif bila pengguna mengonfigurasinya
+   sendiri. Mengaktifkan provider eksternal berarti input skill dikirim
+   ke penyedia tersebut; keputusan dan konsekuensi privasinya ada pada
+   pengguna.
+3. **Least privilege.** Skill dan agent hanya menerima permission yang
+   dinyatakan dan disetujui.
+4. **Gagal secara aman dan jujur.** Kegagalan validasi atau ketersediaan
+   model menghasilkan error yang jelas, bukan jalan pintas yang melewati
+   pemeriksaan.
+
+## 2. Melaporkan Kerentanan
+
+- **Jangan** membuka issue publik untuk kerentanan yang belum diperbaiki.
+- Laporkan secara privat kepada maintainer melalui kanal keamanan
+  repositori GitHub (Security Advisories / private vulnerability
+  reporting) bila tersedia; bila belum tersedia, hubungi maintainer
+  melalui kontak yang tercantum di repositori dan minta kanal privat.
+- Sertakan: deskripsi kerentanan, langkah reproduksi, dampak yang
+  diperkirakan, dan versi yang terdampak.
+- Beri waktu yang wajar untuk perbaikan sebelum pengungkapan publik.
+  Maintainer akan mengonfirmasi penerimaan laporan dan mengomunikasikan
+  rencana perbaikan.
+- Laporan yang bertanggung jawab dihargai; proyek ini tidak menjanjikan
+  imbalan finansial (anggaran Rp0).
+
+## 3. Model Ancaman dan Mitigasi
+
+### 3.1 Skill Pihak Ketiga
+
+Ancaman utama ekosistem plugin adalah kode berbahaya. Mitigasi proyek ini
+bersifat struktural:
+
+- **Skill bersifat deklaratif** (`skill.yaml` + `SKILL.md`) dan **tidak
+  menjalankan kode arbitrer**. Tidak ada jalur eksekusi kode dari folder
+  skill.
+- Impor skill selalu melewati validasi yang sama dengan skill bawaan:
+  struktur metadata, schema, konsistensi ID, dan permission.
+- Paket impor diperiksa terhadap **path traversal** (berkas tidak boleh
+  ditulis di luar direktori skill) dan berkas tak terduga ditolak.
+- Permission skill dibatasi daftar yang diakui (mis. `model:execute`,
+  `project:read/write`, `file:read/write`, `media:probe`,
+  `network:external`) dan ditampilkan kepada pengguna sebelum skill
+  diaktifkan, terutama untuk skill impor.
+- Pembaruan skill yang memperluas permission harus terlihat dan
+  disetujui; tidak ada perluasan izin diam-diam.
+- Meskipun demikian, instruksi prompt skill pihak ketiga dapat
+  menghasilkan output yang menyesatkan. Tinjau `SKILL.md` sebelum
+  mengaktifkan skill dari sumber yang tidak dikenal.
+
+### 3.2 Prompt Injection
+
+Konten yang diproses (teks pengguna, dokumen, transkrip) dapat mengandung
+instruksi yang mencoba membelokkan perilaku model.
+
+- Instruksi sistem skill dipisahkan secara struktural dari input pengguna
+  saat prompt dirender.
+- Skill diinstruksikan memperlakukan konten yang diproses sebagai data,
+  bukan perintah.
+- Mitigasi ini mengurangi risiko, tidak menghilangkannya. Output AI wajib
+  ditinjau pengguna sebelum dipublikasikan atau ditindaklanjuti,
+  terutama untuk konten afiliasi dan klaim produk.
+
+### 3.3 API Key dan Rahasia
+
+- API key provider opsional hanya dibaca dari **environment variable
+  proses backend** (server-side).
+- API key tidak pernah disimpan di frontend, database, repositori, atau
+  berkas konfigurasi yang ikut ter-commit. Berkas `.env` lokal wajib masuk
+  `.gitignore`.
+- Endpoint API tidak pernah mengembalikan nilai rahasia.
+- Jika API key terlanjur terekspos (mis. ter-commit), segera cabut dan
+  ganti key tersebut di penyedia; menghapusnya dari riwayat Git saja tidak
+  cukup.
+
+### 3.4 Validasi Input dan Berkas
+
+- Seluruh input API divalidasi dengan Pydantic; input skill divalidasi
+  terhadap `input_schema` skill.
+- Berkas media yang diunggah/dipilih divalidasi tipe dan ukurannya
+  sebelum diproses; probe metadata (ffprobe) dilakukan sebelum
+  pemrosesan lebih lanjut.
+- Nama berkas dan path dari pengguna tidak dipercaya begitu saja;
+  penulisan berkas dibatasi pada direktori data/ekspor yang ditentukan.
+- Error tidak membocorkan path absolut, stack trace, atau rahasia ke
+  pengguna akhir; detail teknis dicatat di log lokal.
+
+### 3.5 Jaringan dan Deployment
+
+- **Mode A (Local)** adalah mode bawaan: backend melayani mesin pengguna
+  sendiri. Ini adalah konfigurasi yang direkomendasikan.
+- Membuka backend ke jaringan lokal/internet adalah keputusan eksplisit
+  pengguna. Pada phase awal belum tersedia autentikasi dan role-based
+  access control untuk multi-pengguna; **jangan** mengekspos backend ke
+  internet publik tanpa lapisan perlindungan tambahan (mis. reverse proxy
+  dengan autentikasi) yang Anda kelola sendiri.
+- **Mode B (Web)**: frontend statis di hosting gratis tidak memegang
+  rahasia dan tidak menjalankan model. Backend tetap lokal/self-hosted.
+  Batas dan ketentuan free tier penyedia hosting berlaku dan dapat
+  berubah; proyek tidak menjanjikan gratis tanpa batas.
+- Rate limiting diterapkan pada permukaan API sesuai konteks deployment;
+  untuk deployment publik, rate limiting dan autentikasi adalah syarat
+  phase berikutnya sebelum didukung resmi.
+
+### 3.6 Dependensi dan Rantai Pasok
+
+- Dependensi dipilih yang open-source, aktif dipelihara, dan lisensinya
+  diperiksa (lihat `PLANNING.md` Bagian 4.3).
+- Audit dependensi dilakukan berkala (Phase 8 dan seterusnya);
+  kerentanan pada dependensi ditangani dengan pembaruan versi.
+- Model AI yang diunduh pengguna (mis. melalui Ollama) berasal dari
+  penyedia model tersebut; periksa sumber dan lisensi model sebelum
+  mengunduh. Proyek ini tidak mendistribusikan bobot model.
+- Lisensi setiap model, library, dataset, dan aset pihak ketiga mengikuti
+  lisensinya masing-masing; tidak semua komponen bebas untuk penggunaan
+  komersial.
+
+### 3.7 Data Pengguna
+
+- Proyek, riwayat eksekusi, dan konfigurasi non-rahasia tersimpan di
+  SQLite lokal pengguna.
+- Tidak ada telemetri yang mengirim konten pengguna. Jika di masa depan
+  statistik penggunaan opsional dipertimbangkan, sifatnya harus opt-in
+  eksplisit dan didokumentasikan terlebih dahulu.
+- Pengguna dapat mengekspor dan menghapus datanya; menghapus berkas
+  database lokal menghapus data aplikasi (buat cadangan terlebih dahulu
+  bila masih dibutuhkan).
+- Berkas media asli tetap di filesystem pengguna; aplikasi tidak
+  mengunggahnya ke mana pun dalam Mode A.
+
+## 4. Tanggung Jawab Pengguna
+
+1. Jaga keamanan perangkat dan akun Anda; aplikasi lokal mewarisi keamanan
+   mesin tempat ia berjalan.
+2. Tinjau output AI sebelum publikasi — termasuk akurasi fakta, klaim
+   produk afiliasi, dan kepatuhan hak cipta serta kebijakan platform
+   tujuan.
+3. Periksa lisensi model dan skill pihak ketiga sebelum penggunaan,
+   terutama penggunaan komersial.
+4. Jangan mengekspos backend ke internet publik pada phase yang belum
+   mendukung autentikasi multi-pengguna.
+5. Cadangkan data proyek secara berkala melalui ekspor atau salinan
+   berkas database.
+
+## 5. Versi yang Didukung
+
+Selama proyek berada pada versi `0.x`, perbaikan keamanan diberikan untuk
+rilis terbaru. Kebijakan dukungan versi yang lebih formal ditetapkan pada
+Phase 9 (Release) dan akan dicatat di dokumen ini serta `CHANGELOG.md`.
+
+## 6. Pengungkapan
+
+Perbaikan keamanan dicatat di `CHANGELOG.md`. Kerentanan yang telah
+diperbaiki dapat diungkapkan secara publik setelah perbaikan tersedia,
+dengan kredit kepada pelapor bila pelapor menyetujuinya.

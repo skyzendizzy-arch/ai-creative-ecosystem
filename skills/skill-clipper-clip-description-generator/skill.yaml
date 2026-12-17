@@ -1,0 +1,48 @@
+# AI Creative Ecosystem — declarative skill manifest.
+# Skills contain instructions only, never executable code.
+id: skill-clipper-clip-description-generator
+name: "Clip Description Generator Skill"
+tool_id: clipper-clip-description-generator
+studio: clipper
+version: "1.0.0"
+description: "Deskripsi dan hashtag untuk klip pendek."
+purpose: "Menghasilkan: Deskripsi per platform lengkap dengan CTA."
+execution_mode: llm
+supported_models:
+  - ollama:*          # any local model pulled via Ollama
+  - openai-compatible:*  # optional, user-configured, never required
+dependencies: []
+permissions:
+  - llm:generate
+  - project:save
+input_schema:
+  - name: brief
+    type: textarea
+    required: true
+  - name: audience
+    type: text
+    required: false
+  - name: platform
+    type: select
+    required: false
+  - name: tone
+    type: text
+    required: false
+  - name: language
+    type: select
+    required: false
+  - name: extra
+    type: textarea
+    required: false
+output_schema:
+  type: markdown
+  description: "Deskripsi per platform lengkap dengan CTA."
+constraints:
+  - "Semua pemrosesan media berjalan lokal; video tidak diunggah ke server eksternal."
+  - "Berikan timestamp dalam format HH:MM:SS dan alasan pemilihan momen."
+  - "Hormati hak cipta: ingatkan pengguna untuk hanya memproses konten miliknya atau yang berizin."
+error_handling:
+  - "Jika tidak ada model AI yang tersedia, kembalikan prompt yang sudah dirender dan instruksi memasang Ollama — jangan mengarang hasil."
+  - "Jika input wajib kosong, minta pengguna melengkapinya."
+examples:
+  - brief: "Contoh brief untuk Clip Description Generator"

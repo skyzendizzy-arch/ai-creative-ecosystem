@@ -1,0 +1,47 @@
+# AI Creative Ecosystem — declarative skill manifest.
+# Skills contain instructions only, never executable code.
+id: skill-writing-grammar-assistant
+name: "AI Grammar Assistant Skill"
+tool_id: writing-grammar-assistant
+studio: writing
+version: "1.0.0"
+description: "Perbaiki tata bahasa dan kejelasan kalimat."
+purpose: "Menghasilkan: Teks revisi + daftar perbaikan dan alasannya."
+execution_mode: llm
+supported_models:
+  - ollama:*          # any local model pulled via Ollama
+  - openai-compatible:*  # optional, user-configured, never required
+dependencies: []
+permissions:
+  - llm:generate
+  - project:save
+input_schema:
+  - name: brief
+    type: textarea
+    required: true
+  - name: audience
+    type: text
+    required: false
+  - name: platform
+    type: select
+    required: false
+  - name: tone
+    type: text
+    required: false
+  - name: language
+    type: select
+    required: false
+  - name: extra
+    type: textarea
+    required: false
+output_schema:
+  type: markdown
+  description: "Teks revisi + daftar perbaikan dan alasannya."
+constraints:
+  - "Jaga makna dan fakta teks sumber; tandai interpretasi yang tidak pasti."
+  - "Untuk riset, bedakan fakta terverifikasi dari dugaan dan sebutkan yang perlu dicek ke sumber primer."
+error_handling:
+  - "Jika tidak ada model AI yang tersedia, kembalikan prompt yang sudah dirender dan instruksi memasang Ollama — jangan mengarang hasil."
+  - "Jika input wajib kosong, minta pengguna melengkapinya."
+examples:
+  - brief: "Contoh brief untuk AI Grammar Assistant"

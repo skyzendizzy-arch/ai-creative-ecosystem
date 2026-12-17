@@ -1,0 +1,137 @@
+# AI Creative Ecosystem
+
+Platform AI kreatif **open-source, local-first, dan tanpa biaya wajib** untuk content creator,
+video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan digital.
+
+**92 tools · 6 studio · 92 AI Skills khusus · model AI lokal via Ollama · media lokal via FFmpeg**
+
+> Status: **v0.1.0 — Phase 1 (Foundation) + inti Skill Engine, Model Engine, Workflow,
+> dan Project Management.** Fitur media berat (subtitle/ASR, stem separation, background
+> remover) adalah Phase 4 dan ditandai jujur di UI — tidak ada tombol palsu, tidak ada
+> hasil AI karangan. Lihat [docs/PLANNING.md](docs/PLANNING.md) untuk roadmap 9 phase.
+
+## Prinsip
+
+- **Open-source first, Rp0 architecture** — tidak ada API berbayar atau langganan yang wajib.
+- **Local-first & privacy-first** — model dan media diproses di perangkat Anda; data proyek
+  tersimpan di SQLite lokal.
+- **Satu Skill khusus per tool** — instruksi, workflow, batasan, dan izin tersendiri
+  (folder [`skills/`](skills/)), bukan satu prompt generik.
+- **Skill deklaratif & aman** — skill berisi manifest YAML + instruksi Markdown, tanpa kode
+  yang bisa dieksekusi; semua skill divalidasi sebelum berjalan.
+- **Jujur soal batas** — jika model AI belum terpasang, aplikasi menampilkan prompt yang
+  sudah dirender + panduan pemasangan, bukan hasil palsu. Utilitas rule-based dilabeli
+  sebagai rule-based, bukan AI.
+
+## Studio & tools
+
+| Studio | Tools | Contoh |
+| --- | ---: | --- |
+| AI Creator Studio | 16 | Hook, Script, Caption, Content Calendar, SEO Optimizer |
+| AI Clipper Studio | 15 | Auto Clipper, Viral Moment, Subtitle, Smart Crop, Vertical Converter |
+| AI Affiliate Studio | 15 | Copywriting, Review jujur, CTA, Campaign Planner |
+| AI Music Studio | 16 | Songwriter, Lyrics, Chord Assistant, Stem Separation |
+| AI Design Studio | 18 | Logo SVG, Palet Warna, Thumbnail, Background Remover |
+| Writing & Productivity | 12 | Summarizer, Translator, Mind Map, Task Planner |
+
+Mode eksekusi tiap tool ditandai di UI: **Lokal tanpa model** (7 utilitas deterministik yang
+langsung bekerja), **Model AI lokal** (61 tools via Ollama), **Pipeline media** (24 tools;
+Media Lab FFmpeg sudah nyata untuk probe/konversi, pipeline penuh di Phase 4).
+
+## Cara menjalankan (Mode A — lokal, direkomendasikan)
+
+Prasyarat: Python 3.11+, Node.js 20+, dan (untuk fitur media) FFmpeg.
+Ollama opsional tapi disarankan untuk tools berbasis model.
+
+```bash
+# 1) Backend (terminal pertama)
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --port 8000
+# API docs interaktif: http://localhost:8000/docs
+
+# 2) Frontend (terminal kedua)
+cd frontend
+npm install
+npm run dev
+# Buka http://localhost:5173
+
+# 3) Model AI lokal (sekali pasang, gratis)
+#    Pasang Ollama dari https://ollama.com, lalu:
+ollama pull llama3.2:3b    # ringan, RAM ±4 GB
+ollama pull llama3.1:8b    # kualitas lebih baik, RAM ±8 GB
+```
+
+Di Windows, ganti `.venv/bin/` dengan `.venv\Scripts\`.
+
+### Docker (alternatif)
+
+```bash
+docker compose up --build
+# Frontend: http://localhost:5173 · Backend: http://localhost:8000
+```
+
+Ollama tetap berjalan di host Anda; backend container mengaksesnya via
+`host.docker.internal`. Di Linux, tambahkan `--add-host` bila perlu (lihat komentar di
+`docker-compose.yml`).
+
+### Mode B — web
+
+Frontend adalah situs statis (`npm run build` → `frontend/dist`) yang bisa di-host gratis
+di GitHub Pages / Cloudflare Pages / Vercel / Netlify. Hosting gratis umumnya **tidak**
+menjalankan model AI berat, jadi backend + Ollama tetap di komputer/server Anda sendiri;
+arahkan frontend dengan `VITE_API_URL=https://backend-anda.example` saat build.
+Periksa batas & ketentuan free tier penyedia sebelum mengandalkan mereka.
+
+## Konfigurasi
+
+Semua via environment variable backend (lihat `backend/app/config.py`):
+
+| Variabel | Default | Keterangan |
+| --- | --- | --- |
+| `ACE_DATA_DIR` | `./data` | SQLite, upload sementara |
+| `ACE_SKILLS_DIR` | `./skills` | Folder skill |
+| `OLLAMA_URL` | `http://localhost:11434` | Alamat Ollama lokal |
+| `ACE_DEFAULT_MODEL` | _(model pertama)_ | Model Ollama default |
+| `ACE_MAX_UPLOAD_MB` | `200` | Batas unggahan media |
+| `ACE_CORS_ORIGINS` | `localhost:5173` | Origin frontend yang diizinkan |
+| `ACE_EXTERNAL_BASE_URL` / `ACE_EXTERNAL_MODEL` / `ACE_EXTERNAL_API_KEY` | _(kosong)_ | Provider OpenAI-compatible **opsional**, dikonfigurasi pengguna; kunci hanya di server |
+
+## Struktur proyek
+
+```
+├── frontend/          React + TypeScript + Vite (CSS design system, dark/light)
+├── backend/           FastAPI + Pydantic + SQLite (stdlib)
+│   └── app/           main · skills (Skill Engine) · providers (Ollama) ·
+│                      local_tools (utilitas deterministik) · media (FFmpeg/Pillow) · db
+├── skills/            92 skill deklaratif (skill.yaml + SKILL.md per tool)
+├── shared/tools.json  Katalog tools — satu sumber kebenaran frontend & backend
+├── scripts/           generate_catalog.py — regenerasi katalog + skill
+├── docs/              PLANNING · ARCHITECTURE · SECURITY
+└── .github/           CI, template issue/PR
+```
+
+Menambah tool baru: tambahkan entri di `scripts/generate_catalog.py`, jalankan
+`python3 scripts/generate_catalog.py`, lalu sesuaikan `SKILL.md` yang dihasilkan.
+
+## Pengujian
+
+```bash
+cd backend && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest
+cd frontend && npm run build
+```
+
+## Keamanan & privasi
+
+Lihat [docs/SECURITY.md](docs/SECURITY.md). Ringkasnya: skill tidak bisa menjalankan kode,
+input pengguna dipagari sebagai data (anti prompt-injection), unggahan divalidasi tipe &
+ukuran, API key tidak pernah ke frontend, dan backend Phase 1 dirancang untuk pemakaian
+lokal satu pengguna — jangan ekspos ke internet sebelum autentikasi multi-user (phase
+berikutnya) terpasang.
+
+## Lisensi
+
+Kode proyek ini berlisensi [MIT](LICENSE). Dependency, model AI, dan aset pihak ketiga
+mengikuti lisensi masing-masing — periksa lisensi model (mis. Llama, Qwen) sebelum
+penggunaan komersial. Kontribusi disambut: lihat [CONTRIBUTING.md](CONTRIBUTING.md).

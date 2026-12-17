@@ -1,0 +1,89 @@
+# Changelog
+
+Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
+dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
+
+## [Unreleased]
+
+### Direncanakan
+
+- Phase 2 — Pendalaman Skill Engine: versioning matang, chaining
+  deklaratif, editor skill di UI.
+- Phase 3 — AI Model Engine: Model Manager penuh dan rekomendasi
+  berdasarkan hardware.
+- Phase 4 — Pendalaman tools per studio, termasuk fitur media berat
+  setelah dependensi dan lisensinya diverifikasi.
+- Phase 5 — Agent Orchestration: Workflow Builder visual, eksekusi
+  paralel, antrean, retry, persetujuan manual.
+- Phase 6 — Project Management: autosave, template, ekspor PDF/DOCX.
+- Phase 7 — Skill Marketplace komunitas dengan proses review keamanan.
+- Phase 8 — Pengujian dan optimasi menyeluruh.
+- Phase 9 — Rilis: dokumentasi lengkap, installer, deployment Mode B
+  resmi.
+
+### Belum Tersedia (Penandaan Jujur)
+
+Fitur berikut **belum tersedia** dan tidak boleh diklaim berfungsi sebelum
+phase-nya selesai: pemrosesan video/audio berat (clipping otomatis,
+transkripsi, pemisahan vokal/instrumen), generasi gambar dan audio AI,
+image upscaler/background remover berbasis model, Workflow Builder visual,
+eksekusi paralel, marketplace publik, autentikasi multi-pengguna, dan
+deployment web resmi. Detail ada di `docs/PLANNING.md`.
+
+## [0.1.0] - 2026-12-17
+
+Rilis fondasi **Phase 1 — Foundation**. Versi `0.x` berarti API dan format
+skill masih dapat berubah; perubahan yang merusak dicatat di sini.
+
+### Ditambahkan
+
+- **Arsitektur & perencanaan**: dokumen perencanaan lengkap
+  (`docs/PLANNING.md`), arsitektur teknis (`docs/ARCHITECTURE.md`), dan
+  kebijakan keamanan & privasi (`docs/SECURITY.md`), termasuk roadmap
+  9 phase, analisis kelayakan Rp0, tier hardware, dan strategi zero-cost.
+- **Backend**: Python 3.11+ dengan FastAPI, Pydantic, dan Uvicorn;
+  database SQLite via stdlib `sqlite3` (PostgreSQL sebagai opsi deployment
+  nanti).
+- **Skill Engine dasar**: discovery dan registrasi skill deklaratif
+  (`skills/<skill-id>/skill.yaml` + `SKILL.md`), validasi metadata/schema/
+  permission, enable/disable, serta import/export paket skill dengan
+  validasi keamanan. Skill tidak menjalankan kode arbitrer.
+- **92 skill khusus** untuk 6 studio: Content Creator (16), Clipper (15),
+  Affiliate (15), Music (16), Design (18), dan Writing & Productivity
+  (12). Setiap tool memiliki instruksi, schema, dan permission tersendiri.
+- **Model Layer**: Ollama lokal (`http://localhost:11434`) sebagai provider
+  utama; provider OpenAI-compatible opsional via environment variable
+  server-side; tanpa API berbayar wajib.
+- **Fallback yang jujur**: bila tidak ada model tersedia, eksekusi skill
+  mengembalikan error yang jelas beserta prompt yang sudah dirender —
+  bukan hasil palsu.
+- **Utilitas rule-based lokal** (mis. palet warna, ekstraksi kata kunci
+  hashtag, progresi akor) yang dilabeli rule-based, bukan AI.
+- **Frontend**: React + TypeScript + Vite, design-system CSS berbasis
+  variabel, state routing internal tanpa react-router, navigasi 16 area,
+  dark/light mode, dan pencarian global tools.
+- **Proyek & riwayat dasar**: penyimpanan proyek dan riwayat eksekusi di
+  SQLite lokal, ekspor hasil teks (TXT/Markdown/JSON/CSV).
+- **Probe media**: pembacaan metadata berkas media melalui ffprobe.
+  Pemrosesan media berat adalah phase berikutnya.
+- **Workflow sekuensial dasar**: perangkaian beberapa skill secara
+  berurutan dengan riwayat eksekusi.
+- **Governance open-source**: lisensi MIT untuk kode proyek
+  (`LICENSE`), panduan kontribusi (`CONTRIBUTING.md`), kode etik adaptasi
+  Contributor Covenant (`CODE_OF_CONDUCT.md`), template issue (bug report,
+  feature request, skill proposal), template pull request, dan CI GitHub
+  Actions (pytest backend + build frontend).
+
+### Catatan
+
+- Mode A (Local) adalah mode utama dan satu-satunya yang menjamin privasi
+  penuh serta biaya Rp0. Mode B (frontend statis di hosting gratis +
+  backend lokal/self-hosted) belum didukung resmi; hosting gratis tidak
+  menjalankan model berat dan batas free tier penyedia berlaku serta dapat
+  berubah. Proyek ini tidak menjanjikan gratis tanpa batas atas nama
+  penyedia mana pun.
+- Lisensi MIT berlaku untuk kode proyek ini. Model, library, dan aset
+  pihak ketiga mengikuti lisensinya masing-masing dan wajib diperiksa
+  sebelum digunakan, terutama untuk penggunaan komersial.

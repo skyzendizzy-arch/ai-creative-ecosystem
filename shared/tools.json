@@ -1,0 +1,6205 @@
+{
+  "version": "1.0.0",
+  "studios": [
+    {
+      "id": "creator",
+      "name": "AI Creator Studio",
+      "icon": "✦",
+      "color": "#8b5cf6",
+      "tagline": "Ide, script, hook, dan kalender konten untuk semua platform."
+    },
+    {
+      "id": "clipper",
+      "name": "AI Clipper Studio",
+      "icon": "✂",
+      "color": "#06b6d4",
+      "tagline": "Ubah video panjang menjadi klip vertikal siap viral, diproses lokal dengan FFmpeg."
+    },
+    {
+      "id": "affiliate",
+      "name": "AI Affiliate Studio",
+      "icon": "◈",
+      "color": "#f59e0b",
+      "tagline": "Copywriting afiliasi yang jujur, berbasis fakta produk, siap konversi."
+    },
+    {
+      "id": "music",
+      "name": "AI Music Studio",
+      "icon": "♪",
+      "color": "#ec4899",
+      "tagline": "Songwriting, teori musik, dan pemrosesan audio open-source."
+    },
+    {
+      "id": "design",
+      "name": "AI Design Studio",
+      "icon": "⬡",
+      "color": "#10b981",
+      "tagline": "Identitas brand, palet, tipografi, dan aset visual yang bisa diedit & diekspor."
+    },
+    {
+      "id": "writing",
+      "name": "Writing & Productivity Studio",
+      "icon": "✎",
+      "color": "#6366f1",
+      "tagline": "Dokumen, ringkasan, terjemahan, dan perencanaan kerja berbantuan AI lokal."
+    }
+  ],
+  "tools": [
+    {
+      "id": "creator-content-idea-generator",
+      "studio": "creator",
+      "name": "AI Content Idea Generator",
+      "description": "Hasilkan ide konten dari niche, audiens, dan tujuan.",
+      "deliverable": "Daftar ide berkelompok: judul, sudut pandang, format, dan alasan ide ini berpotensi bekerja.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-content-idea-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-script-writer",
+      "studio": "creator",
+      "name": "AI Script Writer",
+      "description": "Tulis script video/podcast lengkap dengan struktur pembuka-isi-penutup.",
+      "deliverable": "Script per segmen dengan estimasi durasi, arahan visual, dan transisi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-script-writer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-story-generator",
+      "studio": "creator",
+      "name": "AI Story Generator",
+      "description": "Buat cerita pendek dengan tokoh, konflik, dan resolusi.",
+      "deliverable": "Cerita utuh plus ringkasan struktur tiga babak.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-story-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-hook-generator",
+      "studio": "creator",
+      "name": "AI Hook Generator",
+      "description": "Buat hook 3 detik pertama yang menghentikan scroll.",
+      "deliverable": "Minimal 10 hook dari kategori berbeda (pertanyaan, kontroversi, angka, cerita) beserta alasan psikologisnya.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-hook-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-caption-generator",
+      "studio": "creator",
+      "name": "AI Caption Generator",
+      "description": "Caption siap posting sesuai platform dan gaya brand.",
+      "deliverable": "Beberapa pilihan caption dengan CTA dan jeda baris yang rapi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-caption-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-hashtag-generator",
+      "studio": "creator",
+      "name": "AI Hashtag Generator",
+      "description": "Hashtag relevan dari topik dan kata kunci konten.",
+      "deliverable": "Hashtag berkelompok: luas, niche, dan komunitas, plus rekomendasi jumlah per platform.",
+      "execution_mode": "local",
+      "skill_id": "skill-creator-hashtag-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-content-planner",
+      "studio": "creator",
+      "name": "AI Content Planner",
+      "description": "Rencana konten mingguan/bulanan dari satu tema besar.",
+      "deliverable": "Tabel rencana: tanggal, platform, format, judul, dan tujuan tiap konten.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-content-planner",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-social-media-post-generator",
+      "studio": "creator",
+      "name": "AI Social Media Post Generator",
+      "description": "Postingan lengkap untuk TikTok, Instagram, X, atau LinkedIn.",
+      "deliverable": "Teks postingan per platform yang disesuaikan karakter dan batas karakternya.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-social-media-post-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-seo-content-optimizer",
+      "studio": "creator",
+      "name": "AI SEO Content Optimizer",
+      "description": "Optimasi judul, meta, heading, dan kata kunci artikel.",
+      "deliverable": "Analisis + versi revisi judul/meta/heading dan daftar kata kunci turunan.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-seo-content-optimizer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-youtube-description-generator",
+      "studio": "creator",
+      "name": "AI YouTube Description Generator",
+      "description": "Deskripsi video dengan timestamp, link, dan kata kunci.",
+      "deliverable": "Deskripsi siap tempel: ringkasan, timestamp, CTA, dan hashtag.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-youtube-description-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-content-repurposing",
+      "studio": "creator",
+      "name": "AI Content Repurposing",
+      "description": "Ubah satu konten panjang menjadi banyak format turunan.",
+      "deliverable": "Peta repurposing: potongan untuk short, carousel, thread, dan artikel.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-content-repurposing",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-content-calendar",
+      "studio": "creator",
+      "name": "AI Content Calendar",
+      "description": "Kalender publikasi dengan ritme dan pilar konten.",
+      "deliverable": "Kalender per minggu dengan pilar, format, dan status produksi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-content-calendar",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-video-script-generator",
+      "studio": "creator",
+      "name": "AI Video Script Generator",
+      "description": "Script video pendek vertikal dengan hook dan loop.",
+      "deliverable": "Script per detik: visual, teks di layar, dan narasi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-video-script-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-blog-writer",
+      "studio": "creator",
+      "name": "AI Blog Writer",
+      "description": "Artikel blog terstruktur dengan heading dan FAQ.",
+      "deliverable": "Artikel lengkap dengan intro, subjudul, kesimpulan, dan meta description.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-blog-writer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-article-rewriter",
+      "studio": "creator",
+      "name": "AI Article Rewriter",
+      "description": "Tulis ulang artikel tanpa mengubah fakta dan makna.",
+      "deliverable": "Versi baru dengan gaya berbeda + catatan perubahan utama.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-article-rewriter",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-content-analyzer",
+      "studio": "creator",
+      "name": "AI Content Analyzer",
+      "description": "Analisis kekuatan hook, struktur, dan potensi retensi konten.",
+      "deliverable": "Skor per aspek, temuan masalah, dan rekomendasi perbaikan konkret.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-content-analyzer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-automatic-video-clipper",
+      "studio": "clipper",
+      "name": "Automatic Video Clipper",
+      "description": "Potong video panjang menjadi klip-klip pendek otomatis.",
+      "deliverable": "Daftar klip: timestamp mulai-akhir, judul, dan skor potensi.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-automatic-video-clipper",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-viral-moment-detector",
+      "studio": "clipper",
+      "name": "Viral Moment Detector",
+      "description": "Temukan momen paling berpotensi viral dari transkrip/energi audio.",
+      "deliverable": "Momen terurut skor dengan kutipan pemicu dan alasan.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-viral-moment-detector",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-long-video-to-short-video",
+      "studio": "clipper",
+      "name": "Long Video to Short Video",
+      "description": "Ringkas video panjang menjadi short 30-60 detik.",
+      "deliverable": "Rencana potongan + script narasi ringkas bila diperlukan.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-long-video-to-short-video",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-subtitle-generator",
+      "studio": "clipper",
+      "name": "AI Subtitle Generator",
+      "description": "Subtitle otomatis dari audio dengan sinkronisasi waktu.",
+      "deliverable": "File subtitle SRT/VTT dan transkrip bertimestamp.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-subtitle-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-automatic-caption-synchronization",
+      "studio": "clipper",
+      "name": "Automatic Caption Synchronization",
+      "description": "Selaraskan caption kata-per-kata gaya karaoke.",
+      "deliverable": "Caption per kata dengan timing untuk overlay vertikal.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-automatic-caption-synchronization",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-silence-remover",
+      "studio": "clipper",
+      "name": "Silence Remover",
+      "description": "Hapus jeda hening untuk ritme video yang padat.",
+      "deliverable": "Daftar segmen hening yang dihapus dan durasi akhir.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-silence-remover",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-speaker-detection",
+      "studio": "clipper",
+      "name": "Speaker Detection",
+      "description": "Deteksi dan labeli pembicara yang berbeda.",
+      "deliverable": "Segmen per pembicara dengan timestamp.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-speaker-detection",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-scene-detection",
+      "studio": "clipper",
+      "name": "Scene Detection",
+      "description": "Deteksi pergantian adegan untuk pemotongan presisi.",
+      "deliverable": "Daftar timestamp pergantian adegan.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-scene-detection",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-face-tracking",
+      "studio": "clipper",
+      "name": "Face Tracking",
+      "description": "Lacak wajah agar subjek tetap di tengah frame vertikal.",
+      "deliverable": "Lintasan crop per segmen untuk render 9:16.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-face-tracking",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-vertical-video-converter",
+      "studio": "clipper",
+      "name": "Vertical Video Converter",
+      "description": "Konversi 16:9 ke 9:16, 1:1, dan rasio lain.",
+      "deliverable": "Video hasil konversi dengan mode crop/blur-pad.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-vertical-video-converter",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-smart-crop",
+      "studio": "clipper",
+      "name": "Smart Crop",
+      "description": "Crop cerdas mengikuti subjek utama.",
+      "deliverable": "Parameter crop per segmen dan pratinjau frame.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-smart-crop",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-highlight-extractor",
+      "studio": "clipper",
+      "name": "Highlight Extractor",
+      "description": "Ekstrak highlight terbaik menjadi satu kompilasi.",
+      "deliverable": "Urutan highlight dengan transisi yang disarankan.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-highlight-extractor",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-video-transcription",
+      "studio": "clipper",
+      "name": "Video Transcription",
+      "description": "Transkrip video menjadi teks bertimestamp.",
+      "deliverable": "Transkrip lengkap per segmen waktu.",
+      "execution_mode": "media",
+      "skill_id": "skill-clipper-video-transcription",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-clip-title-generator",
+      "studio": "clipper",
+      "name": "Clip Title Generator",
+      "description": "Judul klip yang memancing klik tanpa clickbait menipu.",
+      "deliverable": "10 judul + penilaian kejelasan dan rasa penasaran.",
+      "execution_mode": "llm",
+      "skill_id": "skill-clipper-clip-title-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "clipper-clip-description-generator",
+      "studio": "clipper",
+      "name": "Clip Description Generator",
+      "description": "Deskripsi dan hashtag untuk klip pendek.",
+      "deliverable": "Deskripsi per platform lengkap dengan CTA.",
+      "execution_mode": "llm",
+      "skill_id": "skill-clipper-clip-description-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "YouTube Shorts",
+            "Instagram Reels",
+            "YouTube",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-product-description-generator",
+      "studio": "affiliate",
+      "name": "Product Description Generator",
+      "description": "Deskripsi produk dari spesifikasi faktual yang Anda berikan.",
+      "deliverable": "Deskripsi terstruktur: manfaat, fitur faktual, dan untuk siapa produk ini.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-product-description-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-affiliate-copywriting",
+      "studio": "affiliate",
+      "name": "Affiliate Copywriting",
+      "description": "Copy promosi untuk berbagai kanal afiliasi.",
+      "deliverable": "Copy per kanal dengan hook, bukti, dan CTA.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-affiliate-copywriting",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-product-review-writer",
+      "studio": "affiliate",
+      "name": "Product Review Writer",
+      "description": "Review jujur dengan kelebihan dan kekurangan.",
+      "deliverable": "Review berimbang: pengalaman, pro/kontra, kesimpulan, disclosure.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-product-review-writer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-promotional-script-generator",
+      "studio": "affiliate",
+      "name": "Promotional Script Generator",
+      "description": "Script video promosi produk 30-90 detik.",
+      "deliverable": "Script per detik dengan demo dan CTA.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-promotional-script-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-sales-hook-generator",
+      "studio": "affiliate",
+      "name": "Sales Hook Generator",
+      "description": "Hook penjualan dari masalah audiens, bukan janji berlebihan.",
+      "deliverable": "10 hook berbasis masalah/keinginan audiens.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-sales-hook-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-cta-generator",
+      "studio": "affiliate",
+      "name": "CTA Generator",
+      "description": "Call-to-action yang jelas dan tidak memaksa.",
+      "deliverable": "Variasi CTA lembut, langsung, dan urgensi yang jujur.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-cta-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-product-comparison-generator",
+      "studio": "affiliate",
+      "name": "Product Comparison Generator",
+      "description": "Bandingkan produk dari data faktual yang tersedia.",
+      "deliverable": "Tabel perbandingan + rekomendasi per kebutuhan; sel kosong ditandai 'data belum tersedia'.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-product-comparison-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-affiliate-caption-generator",
+      "studio": "affiliate",
+      "name": "Affiliate Caption Generator",
+      "description": "Caption afiliasi untuk TikTok/Instagram dengan disclosure.",
+      "deliverable": "Caption siap posting termasuk disclosure afiliasi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-affiliate-caption-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-marketing-angle-generator",
+      "studio": "affiliate",
+      "name": "Marketing Angle Generator",
+      "description": "Sudut pemasaran berbeda untuk satu produk.",
+      "deliverable": "Daftar angle: audiens, masalah, pesan utama, contoh hook.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-marketing-angle-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-audience-persona-generator",
+      "studio": "affiliate",
+      "name": "Audience Persona Generator",
+      "description": "Persona pembeli untuk penargetan konten.",
+      "deliverable": "Persona: demografi, masalah, motivasi, keberatan, bahasa yang dipakai.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-audience-persona-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-campaign-planner",
+      "studio": "affiliate",
+      "name": "Campaign Planner",
+      "description": "Rencana kampanye afiliasi multi-kanal.",
+      "deliverable": "Kalender kampanye, aset yang dibutuhkan, dan metrik evaluasi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-campaign-planner",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-landing-page-copy-generator",
+      "studio": "affiliate",
+      "name": "Landing Page Copy Generator",
+      "description": "Copy landing page: hero, manfaat, FAQ, CTA.",
+      "deliverable": "Copy per seksi siap diterapkan ke page builder.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-landing-page-copy-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-product-research-assistant",
+      "studio": "affiliate",
+      "name": "Product Research Assistant",
+      "description": "Kerangka riset produk sebelum dipromosikan.",
+      "deliverable": "Checklist riset, pertanyaan verifikasi, dan risiko klaim.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-product-research-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-affiliate-content-calendar",
+      "studio": "affiliate",
+      "name": "Affiliate Content Calendar",
+      "description": "Kalender konten afiliasi yang tidak terasa spam.",
+      "deliverable": "Jadwal campuran edukasi, review, dan promosi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-affiliate-content-calendar",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "affiliate-conversion-copy-analyzer",
+      "studio": "affiliate",
+      "name": "Conversion Copy Analyzer",
+      "description": "Analisis copy dari sisi kejelasan dan kepercayaan.",
+      "deliverable": "Temuan masalah klaim/kejelasan + versi perbaikan.",
+      "execution_mode": "llm",
+      "skill_id": "skill-affiliate-conversion-copy-analyzer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok Shop",
+            "Instagram",
+            "YouTube",
+            "Blog",
+            "Marketplace",
+            "WhatsApp",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-songwriter",
+      "studio": "music",
+      "name": "AI Songwriter",
+      "description": "Lagu lengkap: tema, struktur, lirik, dan arahan aransemen.",
+      "deliverable": "Paket lagu: judul, struktur, lirik per bagian, akor, tempo, arahan produksi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-music-songwriter",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-lyrics-generator",
+      "studio": "music",
+      "name": "Lyrics Generator",
+      "description": "Lirik orisinal sesuai genre dan suasana.",
+      "deliverable": "Lirik verse-chorus-bridge dengan skema rima konsisten.",
+      "execution_mode": "llm",
+      "skill_id": "skill-music-lyrics-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-song-structure-generator",
+      "studio": "music",
+      "name": "Song Structure Generator",
+      "description": "Struktur lagu dan durasi tiap bagian.",
+      "deliverable": "Peta struktur dengan bar dan estimasi waktu per bagian.",
+      "execution_mode": "llm",
+      "skill_id": "skill-music-song-structure-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-chord-progression-assistant",
+      "studio": "music",
+      "name": "Chord Progression Assistant",
+      "description": "Progresi akor per genre dan suasana hati.",
+      "deliverable": "Progresi di beberapa kunci + penjelasan fungsi dan variasi.",
+      "execution_mode": "local",
+      "skill_id": "skill-music-chord-progression-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-melody-composition-assistant",
+      "studio": "music",
+      "name": "Melody Composition Assistant",
+      "description": "Ide melodi dalam notasi teks/MIDI-friendly.",
+      "deliverable": "Melodi per frasa (not + durasi) dan saran harmonisasi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-music-melody-composition-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-music-theory-assistant",
+      "studio": "music",
+      "name": "Music Theory Assistant",
+      "description": "Penjelasan teori musik dengan contoh praktis.",
+      "deliverable": "Penjelasan bertahap + latihan singkat.",
+      "execution_mode": "llm",
+      "skill_id": "skill-music-music-theory-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-genre-analyzer",
+      "studio": "music",
+      "name": "Genre Analyzer",
+      "description": "Analisis ciri genre dari deskripsi/karakter audio.",
+      "deliverable": "Ciri ritme, harmoni, instrumen, dan produksi genre tersebut.",
+      "execution_mode": "llm",
+      "skill_id": "skill-music-genre-analyzer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-song-title-generator",
+      "studio": "music",
+      "name": "Song Title Generator",
+      "description": "Judul lagu yang memorable dari tema lirik.",
+      "deliverable": "20 judul berkelompok gaya + alasan.",
+      "execution_mode": "llm",
+      "skill_id": "skill-music-song-title-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-rhyme-assistant",
+      "studio": "music",
+      "name": "Rhyme Assistant",
+      "description": "Bantuan rima dan pilihan kata untuk lirik.",
+      "deliverable": "Daftar rima sempurna/dekat dan contoh baris.",
+      "execution_mode": "llm",
+      "skill_id": "skill-music-rhyme-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-bpm-analyzer",
+      "studio": "music",
+      "name": "BPM Analyzer",
+      "description": "Estimasi tempo dan ketukan dari file audio (lokal).",
+      "deliverable": "BPM, stabilitas tempo, dan posisi ketukan.",
+      "execution_mode": "media",
+      "skill_id": "skill-music-bpm-analyzer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-audio-transcription",
+      "studio": "music",
+      "name": "Audio Transcription",
+      "description": "Transkrip audio menjadi teks (model lokal).",
+      "deliverable": "Transkrip bertimestamp.",
+      "execution_mode": "media",
+      "skill_id": "skill-music-audio-transcription",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-vocal-separation",
+      "studio": "music",
+      "name": "Vocal Separation",
+      "description": "Pisahkan vokal dari musik (stem separation lokal).",
+      "deliverable": "File vokal dan instrumental terpisah.",
+      "execution_mode": "media",
+      "skill_id": "skill-music-vocal-separation",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-instrument-separation",
+      "studio": "music",
+      "name": "Instrument Separation",
+      "description": "Pisahkan drum, bass, dan instrumen lain.",
+      "deliverable": "File stem per instrumen.",
+      "execution_mode": "media",
+      "skill_id": "skill-music-instrument-separation",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-audio-converter",
+      "studio": "music",
+      "name": "Audio Converter",
+      "description": "Konversi format audio dengan FFmpeg lokal.",
+      "deliverable": "File audio hasil konversi (MP3/WAV/OGG/FLAC).",
+      "execution_mode": "media",
+      "skill_id": "skill-music-audio-converter",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-audio-editor",
+      "studio": "music",
+      "name": "Audio Editor",
+      "description": "Potong, fade, normalisasi volume audio.",
+      "deliverable": "File audio hasil edit + ringkasan operasi.",
+      "execution_mode": "media",
+      "skill_id": "skill-music-audio-editor",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "music-music-prompt-generator",
+      "studio": "music",
+      "name": "Music Prompt Generator",
+      "description": "Prompt untuk model generasi musik open-source.",
+      "deliverable": "Prompt terstruktur: genre, instrumen, tempo, suasana, struktur.",
+      "execution_mode": "llm",
+      "skill_id": "skill-music-music-prompt-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Pop",
+            "Rock",
+            "Jazz",
+            "Lo-fi",
+            "EDM",
+            "Dangdut",
+            "Akustik",
+            "Klasik",
+            "Hip-hop",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-logo-concept-generator",
+      "studio": "design",
+      "name": "AI Logo Concept Generator",
+      "description": "Konsep logo orisinal sebagai SVG yang bisa diedit.",
+      "deliverable": "Beberapa konsep SVG + rationale bentuk dan warna.",
+      "execution_mode": "local",
+      "skill_id": "skill-design-logo-concept-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-brand-identity-assistant",
+      "studio": "design",
+      "name": "Brand Identity Assistant",
+      "description": "Panduan identitas brand: suara, warna, tipografi.",
+      "deliverable": "Brand sheet ringkas siap dipakai tim.",
+      "execution_mode": "llm",
+      "skill_id": "skill-design-brand-identity-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-color-palette-generator",
+      "studio": "design",
+      "name": "Color Palette Generator",
+      "description": "Palet warna harmonis dari warna dasar/suasana.",
+      "deliverable": "Palet HEX/RGB/HSL dengan peran warna dan cek kontras.",
+      "execution_mode": "local",
+      "skill_id": "skill-design-color-palette-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-typography-assistant",
+      "studio": "design",
+      "name": "Typography Assistant",
+      "description": "Pasangan font open-source untuk brand/konten.",
+      "deliverable": "Rekomendasi font (Google Fonts) + skala tipografi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-design-typography-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-poster-designer",
+      "studio": "design",
+      "name": "Poster Designer",
+      "description": "Konsep dan layout poster siap produksi.",
+      "deliverable": "Struktur poster: hierarki teks, layout, palet, dan aset SVG.",
+      "execution_mode": "llm",
+      "skill_id": "skill-design-poster-designer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-thumbnail-designer",
+      "studio": "design",
+      "name": "Thumbnail Designer",
+      "description": "Konsep thumbnail YouTube yang terbaca di ukuran kecil.",
+      "deliverable": "Konsep: teks maks 4 kata, komposisi, warna kontras, ekspresi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-design-thumbnail-designer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-social-media-design",
+      "studio": "design",
+      "name": "Social Media Design",
+      "description": "Template desain feed/story per platform.",
+      "deliverable": "Spesifikasi ukuran, layout, dan copy visual per format.",
+      "execution_mode": "llm",
+      "skill_id": "skill-design-social-media-design",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-banner-designer",
+      "studio": "design",
+      "name": "Banner Designer",
+      "description": "Banner web/marketplace dengan hierarki jelas.",
+      "deliverable": "Konsep banner per ukuran standar + copy.",
+      "execution_mode": "llm",
+      "skill_id": "skill-design-banner-designer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-icon-generator",
+      "studio": "design",
+      "name": "Icon Generator",
+      "description": "Ikon SVG sederhana dan konsisten.",
+      "deliverable": "Ikon SVG stroke-based yang bisa diskalakan.",
+      "execution_mode": "local",
+      "skill_id": "skill-design-icon-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-svg-generator",
+      "studio": "design",
+      "name": "SVG Generator",
+      "description": "Hasilkan ilustrasi/pola SVG dari deskripsi.",
+      "deliverable": "Kode SVG valid yang bisa diedit dan diunduh.",
+      "execution_mode": "local",
+      "skill_id": "skill-design-svg-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-layout-assistant",
+      "studio": "design",
+      "name": "Layout Assistant",
+      "description": "Saran grid dan komposisi untuk desain apa pun.",
+      "deliverable": "Skema layout dengan margin, grid, dan hierarki.",
+      "execution_mode": "llm",
+      "skill_id": "skill-design-layout-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-image-background-remover",
+      "studio": "design",
+      "name": "Image Background Remover",
+      "description": "Hapus latar gambar secara lokal.",
+      "deliverable": "PNG transparan hasil pemrosesan.",
+      "execution_mode": "media",
+      "skill_id": "skill-design-image-background-remover",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-image-upscaler",
+      "studio": "design",
+      "name": "Image Upscaler",
+      "description": "Perbesar gambar dengan model lokal.",
+      "deliverable": "Gambar hasil upscale dan catatan keterbatasan.",
+      "execution_mode": "media",
+      "skill_id": "skill-design-image-upscaler",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-image-converter",
+      "studio": "design",
+      "name": "Image Converter",
+      "description": "Konversi PNG/JPG/WebP secara lokal.",
+      "deliverable": "File gambar hasil konversi.",
+      "execution_mode": "media",
+      "skill_id": "skill-design-image-converter",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-image-compressor",
+      "studio": "design",
+      "name": "Image Compressor",
+      "description": "Kompres gambar tanpa kehilangan kualitas berarti.",
+      "deliverable": "File terkompres + perbandingan ukuran.",
+      "execution_mode": "media",
+      "skill_id": "skill-design-image-compressor",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-prompt-generator",
+      "studio": "design",
+      "name": "Prompt Generator",
+      "description": "Prompt gambar untuk model open-source (SD/Flux).",
+      "deliverable": "Prompt positif/negatif + parameter yang disarankan.",
+      "execution_mode": "llm",
+      "skill_id": "skill-design-prompt-generator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-design-critic",
+      "studio": "design",
+      "name": "Design Critic",
+      "description": "Kritik desain: hierarki, kontras, konsistensi.",
+      "deliverable": "Temuan per aspek + perbaikan prioritas.",
+      "execution_mode": "llm",
+      "skill_id": "skill-design-design-critic",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "design-visual-content-planner",
+      "studio": "design",
+      "name": "Visual Content Planner",
+      "description": "Rencana aset visual untuk kampanye/konten.",
+      "deliverable": "Daftar aset, ukuran, format, dan prioritas produksi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-design-visual-content-planner",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Instagram",
+            "YouTube",
+            "Web",
+            "Cetak",
+            "Marketplace",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-document-writer",
+      "studio": "writing",
+      "name": "AI Document Writer",
+      "description": "Dokumen formal: proposal, laporan, surat.",
+      "deliverable": "Dokumen terstruktur siap edit (Markdown).",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-document-writer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-summarizer",
+      "studio": "writing",
+      "name": "AI Summarizer",
+      "description": "Ringkas teks panjang menjadi poin inti (ekstraktif lokal / LLM).",
+      "deliverable": "Ringkasan + poin kunci dan kata kunci.",
+      "execution_mode": "local",
+      "skill_id": "skill-writing-summarizer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-translator",
+      "studio": "writing",
+      "name": "AI Translator",
+      "description": "Terjemahan dengan konteks dan istilah konsisten.",
+      "deliverable": "Hasil terjemahan + catatan istilah penting.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-translator",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-grammar-assistant",
+      "studio": "writing",
+      "name": "AI Grammar Assistant",
+      "description": "Perbaiki tata bahasa dan kejelasan kalimat.",
+      "deliverable": "Teks revisi + daftar perbaikan dan alasannya.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-grammar-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-research-assistant",
+      "studio": "writing",
+      "name": "AI Research Assistant",
+      "description": "Kerangka riset dan sintesis dari bahan yang diberikan.",
+      "deliverable": "Sintesis terstruktur + daftar hal yang perlu verifikasi sumber.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-research-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-brainstorming",
+      "studio": "writing",
+      "name": "AI Brainstorming",
+      "description": "Brainstorming terstruktur dengan teknik berbeda.",
+      "deliverable": "Ide berkelompok + kriteria penilaian dan ide terpilih.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-brainstorming",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-mind-map",
+      "studio": "writing",
+      "name": "AI Mind Map",
+      "description": "Peta pikiran teks/Markdown dari satu topik.",
+      "deliverable": "Mind map hierarkis (Markdown/Mermaid) siap visualisasi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-mind-map",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-note-organizer",
+      "studio": "writing",
+      "name": "AI Note Organizer",
+      "description": "Rapikan catatan acak menjadi terstruktur.",
+      "deliverable": "Catatan terorganisasi: topik, keputusan, tindak lanjut.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-note-organizer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-pdf-assistant",
+      "studio": "writing",
+      "name": "AI PDF Assistant",
+      "description": "Tanya-jawab dan ringkasan dokumen PDF lokal.",
+      "deliverable": "Jawaban berbasis isi dokumen + rujukan halaman.",
+      "execution_mode": "media",
+      "skill_id": "skill-writing-pdf-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-email-writer",
+      "studio": "writing",
+      "name": "AI Email Writer",
+      "description": "Email profesional sesuai tujuan dan nada.",
+      "deliverable": "Subjek + isi email + variasi nada.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-email-writer",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-task-planner",
+      "studio": "writing",
+      "name": "AI Task Planner",
+      "description": "Pecah tujuan menjadi tugas terjadwal realistis.",
+      "deliverable": "Daftar tugas berprioritas dengan estimasi dan dependensi.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-task-planner",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-knowledge-assistant",
+      "studio": "writing",
+      "name": "AI Knowledge Assistant",
+      "description": "Jelaskan konsep kompleks secara bertahap.",
+      "deliverable": "Penjelasan berlapis: inti, contoh, analogi, latihan.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-knowledge-assistant",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Jelaskan kebutuhan Anda sedetail mungkin. Sertakan fakta yang harus dipakai apa adanya."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English",
+            "Bahasa Melayu",
+            "Español",
+            "日本語"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    }
+  ]
+}

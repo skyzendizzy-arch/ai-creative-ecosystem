@@ -1,0 +1,905 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import catalogData from '../../shared/tools.json';
+import {
+  api, apiUrl, ApiError,
+  type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
+} from './api';
+import { Markdown } from './markdown';
+
+const studios = catalogData.studios as Studio[];
+const tools = catalogData.tools as unknown as Tool[];
+const studioOf = (id: string) => studios.find((s) => s.id === id);
+const toolOf = (id: string) => tools.find((t) => t.id === id);
+
+type View =
+  | { kind: 'dashboard' } | { kind: 'explore' } | { kind: 'studio'; id: string }
+  | { kind: 'tool'; id: string } | { kind: 'skills' } | { kind: 'agents' }
+  | { kind: 'projects' } | { kind: 'history' } | { kind: 'models' }
+  | { kind: 'media' } | { kind: 'settings' } | { kind: 'docs' };
+
+const MODE_LABEL: Record<Tool['execution_mode'], string> = {
+  local: 'Lokal · tanpa model',
+  llm: 'Model AI lokal',
+  media: 'Pipeline media',
+};
+const MODE_HELP: Record<Tool['execution_mode'], string> = {
+  local: 'Tool ini berjalan 100% di perangkat Anda dengan algoritma deterministik (rule-based) — tanpa model AI, tanpa internet.',
+  llm: 'Tool ini memakai AI Skill khusus yang dijalankan model lokal via Ollama. Jika model belum terpasang, Anda akan melihat prompt yang sudah dirender beserta panduan pemasangan — bukan hasil palsu.',
+  media: 'Pemrosesan media berat tool ini masuk Phase 4. Saat ini skill-nya menghasilkan rencana pemrosesan konkret via model lokal, dan Media Lab sudah bisa probe/konversi file nyata dengan FFmpeg.',
+};
+
+function downloadText(name: string, text: string, type = 'text/markdown') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+}
+
+export default function App() {
+  const [view, setView] = useState<View>({ kind: 'dashboard' });
+  const [theme, setTheme] = useState<'dark' | 'light'>(
+    () => (localStorage.getItem('ace-theme') as 'dark' | 'light') || 'dark');
+  const [query, setQuery] = useState('');
+  const [backend, setBackend] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('ace-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    api('/api/health').then(() => setBackend('online')).catch(() => setBackend('offline'));
+  }, [view]);
+
+  const go = (v: View) => { setView(v); setSidebarOpen(false); window.scrollTo(0, 0); };
+
+  const navItem = (label: string, icon: string, target: View, active: boolean) => (
+    <button key={label} className={`nav-item ${active ? 'active' : ''}`} onClick={() => go(target)}>
+      <span className="nav-icon">{icon}</span>{label}
+    </button>
+  );
+
+  return (
+    <div className="shell">
+      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+        <div className="brand" onClick={() => go({ kind: 'dashboard' })}>
+          <div className="brand-mark">✦</div>
+          <div>
+            <strong>AI Creative</strong>
+            <span>Ecosystem · open-source</span>
+          </div>
+        </div>
+        <nav>
+          {navItem('Dashboard', '⌂', { kind: 'dashboard' }, view.kind === 'dashboard')}
+          {navItem('Explore Tools', '⌕', { kind: 'explore' }, view.kind === 'explore')}
+          <div className="nav-group">Studio</div>
+          {studios.map((s) => navItem(s.name.replace('AI ', '').replace(' Studio', ''),
+            s.icon, { kind: 'studio', id: s.id },
+            (view.kind === 'studio' && view.id === s.id) ||
+            (view.kind === 'tool' && toolOf(view.id)?.studio === s.id)))}
+          <div className="nav-group">Sistem</div>
+          {navItem('AI Agent Center', '⬢', { kind: 'agents' }, view.kind === 'agents')}
+          {navItem('Skill Marketplace', '❖', { kind: 'skills' }, view.kind === 'skills')}
+          {navItem('Media Lab (FFmpeg)', '▣', { kind: 'media' }, view.kind === 'media')}
+          {navItem('My Projects', '▤', { kind: 'projects' }, view.kind === 'projects')}
+          {navItem('History', '↺', { kind: 'history' }, view.kind === 'history')}
+          {navItem('Model Manager', '⬡', { kind: 'models' }, view.kind === 'models')}
+          {navItem('Settings', '⚙', { kind: 'settings' }, view.kind === 'settings')}
+          {navItem('Documentation', '☰', { kind: 'docs' }, view.kind === 'docs')}
+        </nav>
+        <div className="sidebar-foot">
+          <span className={`dot ${backend}`} />
+          {backend === 'online' ? 'Backend lokal terhubung'
+            : backend === 'checking' ? 'Memeriksa backend…'
+            : 'Backend offline — jalankan uvicorn'}
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <button className="icon-btn menu-btn" onClick={() => setSidebarOpen(!sidebarOpen)}
+                  aria-label="Buka menu">☰</button>
+          <div className="search">
+            <span>⌕</span>
+            <input value={query} placeholder="Cari 92 tools… (mis. hook, subtitle, palet)"
+                   onChange={(e) => { setQuery(e.target.value); if (view.kind !== 'explore') go({ kind: 'explore' }); }} />
+          </div>
+          <button className="icon-btn" aria-label="Ganti tema"
+                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            {theme === 'dark' ? '☀' : '☾'}
+          </button>
+        </header>
+
+        {backend === 'offline' && (
+          <div className="banner warn">
+            Backend belum berjalan. Dari folder proyek jalankan:
+            <code> cd backend && uvicorn app.main:app --port 8000</code> —
+            katalog tools tetap bisa dijelajahi, eksekusi butuh backend.
+          </div>
+        )}
+
+        {view.kind === 'dashboard' && <Dashboard go={go} />}
+        {view.kind === 'explore' && <Explore go={go} query={query} />}
+        {view.kind === 'studio' && <StudioPage go={go} studioId={view.id} />}
+        {view.kind === 'tool' && <ToolPage key={view.id} toolId={view.id} go={go} />}
+        {view.kind === 'skills' && <SkillsPage go={go} />}
+        {view.kind === 'agents' && <AgentsPage />}
+        {view.kind === 'projects' && <ProjectsPage />}
+        {view.kind === 'history' && <HistoryPage go={go} />}
+        {view.kind === 'models' && <ModelsPage />}
+        {view.kind === 'media' && <MediaPage />}
+        {view.kind === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
+        {view.kind === 'docs' && <DocsPage />}
+      </main>
+    </div>
+  );
+}
+
+type Go = (v: View) => void;
+
+function ToolCard({ tool, go }: { tool: Tool; go: Go }) {
+  const studio = studioOf(tool.studio);
+  return (
+    <button className="tool-card" onClick={() => go({ kind: 'tool', id: tool.id })}
+            style={{ '--accent': studio?.color } as React.CSSProperties}>
+      <div className="tool-card-top">
+        <span className="studio-chip">{studio?.icon} {studio?.name}</span>
+        <span className={`mode-badge ${tool.execution_mode}`}>{MODE_LABEL[tool.execution_mode]}</span>
+      </div>
+      <h3>{tool.name}</h3>
+      <p>{tool.description}</p>
+    </button>
+  );
+}
+
+function Dashboard({ go }: { go: Go }) {
+  const [system, setSystem] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => { api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, []);
+  const ollama = system?.ollama as { available?: boolean; models?: string[] } | undefined;
+  const localTools = tools.filter((t) => t.execution_mode === 'local');
+  return (
+    <section>
+      <div className="hero">
+        <h1>Pusat tools AI kreatif Anda —<br /><span className="grad">lokal, open-source, Rp0.</span></h1>
+        <p>92 tools dalam 6 studio, masing-masing dengan AI Skill khusus. Berjalan di komputer Anda
+           sendiri via Ollama & FFmpeg. Tanpa API berbayar, tanpa langganan wajib, data tidak
+           meninggalkan perangkat.</p>
+        <div className="hero-actions">
+          <button className="btn primary" onClick={() => go({ kind: 'explore' })}>Jelajahi Tools</button>
+          <button className="btn" onClick={() => go({ kind: 'models' })}>Siapkan Model AI Lokal</button>
+        </div>
+        <div className="stat-row">
+          <div><strong>{tools.length}</strong><span>tools</span></div>
+          <div><strong>{studios.length}</strong><span>studio</span></div>
+          <div><strong>{tools.length}</strong><span>AI Skills</span></div>
+          <div><strong>{localTools.length}</strong><span>jalan tanpa model</span></div>
+          <div><strong>{ollama?.available ? ollama.models?.length ?? 0 : '—'}</strong>
+               <span>model Ollama terdeteksi</span></div>
+        </div>
+      </div>
+
+      <h2 className="section-title">Studio</h2>
+      <div className="studio-grid">
+        {studios.map((s) => (
+          <button key={s.id} className="studio-card" onClick={() => go({ kind: 'studio', id: s.id })}
+                  style={{ '--accent': s.color } as React.CSSProperties}>
+            <span className="studio-icon">{s.icon}</span>
+            <h3>{s.name}</h3>
+            <p>{s.tagline}</p>
+            <span className="muted">{tools.filter((t) => t.studio === s.id).length} tools →</span>
+          </button>
+        ))}
+      </div>
+
+      <h2 className="section-title">Langsung bisa dipakai — tanpa model AI</h2>
+      <p className="muted">Utilitas deterministik lokal berikut bekerja sekarang juga, bahkan sebelum Ollama terpasang.</p>
+      <div className="tool-grid">{localTools.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>
+    </section>
+  );
+}
+
+function Explore({ go, query }: { go: Go; query: string }) {
+  const [studio, setStudio] = useState('all');
+  const [mode, setMode] = useState('all');
+  const filtered = useMemo(() => tools.filter((t) =>
+    (studio === 'all' || t.studio === studio) &&
+    (mode === 'all' || t.execution_mode === mode) &&
+    (`${t.name} ${t.description}`.toLowerCase().includes(query.toLowerCase()))),
+  [studio, mode, query]);
+  return (
+    <section>
+      <h1 className="page-title">Explore Tools</h1>
+      <p className="muted">{filtered.length} dari {tools.length} tools. Setiap tool memiliki AI Skill
+        khusus dengan instruksi, workflow, dan batasan keamanannya sendiri.</p>
+      <div className="filters">
+        <button className={studio === 'all' ? 'chip active' : 'chip'} onClick={() => setStudio('all')}>Semua studio</button>
+        {studios.map((s) => (
+          <button key={s.id} className={studio === s.id ? 'chip active' : 'chip'}
+                  onClick={() => setStudio(s.id)}>{s.icon} {s.name}</button>))}
+      </div>
+      <div className="filters">
+        {[['all', 'Semua mode'], ['local', 'Lokal tanpa model'], ['llm', 'Model AI lokal'],
+          ['media', 'Pipeline media']].map(([value, label]) => (
+          <button key={value} className={mode === value ? 'chip active' : 'chip'}
+                  onClick={() => setMode(value)}>{label}</button>))}
+      </div>
+      {filtered.length === 0
+        ? <div className="empty">Tidak ada tool yang cocok. Coba kata kunci lain.</div>
+        : <div className="tool-grid">{filtered.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>}
+    </section>
+  );
+}
+
+function StudioPage({ go, studioId }: { go: Go; studioId: string }) {
+  const studio = studioOf(studioId);
+  if (!studio) return <div className="empty">Studio tidak ditemukan.</div>;
+  const studioTools = tools.filter((t) => t.studio === studioId);
+  return (
+    <section>
+      <div className="studio-head" style={{ '--accent': studio.color } as React.CSSProperties}>
+        <span className="studio-icon big">{studio.icon}</span>
+        <div><h1 className="page-title">{studio.name}</h1><p className="muted">{studio.tagline}</p></div>
+      </div>
+      <div className="tool-grid">{studioTools.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>
+    </section>
+  );
+}
+
+interface ExecuteResult { output: string; provider: string; model: string; project_id?: string }
+
+function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
+  const tool = toolOf(toolId);
+  const [inputs, setInputs] = useState<Record<string, string>>({ language: 'Bahasa Indonesia' });
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<ExecuteResult | null>(null);
+  const [error, setError] = useState('');
+  const [promptPreview, setPromptPreview] = useState('');
+  const [notice, setNotice] = useState('');
+  if (!tool) return <div className="empty">Tool tidak ditemukan.</div>;
+  const studio = studioOf(tool.studio);
+
+  const run = async (save: boolean) => {
+    setBusy(true); setError(''); setNotice(''); setPromptPreview('');
+    try {
+      const data = await api<ExecuteResult>(`/api/skills/${tool.skill_id}/execute`, {
+        method: 'POST',
+        body: JSON.stringify({ inputs, save_to_project: save }),
+      });
+      setResult(data);
+      if (data.project_id) setNotice('Hasil tersimpan ke My Projects.');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 503) {
+        const detail = e.detail as { detail: string; rendered_prompt: { system: string; user: string } };
+        setError(detail.detail);
+        setPromptPreview(`${detail.rendered_prompt.system}\n\n---\n\n${detail.rendered_prompt.user}`);
+      } else {
+        setError(e instanceof Error ? e.message : 'Terjadi kesalahan.');
+      }
+    } finally { setBusy(false); }
+  };
+
+  const preview = async () => {
+    try {
+      const data = await api<{ system: string; user: string }>(
+        `/api/skills/${tool.skill_id}/preview`,
+        { method: 'POST', body: JSON.stringify({ inputs }) });
+      setPromptPreview(`${data.system}\n\n---\n\n${data.user}`);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal membuat pratinjau.'); }
+  };
+
+  return (
+    <section>
+      <button className="link-btn" onClick={() => go({ kind: 'studio', id: tool.studio })}>
+        ← {studio?.name}</button>
+      <div className="tool-head">
+        <div>
+          <h1 className="page-title">{tool.name}</h1>
+          <p className="muted">{tool.description}</p>
+          <p><strong>Output:</strong> {tool.deliverable}</p>
+        </div>
+        <span className={`mode-badge ${tool.execution_mode}`}>{MODE_LABEL[tool.execution_mode]}</span>
+      </div>
+      <div className="banner info">{MODE_HELP[tool.execution_mode]}
+        {tool.execution_mode === 'media' && (
+          <> <button className="link-btn inline" onClick={() => go({ kind: 'media' })}>
+            Buka Media Lab →</button></>)}
+      </div>
+
+      <div className="workspace">
+        <form className="panel" onSubmit={(e) => { e.preventDefault(); run(false); }}>
+          {tool.inputs.map((input) => (
+            <label key={input.name} className="field">
+              <span>{input.label}{input.required ? ' *' : ''}</span>
+              {input.type === 'textarea' ? (
+                <textarea rows={input.name === 'brief' ? 6 : 3} required={input.required}
+                  placeholder={input.placeholder} value={inputs[input.name] ?? ''}
+                  onChange={(e) => setInputs({ ...inputs, [input.name]: e.target.value })} />
+              ) : input.type === 'select' ? (
+                <select value={inputs[input.name] ?? ''}
+                        onChange={(e) => setInputs({ ...inputs, [input.name]: e.target.value })}>
+                  <option value="">— pilih —</option>
+                  {input.options?.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+              ) : (
+                <input placeholder={input.placeholder} value={inputs[input.name] ?? ''}
+                       onChange={(e) => setInputs({ ...inputs, [input.name]: e.target.value })} />
+              )}
+            </label>
+          ))}
+          <div className="actions">
+            <button className="btn primary" disabled={busy} type="submit">
+              {busy ? 'Memproses…' : 'Jalankan Skill'}</button>
+            <button className="btn" disabled={busy} type="button" onClick={() => run(true)}>
+              Jalankan + Simpan Proyek</button>
+            <button className="btn ghost" type="button" onClick={preview}>Pratinjau Prompt</button>
+          </div>
+          <p className="muted small">Skill: <code>{tool.skill_id}</code> · instruksi & batasan
+            keamanan skill ini bisa dilihat di Skill Marketplace.</p>
+        </form>
+
+        <div className="panel output-panel">
+          <div className="output-head">
+            <h3>Hasil</h3>
+            {result && (
+              <div className="actions">
+                <button className="btn small" onClick={() => {
+                  navigator.clipboard.writeText(result.output); setNotice('Hasil disalin.');
+                }}>Salin</button>
+                <button className="btn small"
+                        onClick={() => downloadText(`${tool.id}.md`, result.output)}>Unduh .md</button>
+                <button className="btn small"
+                        onClick={() => downloadText(`${tool.id}.txt`, result.output, 'text/plain')}>
+                  Unduh .txt</button>
+              </div>)}
+          </div>
+          {notice && <div className="banner ok">{notice}</div>}
+          {error && <div className="banner warn">{error}</div>}
+          {result ? (
+            <>
+              <p className="muted small">Provider: {result.provider}
+                {result.model && result.model !== '-' ? ` · Model: ${result.model}` : ''}</p>
+              <Markdown text={result.output} />
+            </>
+          ) : !error && <div className="empty">Isi brief lalu jalankan skill. Hasil akan muncul di sini.</div>}
+          {promptPreview && (
+            <details open={!result}>
+              <summary>Prompt yang dirender untuk model</summary>
+              <pre className="prompt-box">{promptPreview}</pre>
+              <button className="btn small" onClick={() => {
+                navigator.clipboard.writeText(promptPreview); setNotice('Prompt disalin.');
+              }}>Salin prompt</button>
+            </details>)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SkillsPage({ go }: { go: Go }) {
+  const [skills, setSkills] = useState<SkillSummary[]>([]);
+  const [query, setQuery] = useState('');
+  const [detail, setDetail] = useState<{ instructions: string } & SkillSummary | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(() => {
+    api<{ skills: SkillSummary[] }>('/api/skills')
+      .then((d) => setSkills(d.skills))
+      .catch(() => setError('Backend offline — daftar skill tidak bisa dimuat.'));
+  }, []);
+  useEffect(load, [load]);
+
+  const toggle = async (id: string) => {
+    await api(`/api/skills/${id}/toggle`, { method: 'POST' }).catch(() => {});
+    load();
+  };
+  const showDetail = async (id: string) => {
+    const data = await api<{ instructions: string } & SkillSummary>(`/api/skills/${id}`);
+    setDetail(data);
+  };
+  const exportAll = async () => {
+    const data = await api('/api/skills/export');
+    downloadText('ace-skills.json', JSON.stringify(data, null, 2), 'application/json');
+  };
+  const importFile = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text());
+      const items = parsed.skills ?? [parsed];
+      let ok = 0;
+      for (const item of items) {
+        try {
+          await api('/api/skills/import', { method: 'POST', body: JSON.stringify(item) });
+          ok += 1;
+        } catch { /* skill duplikat/tidak valid dilewati, dilaporkan di bawah */ }
+      }
+      setError(ok ? '' : 'Tidak ada skill baru yang terimpor (mungkin sudah ada atau tidak valid).');
+      load();
+    } catch { setError('File impor bukan JSON yang valid.'); }
+  };
+
+  const filtered = skills.filter((s) =>
+    `${s.name} ${s.description} ${s.id}`.toLowerCase().includes(query.toLowerCase()));
+  return (
+    <section>
+      <h1 className="page-title">Skill Marketplace</h1>
+      <p className="muted">Marketplace lokal: {skills.length} skill deklaratif (manifest YAML +
+        instruksi Markdown, tanpa kode yang bisa dieksekusi). Impor/ekspor untuk berbagi dengan komunitas.</p>
+      {error && <div className="banner warn">{error}</div>}
+      <div className="actions wrap">
+        <input className="grow" placeholder="Cari skill…" value={query}
+               onChange={(e) => setQuery(e.target.value)} />
+        <button className="btn" onClick={exportAll}>Ekspor Semua Skill (.json)</button>
+        <label className="btn file-btn">Impor Skill
+          <input type="file" accept=".json" hidden
+                 onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
+        </label>
+      </div>
+      {detail && (
+        <div className="panel">
+          <div className="output-head">
+            <h3>{detail.name} <span className="muted">v{detail.version}</span></h3>
+            <div className="actions">
+              <button className="btn small" onClick={() => go({ kind: 'tool', id: detail.tool_id })}>
+                Buka Tool</button>
+              <button className="btn small ghost" onClick={() => setDetail(null)}>Tutup</button>
+            </div>
+          </div>
+          <p className="muted">Izin: {detail.permissions.join(', ') || '—'} · Mode: {detail.execution_mode}</p>
+          <pre className="prompt-box">{detail.instructions}</pre>
+        </div>)}
+      <div className="list">
+        {filtered.map((s) => (
+          <div key={s.id} className="list-row">
+            <div className="grow">
+              <strong>{s.name}</strong>
+              <div className="muted small">{s.id} · v{s.version} · {s.studio}
+                {!s.valid && <span className="danger"> · TIDAK VALID: {s.errors.join('; ')}</span>}</div>
+              <div className="muted small">{s.description}</div>
+            </div>
+            <button className="btn small" onClick={() => showDetail(s.id)}>Instruksi</button>
+            <button className={`btn small ${s.enabled ? '' : 'ghost'}`} onClick={() => toggle(s.id)}>
+              {s.enabled ? 'Aktif' : 'Nonaktif'}</button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function AgentsPage() {
+  const [workflows, setWorkflows] = useState<Workflow[]>([]);
+  const [skills, setSkills] = useState<SkillSummary[]>([]);
+  const [name, setName] = useState('');
+  const [steps, setSteps] = useState<string[]>([]);
+  const [pick, setPick] = useState('');
+  const [brief, setBrief] = useState('');
+  const [results, setResults] = useState<{ step: number; skill_id: string; status: string;
+    output?: string; error?: unknown }[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = useCallback(() => {
+    api<{ workflows: Workflow[] }>('/api/workflows').then((d) => setWorkflows(d.workflows)).catch(() => {});
+    api<{ skills: SkillSummary[] }>('/api/skills').then((d) => setSkills(d.skills)).catch(() => {});
+  }, []);
+  useEffect(load, [load]);
+
+  const save = async () => {
+    setError('');
+    try {
+      await api('/api/workflows', { method: 'POST', body: JSON.stringify({
+        name: name || 'Workflow tanpa nama', steps: steps.map((skill_id) => ({ skill_id })) }) });
+      setName(''); setSteps([]); load();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan workflow.'); }
+  };
+  const run = async (id: string) => {
+    setBusy(true); setResults([]); setError('');
+    try {
+      const data = await api<{ results: typeof results }>(`/api/workflows/${id}/run`, {
+        method: 'POST', body: JSON.stringify({ inputs: { brief, language: 'Bahasa Indonesia' } }) });
+      setResults(data.results);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Workflow gagal.'); }
+    finally { setBusy(false); }
+  };
+  const move = (index: number, dir: number) => {
+    const next = [...steps];
+    const target = index + dir;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setSteps(next);
+  };
+
+  return (
+    <section>
+      <h1 className="page-title">AI Agent Center & Workflow Builder</h1>
+      <p className="muted">Rangkai beberapa AI Skill menjadi workflow multi-agent berurutan:
+        output tiap langkah menjadi brief langkah berikutnya. Contoh: Ide Konten → Hook →
+        Caption → Hashtag → Kalender.</p>
+      {error && <div className="banner warn">{error}</div>}
+      <div className="workspace">
+        <div className="panel">
+          <h3>Buat workflow</h3>
+          <label className="field"><span>Nama workflow</span>
+            <input value={name} onChange={(e) => setName(e.target.value)}
+                   placeholder="Mis. Pipeline konten TikTok" /></label>
+          <label className="field"><span>Tambah langkah (skill)</span>
+            <div className="actions">
+              <select className="grow" value={pick} onChange={(e) => setPick(e.target.value)}>
+                <option value="">— pilih skill —</option>
+                {skills.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+              <button className="btn" disabled={!pick}
+                      onClick={() => { setSteps([...steps, pick]); setPick(''); }}>Tambah</button>
+            </div></label>
+          <ol className="steps">
+            {steps.map((skillId, i) => (
+              <li key={i}>
+                <span className="grow">{skills.find((s) => s.id === skillId)?.name ?? skillId}</span>
+                <button className="btn small ghost" onClick={() => move(i, -1)}>↑</button>
+                <button className="btn small ghost" onClick={() => move(i, 1)}>↓</button>
+                <button className="btn small ghost"
+                        onClick={() => setSteps(steps.filter((_, j) => j !== i))}>Hapus</button>
+              </li>))}
+          </ol>
+          {steps.length === 0 && <div className="empty">Belum ada langkah.</div>}
+          <button className="btn primary" disabled={steps.length === 0} onClick={save}>
+            Simpan Workflow</button>
+        </div>
+
+        <div className="panel">
+          <h3>Jalankan workflow</h3>
+          <label className="field"><span>Brief awal</span>
+            <textarea rows={4} value={brief} onChange={(e) => setBrief(e.target.value)}
+              placeholder="Mis. ide konten tentang kopi rumahan untuk pemula" /></label>
+          <div className="list">
+            {workflows.map((w) => (
+              <div key={w.id} className="list-row">
+                <div className="grow"><strong>{w.name}</strong>
+                  <div className="muted small">{w.steps.length} langkah: {w.steps
+                    .map((s) => skills.find((k) => k.id === s.skill_id)?.name ?? s.skill_id)
+                    .join(' → ')}</div></div>
+                <button className="btn small primary" disabled={busy || !brief.trim()}
+                        onClick={() => run(w.id)}>{busy ? 'Berjalan…' : 'Jalankan'}</button>
+                <button className="btn small ghost" onClick={async () => {
+                  await api(`/api/workflows/${w.id}`, { method: 'DELETE' }); load();
+                }}>Hapus</button>
+              </div>))}
+            {workflows.length === 0 && <div className="empty">Belum ada workflow tersimpan.</div>}
+          </div>
+        </div>
+      </div>
+      {results.map((r) => (
+        <div key={r.step} className="panel">
+          <h3>Langkah {r.step}: {skills.find((s) => s.id === r.skill_id)?.name ?? r.skill_id}
+            <span className={`mode-badge ${r.status === 'completed' ? 'local' : 'media'}`}>
+              {r.status === 'completed' ? 'selesai' : 'gagal'}</span></h3>
+          {r.output ? <Markdown text={r.output} />
+            : <p className="muted">{typeof r.error === 'object' && r.error !== null &&
+                'detail' in (r.error as Record<string, unknown>)
+                ? String((r.error as Record<string, unknown>).detail) : 'Langkah gagal.'}</p>}
+        </div>))}
+    </section>
+  );
+}
+
+function ProjectsPage() {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [selected, setSelected] = useState<Project | null>(null);
+  const [notice, setNotice] = useState('');
+  const load = useCallback(() => {
+    api<{ projects: Project[] }>('/api/projects').then((d) => setProjects(d.projects)).catch(() => {});
+  }, []);
+  useEffect(load, [load]);
+
+  const save = async () => {
+    if (!selected) return;
+    await api(`/api/projects/${selected.id}`, { method: 'PUT', body: JSON.stringify(selected) });
+    setNotice('Proyek tersimpan.'); load();
+  };
+  return (
+    <section>
+      <h1 className="page-title">My Projects</h1>
+      <p className="muted">Hasil AI yang Anda simpan, tersimpan lokal di SQLite pada perangkat Anda.</p>
+      {notice && <div className="banner ok">{notice}</div>}
+      <div className="workspace">
+        <div className="list">
+          {projects.map((p) => (
+            <div key={p.id} className="list-row">
+              <div className="grow"><strong>{p.title}</strong>
+                <div className="muted small">{p.studio} · {new Date(p.updated_at).toLocaleString('id-ID')}</div></div>
+              <button className="btn small" onClick={() => setSelected(p)}>Buka</button>
+              <button className="btn small ghost" onClick={async () => {
+                await api(`/api/projects/${p.id}`, { method: 'DELETE' });
+                if (selected?.id === p.id) setSelected(null); load();
+              }}>Hapus</button>
+            </div>))}
+          {projects.length === 0 && (
+            <div className="empty">Belum ada proyek. Jalankan tool lalu pilih “Jalankan + Simpan Proyek”.</div>)}
+        </div>
+        <div className="panel">
+          {selected ? (
+            <>
+              <label className="field"><span>Judul</span>
+                <input value={selected.title}
+                       onChange={(e) => setSelected({ ...selected, title: e.target.value })} /></label>
+              <label className="field"><span>Isi (Markdown)</span>
+                <textarea rows={16} value={selected.content}
+                          onChange={(e) => setSelected({ ...selected, content: e.target.value })} /></label>
+              <div className="actions wrap">
+                <button className="btn primary" onClick={save}>Simpan</button>
+                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=md`)}>Ekspor .md</a>
+                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=txt`)}>Ekspor .txt</a>
+                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=json`)}>Ekspor .json</a>
+              </div>
+              <h3>Pratinjau</h3>
+              <Markdown text={selected.content} />
+            </>
+          ) : <div className="empty">Pilih proyek untuk mengedit dan mengekspor.</div>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HistoryPage({ go }: { go: Go }) {
+  const [items, setItems] = useState<Execution[]>([]);
+  const load = useCallback(() => {
+    api<{ executions: Execution[] }>('/api/executions').then((d) => setItems(d.executions)).catch(() => {});
+  }, []);
+  useEffect(load, [load]);
+  return (
+    <section>
+      <h1 className="page-title">History</h1>
+      <p className="muted">Riwayat eksekusi skill di perangkat ini.</p>
+      <div className="list">
+        {items.map((item) => (
+          <div key={item.id} className="list-row">
+            <div className="grow">
+              <strong>{toolOf(item.tool_id)?.name ?? item.skill_id}</strong>
+              <div className="muted small">{new Date(item.created_at).toLocaleString('id-ID')} ·
+                {' '}{item.status} · {item.provider}{item.model && item.model !== '-' ? ` / ${item.model}` : ''}</div>
+              <div className="muted small clamp">{item.output.slice(0, 180)}</div>
+            </div>
+            {item.tool_id && <button className="btn small"
+              onClick={() => go({ kind: 'tool', id: item.tool_id })}>Buka Tool</button>}
+            <button className="btn small ghost" onClick={async () => {
+              await api(`/api/executions/${item.id}`, { method: 'DELETE' }); load();
+            }}>Hapus</button>
+          </div>))}
+        {items.length === 0 && <div className="empty">Belum ada riwayat eksekusi.</div>}
+      </div>
+    </section>
+  );
+}
+
+interface ModelInfo {
+  ollama: { available: boolean; url: string; models: string[] };
+  external: { available: boolean; models: string[]; note: string };
+  ram_gb: number | null;
+  recommendations: { min_ram_gb: number; class: string; examples: string[];
+    note: string; fits_this_device: boolean }[];
+  install_hint: string;
+}
+
+function ModelsPage() {
+  const [info, setInfo] = useState<ModelInfo | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api<ModelInfo>('/api/models').then(setInfo)
+      .catch(() => setError('Backend offline — status model tidak bisa diperiksa.'));
+  }, []);
+  return (
+    <section>
+      <h1 className="page-title">Model Manager</h1>
+      <p className="muted">Model AI berjalan lokal via Ollama (gratis, open-source). Provider eksternal
+        bersifat opsional dan tidak pernah menjadi syarat fungsi inti.</p>
+      {error && <div className="banner warn">{error}</div>}
+      {info && (
+        <>
+          <div className="panel">
+            <h3>Ollama {info.ollama.available
+              ? <span className="mode-badge local">terdeteksi</span>
+              : <span className="mode-badge media">belum terdeteksi</span>}</h3>
+            <p className="muted">Alamat: <code>{info.ollama.url}</code>
+              {info.ram_gb ? ` · RAM perangkat terdeteksi: ${info.ram_gb} GB` : ''}</p>
+            {info.ollama.models.length > 0
+              ? <p>Model terpasang: {info.ollama.models.map((m) => <code key={m}>{m} </code>)}</p>
+              : <div>
+                  <p>Belum ada model. Langkah pemasangan (sekali saja):</p>
+                  <ol>
+                    <li>Pasang Ollama dari <a href="https://ollama.com" target="_blank" rel="noreferrer">ollama.com</a> (Windows/macOS/Linux).</li>
+                    <li>Unduh model sesuai RAM, misalnya <code>ollama pull llama3.2:3b</code> (ringan)
+                        atau <code>ollama pull llama3.1:8b</code> (kualitas lebih baik).</li>
+                    <li>Muat ulang halaman ini — model akan terdeteksi otomatis.</li>
+                  </ol>
+                </div>}
+            <p className="muted small">Provider eksternal (OpenAI-compatible): {info.external.available
+              ? `aktif (${info.external.models.join(', ')})` : 'nonaktif'} — {info.external.note}
+              {' '}Atur via environment variable <code>ACE_EXTERNAL_BASE_URL</code>,
+              <code> ACE_EXTERNAL_MODEL</code>, <code>ACE_EXTERNAL_API_KEY</code> di server.</p>
+          </div>
+          <h2 className="section-title">Rekomendasi model berdasarkan RAM</h2>
+          <div className="tool-grid">
+            {info.recommendations.map((r) => (
+              <div key={r.class} className="panel">
+                <h3>{r.class}</h3>
+                <p className="muted">RAM minimum ±{r.min_ram_gb} GB
+                  {r.fits_this_device && <span className="mode-badge local">cocok untuk perangkat ini</span>}</p>
+                <p>{r.examples.map((m) => <code key={m}>ollama pull {m}<br /></code>)}</p>
+                <p className="muted small">{r.note}</p>
+              </div>))}
+          </div>
+          <p className="muted small">Periksa lisensi tiap model sebelum penggunaan komersial —
+            tidak semua model open-weight bebas untuk semua keperluan.</p>
+        </>)}
+    </section>
+  );
+}
+
+function MediaPage() {
+  const [file, setFile] = useState<File | null>(null);
+  const [operation, setOperation] = useState('vertical-9-16');
+  const [probe, setProbe] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const operations: [string, string][] = [
+    ['vertical-9-16', 'Video → vertikal 9:16 (1080×1920)'],
+    ['square-1-1', 'Video → persegi 1:1 (1080×1080)'],
+    ['landscape-16-9', 'Video → landscape 16:9 (1920×1080)'],
+    ['extract-audio-mp3', 'Ekstrak audio → MP3'],
+    ['audio-to-wav', 'Audio → WAV'],
+    ['thumbnail-jpg', 'Ambil thumbnail frame pertama → JPG'],
+    ['compress-video', 'Kompres video (H.264 CRF 28)'],
+    ['image-convert-png', 'Gambar → PNG'],
+    ['image-convert-jpg', 'Gambar → JPG'],
+    ['image-compress', 'Kompres gambar → JPG kualitas 55'],
+  ];
+  const upload = async (path: string, extra?: Record<string, string>) => {
+    if (!file) { setError('Pilih file terlebih dahulu.'); return null; }
+    const form = new FormData();
+    form.append('file', file);
+    Object.entries(extra ?? {}).forEach(([k, v]) => form.append(k, v));
+    const resp = await fetch(apiUrl(path), { method: 'POST', body: form });
+    if (!resp.ok) {
+      const data = await resp.json().catch(() => ({}));
+      throw new Error(typeof data.detail === 'string' ? data.detail : 'Pemrosesan gagal.');
+    }
+    return resp;
+  };
+  const runProbe = async () => {
+    setBusy(true); setError(''); setProbe('');
+    try {
+      const resp = await upload('/api/media/probe');
+      if (resp) setProbe(JSON.stringify(await resp.json(), null, 2));
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
+  const runConvert = async () => {
+    setBusy(true); setError('');
+    try {
+      const resp = await upload('/api/media/convert', { operation });
+      if (resp) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ace-${operation}.${blob.type.split('/')[1] ?? 'bin'}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section>
+      <h1 className="page-title">Media Lab — FFmpeg lokal</h1>
+      <p className="muted">Probe dan konversi media nyata yang berjalan di perangkat Anda.
+        File tidak diunggah ke server eksternal mana pun. Fondasi ini yang akan dipakai
+        Clipper Studio penuh di Phase 4 (subtitle, deteksi momen, smart crop).</p>
+      {error && <div className="banner warn">{error}</div>}
+      <div className="panel">
+        <label className="field"><span>File video / audio / gambar</span>
+          <input type="file" accept="video/*,audio/*,image/*"
+                 onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+        <label className="field"><span>Operasi</span>
+          <select value={operation} onChange={(e) => setOperation(e.target.value)}>
+            {operations.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>
+        <div className="actions">
+          <button className="btn" disabled={busy || !file} onClick={runProbe}>Probe Media</button>
+          <button className="btn primary" disabled={busy || !file} onClick={runConvert}>
+            {busy ? 'Memproses…' : 'Proses & Unduh Hasil'}</button>
+        </div>
+        {probe && <pre className="prompt-box">{probe}</pre>}
+      </div>
+    </section>
+  );
+}
+
+function SettingsPage({ theme, setTheme }: {
+  theme: 'dark' | 'light'; setTheme: (t: 'dark' | 'light') => void;
+}) {
+  const [system, setSystem] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => { api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, []);
+  return (
+    <section>
+      <h1 className="page-title">Settings</h1>
+      <div className="panel">
+        <h3>Tampilan</h3>
+        <div className="actions">
+          <button className={`btn ${theme === 'dark' ? 'primary' : ''}`}
+                  onClick={() => setTheme('dark')}>Mode gelap</button>
+          <button className={`btn ${theme === 'light' ? 'primary' : ''}`}
+                  onClick={() => setTheme('light')}>Mode terang</button>
+        </div>
+      </div>
+      <div className="panel">
+        <h3>Sistem lokal</h3>
+        {system ? (
+          <ul>
+            <li>Python: {String(system.python)} · Platform: {String(system.platform)}</li>
+            <li>CPU: {String(system.cpu_count)} core · RAM: {String(system.ram_gb ?? '?')} GB</li>
+            <li>FFmpeg: {system.ffmpeg ? 'terdeteksi' : 'tidak ditemukan'}</li>
+            <li>Folder data: <code>{String(system.data_dir)}</code></li>
+          </ul>
+        ) : <p className="muted">Backend offline.</p>}
+        <p className="muted small">Konfigurasi lanjutan (port, folder data, provider eksternal opsional)
+          diatur lewat environment variable backend — lihat README. API key tidak pernah disimpan di frontend.</p>
+      </div>
+      <div className="panel">
+        <h3>Prinsip proyek</h3>
+        <ul>
+          <li>Open-source first, local-first, privacy-first.</li>
+          <li>Tidak ada API berbayar atau langganan yang wajib untuk fungsi inti.</li>
+          <li>Fitur yang belum selesai ditandai jujur beserta phase-nya — tidak ada tombol palsu.</li>
+          <li>Skill bersifat deklaratif dan tervalidasi; skill pihak ketiga tidak bisa menjalankan kode.</li>
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function DocsPage() {
+  const phases: [string, string, string][] = [
+    ['Phase 1 — Foundation', 'Selesai (v0.1.0)', 'UI, navigasi, katalog 92 tools, backend FastAPI, SQLite, konfigurasi.'],
+    ['Phase 2 — Skill Engine', 'Inti selesai', 'Registrasi, validasi, enable/disable, impor/ekspor, eksekusi, prompt preview. Versioning lanjutan & chaining visual menyusul.'],
+    ['Phase 3 — AI Model Engine', 'Inti selesai', 'Deteksi Ollama, pilihan model, rekomendasi RAM, provider eksternal opsional. Monitoring performa menyusul.'],
+    ['Phase 4 — Core Creative Tools', 'Sebagian', '7 utilitas lokal + Media Lab FFmpeg nyata. Subtitle/ASR, stem separation, background remover menyusul dengan model lokal.'],
+    ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan multi-skill. Paralel, antrean, approval manual menyusul.'],
+    ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, history, ekspor MD/TXT/JSON. Autosave & template menyusul.'],
+    ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal. Distribusi komunitas via GitHub menyusul.'],
+    ['Phase 8 — Testing & Optimization', 'Berjalan', '13 tes backend lulus. E2E UI, keamanan, performa dilanjutkan.'],
+    ['Phase 9 — Release', 'Belum', 'Dokumentasi & lisensi siap; repo GitHub publik, installer, deployment gratis menyusul.'],
+  ];
+  return (
+    <section>
+      <h1 className="page-title">Documentation</h1>
+      <p className="muted">Dokumentasi lengkap ada di folder proyek: <code>docs/PLANNING.md</code> (perencanaan
+        & roadmap), <code>docs/ARCHITECTURE.md</code>, <code>docs/SECURITY.md</code>, dan <code>README.md</code>.
+        API interaktif tersedia di <code>http://localhost:8000/docs</code> saat backend berjalan.</p>
+      <div className="list">
+        {phases.map(([phase, status, note]) => (
+          <div key={phase} className="list-row">
+            <div className="grow"><strong>{phase}</strong>
+              <div className="muted small">{note}</div></div>
+            <span className="mode-badge llm">{status}</span>
+          </div>))}
+      </div>
+      <div className="panel">
+        <h3>Cara menjalankan (Mode A — lokal)</h3>
+        <pre className="prompt-box">{`# Terminal 1 — backend
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --port 8000
+
+# Terminal 2 — frontend
+cd frontend
+npm install && npm run dev
+# Buka http://localhost:5173
+
+# Opsional — model AI lokal
+ollama pull llama3.2:3b`}</pre>
+      </div>
+    </section>
+  );
+}

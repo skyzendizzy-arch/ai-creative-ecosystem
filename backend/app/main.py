@@ -1,0 +1,451 @@
+"""AI Creative Ecosystem API (Phase 1 foundation + Skill Engine core).
+
+Run locally:  uvicorn app.main:app --reload --port 8000
+Docs:         http://localhost:8000/docs
+"""
+from __future__ import annotations
+
+import json
+import os
+import platform
+import re
+import shutil
+import sys
+import time
+from collections import defaultdict, deque
+from pathlib import Path
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
+
+from . import db, local_tools, media, providers
+from .catalog import get_tool, load_catalog
+from .config import settings
+from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
+
+app = FastAPI(title="AI Creative Ecosystem", version="0.1.0",
+              description="Open-source, local-first AI creative platform. No paid API required.")
+app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
+                   allow_methods=["*"], allow_headers=["*"])
+
+db.init_db()
+
+# --- simple in-memory rate limiting (per IP, sliding window) ---
+_hits: dict[str, deque] = defaultdict(deque)
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    now = time.time()
+    bucket = _hits[request.client.host if request.client else "local"]
+    while bucket and bucket[0] < now - 60:
+        bucket.popleft()
+    if len(bucket) >= 240:
+        return JSONResponse({"detail": "Terlalu banyak permintaan, coba lagi sebentar."},
+                            status_code=429)
+    bucket.append(now)
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+# ---------------- schemas ----------------
+class ExecuteRequest(BaseModel):
+    inputs: dict = Field(default_factory=dict)
+    provider: str = ""
+    model: str = ""
+    save_to_project: bool = False
+    project_title: str = ""
+
+
+class ProjectIn(BaseModel):
+    title: str
+    studio: str = ""
+    tool_id: str = ""
+    content: str = ""
+    inputs: dict = Field(default_factory=dict)
+
+
+class WorkflowIn(BaseModel):
+    name: str
+    steps: list[dict]  # [{"skill_id": "...", "label": "..."}]
+
+
+class SkillImport(BaseModel):
+    manifest: dict
+    instructions: str
+
+
+# ---------------- helpers ----------------
+def skill_enabled_map() -> dict[str, bool]:
+    with db.connect() as conn:
+        rows = conn.execute("SELECT skill_id, enabled FROM skill_state").fetchall()
+    return {r["skill_id"]: bool(r["enabled"]) for r in rows}
+
+
+def record_execution(skill_id: str, tool_id: str, inputs: dict, output: str,
+                     status: str, provider: str = "", model: str = "") -> str:
+    eid = db.new_id()
+    with db.connect() as conn:
+        conn.execute(
+            "INSERT INTO executions VALUES (?,?,?,?,?,?,?,?,?)",
+            (eid, skill_id, tool_id, json.dumps(inputs, ensure_ascii=False),
+             output, status, provider, model, db.now()))
+    return eid
+
+
+def total_ram_gb() -> float | None:
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                return round(int(line.split()[1]) / 1024 / 1024, 1)
+    except Exception:
+        pass
+    return None
+
+
+def model_recommendations(ram_gb: float | None) -> list[dict]:
+    tiers = [
+        {"min_ram_gb": 4, "class": "Model 1-3B (Q4)",
+         "examples": ["llama3.2:3b", "qwen2.5:3b", "phi3:mini"],
+         "note": "Cocok untuk caption, hook, dan teks pendek. Kualitas penalaran terbatas."},
+        {"min_ram_gb": 8, "class": "Model 7-8B (Q4)",
+         "examples": ["llama3.1:8b", "qwen2.5:7b", "mistral:7b"],
+         "note": "Titik manis untuk laptop umum: script, artikel, copywriting."},
+        {"min_ram_gb": 16, "class": "Model 14B (Q4) / 8B FP16",
+         "examples": ["qwen2.5:14b", "llama3.1:8b"],
+         "note": "Kualitas lebih baik untuk dokumen panjang dan multi-agent."},
+        {"min_ram_gb": 32, "class": "Model 32B+ (Q4) atau GPU",
+         "examples": ["qwen2.5:32b", "llama3.3:70b (Q4, lambat di CPU)"],
+         "note": "Pertimbangkan GPU untuk kecepatan; CPU-only akan lambat."},
+    ]
+    for tier in tiers:
+        tier["fits_this_device"] = bool(ram_gb and ram_gb >= tier["min_ram_gb"])
+    return tiers
+
+
+# ---------------- system ----------------
+@app.get("/api/health")
+def health():
+    return {"status": "ok", "version": app.version,
+            "tools": len(load_catalog()["tools"]), "skills": len(registry.all())}
+
+
+@app.get("/api/system")
+async def system_info():
+    ram = total_ram_gb()
+    return {
+        "python": sys.version.split()[0], "platform": platform.platform(),
+        "cpu_count": os.cpu_count(), "ram_gb": ram,
+        "ffmpeg": media.ffmpeg_available(),
+        "ollama": await providers.ollama_status(),
+        "external_provider": providers.external_status(),
+        "data_dir": str(settings.data_dir),
+        "model_recommendations": model_recommendations(ram),
+    }
+
+
+@app.get("/api/catalog")
+def catalog():
+    return load_catalog()
+
+
+@app.get("/api/models")
+async def models():
+    ram = total_ram_gb()
+    return {"ollama": await providers.ollama_status(),
+            "external": providers.external_status(),
+            "ram_gb": ram, "recommendations": model_recommendations(ram),
+            "install_hint": "Pasang Ollama dari https://ollama.com, lalu: ollama pull llama3.2:3b"}
+
+
+# ---------------- skills ----------------
+@app.get("/api/skills")
+def list_skills():
+    enabled = skill_enabled_map()
+    return {"skills": [s.summary(enabled.get(s.id, True)) for s in registry.all()]}
+
+
+@app.get("/api/skills/export")
+def export_skills():
+    return {"format": "ace-skills/1", "skills": [
+        {"manifest": s.manifest, "instructions": s.instructions} for s in registry.all()]}
+
+
+@app.get("/api/skills/{skill_id}")
+def get_skill(skill_id: str):
+    skill = registry.get(skill_id)
+    if not skill:
+        raise HTTPException(404, "Skill tidak ditemukan.")
+    enabled = skill_enabled_map()
+    return {**skill.summary(enabled.get(skill.id, True)),
+            "manifest": skill.manifest, "instructions": skill.instructions}
+
+
+@app.post("/api/skills/{skill_id}/toggle")
+def toggle_skill(skill_id: str):
+    skill = registry.get(skill_id)
+    if not skill:
+        raise HTTPException(404, "Skill tidak ditemukan.")
+    current = skill_enabled_map().get(skill_id, True)
+    with db.connect() as conn:
+        conn.execute("INSERT INTO skill_state VALUES (?,?) "
+                     "ON CONFLICT(skill_id) DO UPDATE SET enabled=excluded.enabled",
+                     (skill_id, 0 if current else 1))
+    return {"skill_id": skill_id, "enabled": not current}
+
+
+@app.post("/api/skills/import")
+def import_skill(payload: SkillImport):
+    errors = validate_manifest(payload.manifest)
+    if not payload.instructions.strip():
+        errors.append("Instruksi (SKILL.md) kosong.")
+    if errors:
+        raise HTTPException(422, {"errors": errors})
+    skill_id = payload.manifest["id"]
+    if not SKILL_ID_RE.match(skill_id):
+        raise HTTPException(422, "ID skill tidak valid.")
+    folder = settings.skills_dir / skill_id
+    if folder.exists():
+        raise HTTPException(409, f"Skill '{skill_id}' sudah ada. Hapus/ganti ID untuk impor ulang.")
+    folder.mkdir(parents=True)
+    import yaml
+    (folder / "skill.yaml").write_text(
+        yaml.safe_dump(payload.manifest, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    (folder / "SKILL.md").write_text(payload.instructions, encoding="utf-8")
+    registry.reload()
+    return {"imported": skill_id, "valid": registry.get(skill_id).valid}
+
+
+@app.post("/api/skills/{skill_id}/preview")
+def preview_prompt(skill_id: str, payload: ExecuteRequest):
+    skill = registry.get(skill_id)
+    if not skill:
+        raise HTTPException(404, "Skill tidak ditemukan.")
+    system, user = render_prompt(skill, payload.inputs)
+    return {"system": system, "user": user}
+
+
+async def execute_skill(skill_id: str, payload: ExecuteRequest) -> dict:
+    skill = registry.get(skill_id)
+    if not skill:
+        raise HTTPException(404, "Skill tidak ditemukan.")
+    if not skill.valid:
+        raise HTTPException(422, {"detail": "Skill tidak valid.", "errors": skill.errors})
+    if not skill_enabled_map().get(skill_id, True):
+        raise HTTPException(403, "Skill sedang dinonaktifkan. Aktifkan di Skill Marketplace.")
+    tool_id = str(skill.manifest.get("tool_id", ""))
+    brief = str(payload.inputs.get("brief", "")).strip()
+    if not brief:
+        raise HTTPException(422, "Input 'brief' wajib diisi.")
+
+    # 1) Deterministic local utility, when the tool has one.
+    local_fn = local_tools.LOCAL_EXECUTORS.get(tool_id)
+    if local_fn and not payload.provider:
+        output = local_fn(payload.inputs)
+        eid = record_execution(skill_id, tool_id, payload.inputs, output,
+                               "completed", "local-rule-based", "-")
+        return {"execution_id": eid, "output": output, "provider": "local-rule-based",
+                "model": "-", "mode": "local"}
+
+    # 2) LLM via local Ollama (or optional external provider).
+    system, user = render_prompt(skill, payload.inputs)
+    try:
+        output, provider, model = await providers.generate(
+            system, user, model=payload.model, provider=payload.provider)
+    except providers.ProviderUnavailable as exc:
+        record_execution(skill_id, tool_id, payload.inputs, "", "no-model")
+        raise HTTPException(503, {"detail": exc.message,
+                                  "rendered_prompt": {"system": system, "user": user},
+                                  "execution_mode": skill.manifest.get("execution_mode")})
+    eid = record_execution(skill_id, tool_id, payload.inputs, output,
+                           "completed", provider, model)
+    result = {"execution_id": eid, "output": output, "provider": provider,
+              "model": model, "mode": skill.manifest.get("execution_mode", "llm")}
+    if payload.save_to_project:
+        tool = get_tool(tool_id) or {}
+        project = create_project(ProjectIn(
+            title=payload.project_title or f"{tool.get('name', skill_id)} — {brief[:48]}",
+            studio=str(skill.manifest.get("studio", "")), tool_id=tool_id,
+            content=output, inputs=payload.inputs))
+        result["project_id"] = project["id"]
+    return result
+
+
+@app.post("/api/skills/{skill_id}/execute")
+async def execute(skill_id: str, payload: ExecuteRequest):
+    return await execute_skill(skill_id, payload)
+
+
+# ---------------- projects ----------------
+@app.get("/api/projects")
+def list_projects():
+    with db.connect() as conn:
+        rows = conn.execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
+    return {"projects": db.rows_to_dicts(rows, ("inputs_json",))}
+
+
+@app.post("/api/projects")
+def create_project(payload: ProjectIn):
+    pid, ts = db.new_id(), db.now()
+    with db.connect() as conn:
+        conn.execute("INSERT INTO projects VALUES (?,?,?,?,?,?,?,?)",
+                     (pid, payload.title, payload.studio, payload.tool_id, payload.content,
+                      json.dumps(payload.inputs, ensure_ascii=False), ts, ts))
+    return {"id": pid, "title": payload.title, "created_at": ts}
+
+
+@app.get("/api/projects/{project_id}")
+def get_project(project_id: str):
+    with db.connect() as conn:
+        row = conn.execute("SELECT * FROM projects WHERE id=?", (project_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Proyek tidak ditemukan.")
+    return db.rows_to_dicts([row], ("inputs_json",))[0]
+
+
+@app.put("/api/projects/{project_id}")
+def update_project(project_id: str, payload: ProjectIn):
+    with db.connect() as conn:
+        cur = conn.execute(
+            "UPDATE projects SET title=?, studio=?, tool_id=?, content=?, inputs_json=?, "
+            "updated_at=? WHERE id=?",
+            (payload.title, payload.studio, payload.tool_id, payload.content,
+             json.dumps(payload.inputs, ensure_ascii=False), db.now(), project_id))
+    if cur.rowcount == 0:
+        raise HTTPException(404, "Proyek tidak ditemukan.")
+    return {"id": project_id, "updated": True}
+
+
+@app.delete("/api/projects/{project_id}")
+def delete_project(project_id: str):
+    with db.connect() as conn:
+        cur = conn.execute("DELETE FROM projects WHERE id=?", (project_id,))
+    if cur.rowcount == 0:
+        raise HTTPException(404, "Proyek tidak ditemukan.")
+    return {"deleted": project_id}
+
+
+@app.get("/api/projects/{project_id}/export")
+def export_project(project_id: str, format: str = "md"):
+    project = get_project(project_id)
+    safe = re.sub(r"[^A-Za-z0-9_-]+", "-", project["title"])[:60] or "project"
+    if format == "json":
+        return JSONResponse(project, headers={
+            "Content-Disposition": f'attachment; filename="{safe}.json"'})
+    body = f"# {project['title']}\n\n{project['content']}\n"
+    ext = "md" if format == "md" else "txt"
+    return PlainTextResponse(body, headers={
+        "Content-Disposition": f'attachment; filename="{safe}.{ext}"'})
+
+
+# ---------------- history ----------------
+@app.get("/api/executions")
+def list_executions(limit: int = 50):
+    with db.connect() as conn:
+        rows = conn.execute("SELECT * FROM executions ORDER BY created_at DESC LIMIT ?",
+                            (min(limit, 200),)).fetchall()
+    return {"executions": db.rows_to_dicts(rows, ("inputs_json",))}
+
+
+@app.delete("/api/executions/{execution_id}")
+def delete_execution(execution_id: str):
+    with db.connect() as conn:
+        conn.execute("DELETE FROM executions WHERE id=?", (execution_id,))
+    return {"deleted": execution_id}
+
+
+# ---------------- workflows (agent orchestration) ----------------
+@app.get("/api/workflows")
+def list_workflows():
+    with db.connect() as conn:
+        rows = conn.execute("SELECT * FROM workflows ORDER BY updated_at DESC").fetchall()
+    return {"workflows": db.rows_to_dicts(rows, ("steps_json",))}
+
+
+@app.post("/api/workflows")
+def create_workflow(payload: WorkflowIn):
+    if not payload.steps:
+        raise HTTPException(422, "Workflow butuh minimal satu langkah.")
+    for step in payload.steps:
+        if not registry.get(str(step.get("skill_id", ""))):
+            raise HTTPException(422, f"Skill tidak dikenal: {step.get('skill_id')}")
+    wid, ts = db.new_id(), db.now()
+    with db.connect() as conn:
+        conn.execute("INSERT INTO workflows VALUES (?,?,?,?,?)",
+                     (wid, payload.name, json.dumps(payload.steps, ensure_ascii=False), ts, ts))
+    return {"id": wid, "name": payload.name}
+
+
+@app.delete("/api/workflows/{workflow_id}")
+def delete_workflow(workflow_id: str):
+    with db.connect() as conn:
+        conn.execute("DELETE FROM workflows WHERE id=?", (workflow_id,))
+    return {"deleted": workflow_id}
+
+
+@app.post("/api/workflows/{workflow_id}/run")
+async def run_workflow(workflow_id: str, payload: ExecuteRequest):
+    """Sequential multi-agent run: each step's output becomes the next
+    step's brief, keeping the original audience/platform/tone context."""
+    with db.connect() as conn:
+        row = conn.execute("SELECT * FROM workflows WHERE id=?", (workflow_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Workflow tidak ditemukan.")
+    steps = json.loads(row["steps_json"])
+    inputs = dict(payload.inputs)
+    results = []
+    for index, step in enumerate(steps):
+        try:
+            result = await execute_skill(step["skill_id"], ExecuteRequest(
+                inputs=inputs, provider=payload.provider, model=payload.model))
+        except HTTPException as exc:
+            results.append({"step": index + 1, "skill_id": step["skill_id"],
+                            "status": "failed", "error": exc.detail})
+            break
+        results.append({"step": index + 1, "skill_id": step["skill_id"],
+                        "status": "completed", "output": result["output"],
+                        "provider": result["provider"], "model": result["model"]})
+        inputs = {**inputs, "brief": result["output"][:8000]}
+    return {"workflow_id": workflow_id, "name": row["name"], "results": results}
+
+
+# ---------------- media (local FFmpeg / Pillow) ----------------
+@app.post("/api/media/probe")
+async def media_probe(file: UploadFile = File(...)):
+    path = None
+    try:
+        path = media.save_upload(file.filename or "", await file.read())
+        return {"filename": file.filename, **media.probe(path)}
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if path:
+            path.unlink(missing_ok=True)
+
+
+@app.post("/api/media/convert")
+async def media_convert(file: UploadFile = File(...), operation: str = Form(...)):
+    src = None
+    try:
+        src = media.save_upload(file.filename or "", await file.read())
+        dst = media.convert(src, operation)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if src:
+            src.unlink(missing_ok=True)
+    return FileResponse(dst, filename=f"ace-{operation}{dst.suffix}",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
+@app.get("/api/media/operations")
+def media_operations():
+    return {"ffmpeg": media.ffmpeg_available(),
+            "operations": sorted(media.OPERATIONS) + ["image-convert-png",
+                                                      "image-convert-jpg", "image-compress"]}

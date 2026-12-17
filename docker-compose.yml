@@ -1,0 +1,28 @@
+# AI Creative Ecosystem — local stack (Mode A).
+# Ollama runs on your host (for GPU/RAM access); the backend reaches it via
+# host.docker.internal. On Linux this is mapped with extra_hosts below.
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ace-data:/data
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  ace-data:
