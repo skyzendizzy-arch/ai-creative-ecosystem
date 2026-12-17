@@ -1118,6 +1118,10 @@ function MediaPage() {
     ['image-compress', 'Kompres gambar → JPG kualitas 55'],
     ['image-upscale-2x', 'Perbesar gambar 2× (Lanczos, bukan AI)'],
     ['image-upscale-4x', 'Perbesar gambar 4× (Lanczos, bukan AI)'],
+    ['image-grayscale', 'Gambar hitam-putih → JPG'],
+    ['image-sepia', 'Gambar sepia vintage → JPG'],
+    ['image-vivid', 'Gambar lebih hidup (warna+kontras+tajam) → JPG'],
+    ['image-blur-bg-square', 'Gambar persegi latar blur (posting sosmed) → JPG'],
   ];
   const upload = async (path: string, extra?: Record<string, string>) => {
     if (!file) { setError('Pilih file terlebih dahulu.'); return null; }

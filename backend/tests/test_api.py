@@ -631,6 +631,25 @@ def test_media_merge_two_videos(tmp_path):
     assert r.status_code == 200 and len(r.content) > 5000
 
 
+def test_image_filters(tmp_path):
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (60, 40), (200, 80, 40)).save(buf, "PNG")
+    data = buf.getvalue()
+    for op in ("image-grayscale", "image-sepia", "image-vivid",
+               "image-blur-bg-square"):
+        r = client.post("/api/media/convert", data={"operation": op},
+                        files={"file": ("x.png", data, "image/png")})
+        assert r.status_code == 200, op
+        img = Image.open(io.BytesIO(r.content))
+        if op == "image-blur-bg-square":
+            assert img.width == img.height == 60
+        if op == "image-grayscale":
+            px = img.convert("RGB").getpixel((5, 5))
+            assert px[0] == px[1] == px[2]
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

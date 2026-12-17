@@ -180,13 +180,11 @@ def detect_scenes(path: Path, threshold: float = 0.4) -> list[dict]:
 
 
 def convert(path: Path, operation: str) -> Path:
-    if operation in ("image-convert-png", "image-convert-jpg", "image-compress",
-                     "image-upscale-2x", "image-upscale-4x"):
+    if operation.startswith("image-"):
         return _image_op(path, operation)
     if operation not in OPERATIONS:
         raise MediaError(f"Operasi '{operation}' tidak dikenal. Pilihan: "
-                         + ", ".join(sorted(OPERATIONS) + ["image-convert-png",
-                                        "image-convert-jpg", "image-compress", "image-upscale-2x", "image-upscale-4x"]))
+                         + ", ".join(sorted(OPERATIONS) + IMAGE_OPS))
     if not ffmpeg_available():
         raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
     ext, build = OPERATIONS[operation]
@@ -196,6 +194,11 @@ def convert(path: Path, operation: str) -> Path:
         raise MediaError("FFmpeg gagal memproses file. Pastikan file tidak rusak "
                          "dan operasi sesuai tipe media.")
     return dst
+
+
+IMAGE_OPS = ["image-convert-png", "image-convert-jpg", "image-compress",
+             "image-upscale-2x", "image-upscale-4x", "image-grayscale",
+             "image-sepia", "image-vivid", "image-blur-bg-square"]
 
 
 def _image_op(path: Path, operation: str) -> Path:
@@ -215,6 +218,34 @@ def _image_op(path: Path, operation: str) -> Path:
             img = img.resize((img.width * factor, img.height * factor),
                              Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 80, 3))
             img.save(dst, optimize=True)
+            return dst
+        if operation == "image-grayscale":
+            img.convert("L").convert("RGB").save(dst, quality=90, optimize=True)
+            return dst
+        if operation == "image-sepia":
+            gray = img.convert("L")
+            sepia = Image.merge("RGB", (
+                gray.point(lambda v: min(255, int(v * 1.07))),
+                gray.point(lambda v: min(255, int(v * 0.74))),
+                gray.point(lambda v: min(255, int(v * 0.43)))))
+            sepia.save(dst, quality=90, optimize=True)
+            return dst
+        if operation == "image-vivid":
+            from PIL import ImageEnhance
+            out = ImageEnhance.Color(img.convert("RGB")).enhance(1.5)
+            out = ImageEnhance.Contrast(out).enhance(1.15)
+            out = ImageEnhance.Sharpness(out).enhance(1.4)
+            out.save(dst, quality=92, optimize=True)
+            return dst
+        if operation == "image-blur-bg-square":
+            # Square canvas with blurred-fill background (social posts).
+            from PIL import ImageFilter
+            side = max(img.width, img.height)
+            bg = img.convert("RGB").resize((side, side)).filter(
+                ImageFilter.GaussianBlur(30))
+            fg = img.convert("RGB")
+            bg.paste(fg, ((side - fg.width) // 2, (side - fg.height) // 2))
+            bg.save(dst, quality=92, optimize=True)
             return dst
         if ext == ".jpg":
             img = img.convert("RGB")
