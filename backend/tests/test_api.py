@@ -934,6 +934,20 @@ def test_meme_text():
     assert r2.status_code == 422
 
 
+def test_side_by_side():
+    import io
+    from PIL import Image
+    def png(color):
+        buf = io.BytesIO()
+        Image.new("RGB", (400, 300), color).save(buf, "PNG")
+        return buf.getvalue()
+    r = client.post("/api/media/compare", files={
+        "file": ("a.png", png((200, 50, 50)), "image/png"),
+        "second": ("b.png", png((50, 200, 50)), "image/png")})
+    assert r.status_code == 200
+    assert Image.open(io.BytesIO(r.content)).size == (1440, 720)
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

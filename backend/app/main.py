@@ -1322,6 +1322,27 @@ async def media_meme(file: UploadFile = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/compare")
+async def media_compare(file: UploadFile = File(...),
+                        second: UploadFile = File(...)):
+    """Before/after side-by-side image locally."""
+    paths = []
+    try:
+        for upload in (file, second):
+            path = media.save_upload(upload.filename or "", await upload.read())
+            paths.append(path)
+            if path.suffix.lower() not in media.IMAGE_EXT:
+                raise HTTPException(422, "Kedua file harus gambar.")
+        dst = media.side_by_side(paths[0], paths[1])
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-sebelum-sesudah.jpg",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()

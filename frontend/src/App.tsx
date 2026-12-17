@@ -1461,6 +1461,25 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const runCompare = async () => {
+    if (!file || !secondFile) return;
+    setBusy(true); setError('');
+    try {
+      const form = new FormData();
+      form.append('file', file); form.append('second', secondFile);
+      const token = localStorage.getItem('ace-token') ?? '';
+      const resp = await fetch('/api/media/compare', {
+        method: 'POST', body: form,
+        headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) throw new Error('Gagal membuat perbandingan (kedua file harus gambar).');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ace-sebelum-sesudah.jpg'; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runAudiogram = async () => {
     if (!file || !secondFile) return;
     setBusy(true); setError('');
@@ -1730,6 +1749,8 @@ function MediaPage() {
               onClick={runSplit}>Potong per 60 detik (ZIP)</button>
             <button className="btn" disabled={busy || !file}
               onClick={runMeme}>Teks Meme (atas/bawah)</button>
+            <button className="btn" disabled={busy || !file || !secondFile}
+              onClick={runCompare}>Sebelum/Sesudah (2 gambar)</button>
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runAudiogram}>Audiogram (audio+gambar) & Unduh</button>
           </div></label>

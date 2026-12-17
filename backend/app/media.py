@@ -762,3 +762,38 @@ def meme_text(src: Path, top: str = "", bottom: str = "") -> Path:
     dst = settings.uploads_dir / f"{uuid.uuid4().hex}.jpg"
     img.save(dst, quality=92, optimize=True)
     return dst
+
+
+def side_by_side(first: Path, second: Path,
+                 label_first: str = "SEBELUM",
+                 label_second: str = "SESUDAH") -> Path:
+    """Before/after comparison image with labels (Pillow, local)."""
+    from PIL import Image, ImageDraw, ImageFont
+    cell_w, cell_h = 720, 720
+    canvas = Image.new("RGB", (cell_w * 2, cell_h), (18, 18, 24))
+    for i, (path, label) in enumerate(((first, label_first),
+                                       (second, label_second))):
+        img = Image.open(path).convert("RGB")
+        scale = max(cell_w / img.width, cell_h / img.height)
+        img = img.resize((round(img.width * scale),
+                          round(img.height * scale)), Image.LANCZOS)
+        left = (img.width - cell_w) // 2
+        top = (img.height - cell_h) // 2
+        canvas.paste(img.crop((left, top, left + cell_w, top + cell_h)),
+                     (i * cell_w, 0))
+        draw = ImageDraw.Draw(canvas)
+        try:
+            font = ImageFont.truetype(
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 36)
+        except Exception:
+            font = ImageFont.load_default()
+        text = (label or "")[:20].upper()
+        if text:
+            w = draw.textlength(text, font=font)
+            x = i * cell_w + (cell_w - w) / 2
+            draw.rounded_rectangle([x - 16, cell_h - 72, x + w + 16,
+                                    cell_h - 16], radius=10, fill=(0, 0, 0))
+            draw.text((x, cell_h - 64), text, font=font, fill="white")
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.jpg"
+    canvas.save(dst, quality=92, optimize=True)
+    return dst
