@@ -473,6 +473,7 @@ function AgentsPage() {
   const [steps, setSteps] = useState<string[]>([]);
   const [pick, setPick] = useState('');
   const [brief, setBrief] = useState('');
+  const [wfMode, setWfMode] = useState('sequential');
   const [results, setResults] = useState<{ step: number; skill_id: string; status: string;
     output?: string; error?: unknown }[]>([]);
   const [busy, setBusy] = useState(false);
@@ -496,7 +497,7 @@ function AgentsPage() {
     setBusy(true); setResults([]); setError('');
     try {
       const data = await api<{ results: typeof results }>(`/api/workflows/${id}/run`, {
-        method: 'POST', body: JSON.stringify({ inputs: { brief, language: 'Bahasa Indonesia' } }) });
+        method: 'POST', body: JSON.stringify({ inputs: { brief, language: 'Bahasa Indonesia' }, mode: wfMode, retries: 1 }) });
       setResults(data.results);
     } catch (e) { setError(e instanceof Error ? e.message : 'Workflow gagal.'); }
     finally { setBusy(false); }
@@ -548,6 +549,11 @@ function AgentsPage() {
 
         <div className="panel">
           <h3>Jalankan workflow</h3>
+          <label className="field"><span>Mode eksekusi</span>
+            <select value={wfMode} onChange={(e) => setWfMode(e.target.value)}>
+              <option value="sequential">Berurutan — output langkah jadi brief berikutnya</option>
+              <option value="parallel">Paralel — semua agent dari brief yang sama</option>
+            </select></label>
           <label className="field"><span>Brief awal</span>
             <textarea rows={4} value={brief} onChange={(e) => setBrief(e.target.value)}
               placeholder="Mis. ide konten tentang kopi rumahan untuk pemula" /></label>
@@ -845,6 +851,20 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const runRemoveBg = async () => {
+    setBusy(true); setError('');
+    try {
+      const resp = await upload('/api/media/remove-background');
+      if (resp) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'ace-no-background.png'; a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runConvert = async () => {
     setBusy(true); setError('');
     try {
@@ -909,6 +929,13 @@ function MediaPage() {
                   onClick={() => runTranscribe('vtt')}>Unduh Subtitle .vtt</button>
         </div>
         {transcript && <pre className="prompt-box">{transcript}</pre>}
+      </div>
+      <div className="panel">
+        <h3>Hapus Latar Gambar Lokal (U2Net)</h3>
+        <p className="muted">Pilih file gambar di atas, lalu hapus latarnya menjadi PNG
+          transparan — diproses di perangkat Anda (model U2Net terunduh sekali ±170 MB).</p>
+        <button className="btn primary" disabled={busy || !file} onClick={runRemoveBg}>
+          {busy ? 'Memproses…' : 'Hapus Latar & Unduh PNG'}</button>
       </div>
       <div className="panel">
         <h3>Auto-Clipper — Usulan Klip Otomatis</h3>

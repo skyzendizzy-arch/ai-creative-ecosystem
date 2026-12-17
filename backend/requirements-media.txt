@@ -3,3 +3,4 @@
 # Models download once on first use, then run fully offline.
 -r requirements.txt
 faster-whisper>=1.0
+rembg[cpu]>=2.0

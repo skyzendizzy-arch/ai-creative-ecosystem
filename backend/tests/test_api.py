@@ -231,3 +231,28 @@ def test_cut_clip_endpoint(tmp_path):
                           files={"file": ("clip.mp4", f, "video/mp4")},
                           data={"start": "3", "end": "1"})
     assert bad.status_code == 422
+
+
+def test_workflow_parallel_mode():
+    wf = client.post("/api/workflows", json={
+        "name": "Paralel lokal",
+        "steps": [{"skill_id": "skill-design-color-palette-generator"},
+                  {"skill_id": "skill-creator-hashtag-generator"},
+                  {"skill_id": "skill-music-chord-progression-assistant"}]}).json()
+    run = client.post(f"/api/workflows/{wf['id']}/run", json={
+        "inputs": {"brief": "brand kopi indonesia kunci C"},
+        "mode": "parallel", "retries": 1}).json()
+    assert run["mode"] == "parallel"
+    assert [r["status"] for r in run["results"]] == ["completed"] * 3
+    bad = client.post(f"/api/workflows/{wf['id']}/run", json={
+        "inputs": {"brief": "x"}, "mode": "acak"})
+    assert bad.status_code == 422
+    client.delete(f"/api/workflows/{wf['id']}")
+
+
+def test_background_status_and_validation():
+    body = client.get("/api/media/background-status").json()
+    assert "installed" in body
+    resp = client.post("/api/media/remove-background",
+                       files={"file": ("x.mp3", io.BytesIO(b"ID3"), "audio/mpeg")})
+    assert resp.status_code in (422, 503, 500)

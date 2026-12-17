@@ -5,6 +5,7 @@ Docs:         http://localhost:8000/docs
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import platform
@@ -21,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import clipper, db, local_tools, media, providers, transcription
+from . import background, clipper, db, local_tools, media, providers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -389,30 +390,60 @@ def delete_workflow(workflow_id: str):
     return {"deleted": workflow_id}
 
 
+class WorkflowRunRequest(ExecuteRequest):
+    mode: str = "sequential"  # sequential | parallel
+    retries: int = 0
+
+
+async def _run_step(step: dict, inputs: dict, payload: ExecuteRequest,
+                    index: int, retries: int) -> dict:
+    """Run one workflow step with bounded retries on transient failures.
+    Validation/permission errors (403/422) are never retried."""
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            result = await execute_skill(step["skill_id"], ExecuteRequest(
+                inputs=inputs, provider=payload.provider, model=payload.model))
+            return {"step": index + 1, "skill_id": step["skill_id"],
+                    "status": "completed", "output": result["output"],
+                    "provider": result["provider"], "model": result["model"],
+                    "attempts": attempt}
+        except HTTPException as exc:
+            if exc.status_code in (403, 404, 422) or attempt > retries:
+                return {"step": index + 1, "skill_id": step["skill_id"],
+                        "status": "failed", "error": exc.detail, "attempts": attempt}
+            await asyncio.sleep(min(2 ** attempt, 8))
+
+
 @app.post("/api/workflows/{workflow_id}/run")
-async def run_workflow(workflow_id: str, payload: ExecuteRequest):
-    """Sequential multi-agent run: each step's output becomes the next
-    step's brief, keeping the original audience/platform/tone context."""
+async def run_workflow(workflow_id: str, payload: WorkflowRunRequest):
+    """Multi-agent run. Sequential: each step's output becomes the next
+    step's brief. Parallel: every step receives the same brief and runs
+    concurrently (independent agents, e.g. hook + caption + hashtag)."""
+    if payload.mode not in ("sequential", "parallel"):
+        raise HTTPException(422, "mode harus 'sequential' atau 'parallel'.")
+    retries = max(0, min(payload.retries, 3))
     with db.connect() as conn:
         row = conn.execute("SELECT * FROM workflows WHERE id=?", (workflow_id,)).fetchone()
     if not row:
         raise HTTPException(404, "Workflow tidak ditemukan.")
     steps = json.loads(row["steps_json"])
-    inputs = dict(payload.inputs)
-    results = []
+    if payload.mode == "parallel":
+        results = list(await asyncio.gather(*[
+            _run_step(step, dict(payload.inputs), payload, i, retries)
+            for i, step in enumerate(steps)]))
+        return {"workflow_id": workflow_id, "name": row["name"],
+                "mode": "parallel", "results": results}
+    inputs, results = dict(payload.inputs), []
     for index, step in enumerate(steps):
-        try:
-            result = await execute_skill(step["skill_id"], ExecuteRequest(
-                inputs=inputs, provider=payload.provider, model=payload.model))
-        except HTTPException as exc:
-            results.append({"step": index + 1, "skill_id": step["skill_id"],
-                            "status": "failed", "error": exc.detail})
+        result = await _run_step(step, inputs, payload, index, retries)
+        results.append(result)
+        if result["status"] == "failed":
             break
-        results.append({"step": index + 1, "skill_id": step["skill_id"],
-                        "status": "completed", "output": result["output"],
-                        "provider": result["provider"], "model": result["model"]})
         inputs = {**inputs, "brief": result["output"][:8000]}
-    return {"workflow_id": workflow_id, "name": row["name"], "results": results}
+    return {"workflow_id": workflow_id, "name": row["name"],
+            "mode": "sequential", "results": results}
 
 
 # ---------------- media (local FFmpeg / Pillow) ----------------
@@ -565,4 +596,35 @@ async def media_clip(file: UploadFile = File(...), start: float = Form(...),
         if src:
             src.unlink(missing_ok=True)
     return FileResponse(dst, filename=f"ace-clip-{start:.0f}-{end:.0f}s{dst.suffix}",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
+@app.get("/api/media/background-status")
+def background_status():
+    return background.status()
+
+
+@app.post("/api/media/remove-background")
+async def media_remove_background(file: UploadFile = File(...)):
+    """Remove an image background locally (U2Net) -> transparent PNG."""
+    import uuid as _uuid
+    src = None
+    try:
+        src = media.save_upload(file.filename or "", await file.read())
+        if src.suffix.lower() not in media.IMAGE_EXT:
+            raise HTTPException(422, "Hanya file gambar yang didukung.")
+        dst = settings.uploads_dir / f"{_uuid.uuid4().hex}.png"
+        background.remove_background(src, dst)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    except background.BackgroundUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(500, f"Hapus latar gagal: {exc}")
+    finally:
+        if src:
+            src.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-no-background.png",
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
