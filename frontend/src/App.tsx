@@ -1274,6 +1274,23 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const [trimStart, setTrimStart] = useState('0');
+  const [trimEnd, setTrimEnd] = useState('10');
+  const runTrim = async () => {
+    setBusy(true); setError('');
+    try {
+      const resp = await upload('/api/media/trim',
+        { start: trimStart, end: trimEnd });
+      if (resp) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = 'ace-trim.mp4'; link.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const [wmText, setWmText] = useState('');
   const [wmPos, setWmPos] = useState('bottom-right');
   const runWatermark = async () => {
@@ -1440,6 +1457,15 @@ function MediaPage() {
           <button className="btn" disabled={busy || !file || !wmText.trim()}
             onClick={runWatermark}>Tambah Watermark & Unduh</button>
         </div>
+        <label className="field"><span>Potong segmen (detik mulai – selesai)</span>
+          <div className="row">
+            <input type="number" min="0" step="0.1" value={trimStart}
+                   onChange={(e) => setTrimStart(e.target.value)} />
+            <input type="number" min="0" step="0.1" value={trimEnd}
+                   onChange={(e) => setTrimEnd(e.target.value)} />
+            <button className="btn" disabled={busy || !file}
+              onClick={runTrim}>Potong & Unduh</button>
+          </div></label>
       </div>
       <div className="panel">
         <h3>Generator Musik Lokal (Backing Track)</h3>

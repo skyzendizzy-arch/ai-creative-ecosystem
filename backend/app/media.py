@@ -324,3 +324,23 @@ def watermark_text(src: Path, text: str, position: str = "bottom-right",
         dst.unlink(missing_ok=True)
         raise MediaError(f"FFmpeg gagal menambah watermark: {result.stderr[-300:]}")
     return dst
+
+
+def trim_media(src: Path, start: float, end: float) -> Path:
+    """Cut a segment [start, end] seconds from audio/video, re-encoded
+    for frame accuracy. Local FFmpeg."""
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    start, end = float(start), float(end)
+    if start < 0 or end <= start or end - start > 3600:
+        raise MediaError("Rentang potong tidak valid (akhir harus > awal, maks 1 jam).")
+    ext = ".mp4" if src.suffix.lower() in VIDEO_EXT else ".mp3"
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}{ext}"
+    result = subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-ss", str(start), "-to", str(end),
+         "-i", str(src), str(dst)],
+        capture_output=True, text=True, timeout=1800)
+    if result.returncode != 0 or not dst.exists():
+        dst.unlink(missing_ok=True)
+        raise MediaError(f"FFmpeg gagal memotong: {result.stderr[-300:]}")
+    return dst

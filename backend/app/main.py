@@ -1068,6 +1068,23 @@ async def media_watermark(file: UploadFile = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/trim")
+async def media_trim(file: UploadFile = File(...),
+                     start: float = Form(...), end: float = Form(...)):
+    """Cut a [start, end] second segment from audio/video locally."""
+    src = None
+    try:
+        src = media.save_upload(file.filename or "", await file.read())
+        dst = media.trim_media(src, start, end)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if src:
+            src.unlink(missing_ok=True)
+    return FileResponse(dst, filename=f"ace-trim{dst.suffix}",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()
