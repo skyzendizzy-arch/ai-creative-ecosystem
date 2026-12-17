@@ -7,6 +7,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
 ### Added
 - Utilitas cepat lokal di Dashboard: analisis kata/keterbacaan/estimasi
   durasi bicara, pembuat URL UTM affiliate, dan disclosure affiliate siap salin.
