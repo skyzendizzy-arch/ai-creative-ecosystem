@@ -9,14 +9,20 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 
 **92 tools · 6 studio · 92 AI Skills khusus · model AI lokal via Ollama · media lokal via FFmpeg**
 
-> Status: **v0.9.0 — Phase 1–3 (fondasi, Skill Engine, Model Engine) + Phase 4 media
-> lokal yang luas + workflow paralel/manual & template, editor+versi skill, tag proyek, utilitas cepat, pengerasan keamanan.** Sudah nyata dan terverifikasi:
-> transkripsi/subtitle Whisper, auto-clipper, caption burn-in, smart crop wajah,
-> hapus latar U2Net, OCR, BPM analyzer, label pembicara, pemisahan vokal/instrumental
-> klasik, PDF Assistant, ekspor DOCX/PDF. Yang belum (AI stem separation, generasi
-> audio/gambar) ditandai jujur di UI — tidak ada tombol palsu, tidak ada hasil AI
-> karangan. Lihat [docs/PLANNING.md](docs/PLANNING.md) dan
-> [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Pemula mulai dari
+> Status: **v0.9.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
+> workflow berurutan/paralel/manual + antrean terjadwal, autentikasi
+> multi-pengguna opsional, installer desktop, mode web statis, cadangan data.
+> Terverifikasi **53 tes backend + 4 tes E2E Playwright**.
+>
+> Sudah nyata: transkripsi/subtitle Whisper, auto-clipper, caption burn-in,
+> smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, generator
+> musik prosedural, normalisasi loudness, GIF/contact sheet, watermark,
+> potong/gabung video, audiogram, slideshow, musik latar, denoise,
+> color grade, picture-in-picture, filter gambar, QR affiliate, PDF
+> Assistant, ekspor DOCX/PDF. Yang belum (AI stem, generasi gambar)
+> ditandai jujur — tidak ada tombol palsu, tidak ada hasil AI karangan.
+> Lihat [docs/PLANNING.md](docs/PLANNING.md),
+> [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), dan
 > [docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md).
 
 ## Prinsip

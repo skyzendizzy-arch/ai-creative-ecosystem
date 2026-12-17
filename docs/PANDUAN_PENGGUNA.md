@@ -76,3 +76,32 @@ mengatur API key-nya di server.
   belum dipasang (`pip install -r backend/requirements-media.txt`).
 - **Transkripsi pertama lambat** — model Whisper terunduh sekali
   (±145 MB untuk `base`), setelah itu offline dan lebih cepat.
+
+## 7. Media Lab — operasi cepat
+
+Semua operasi berikut lokal via FFmpeg/Pillow, tanpa model AI:
+
+- Konversi & rasio: vertikal 9:16, persegi 1:1, landscape 16:9, kompres,
+  ekstrak audio, thumbnail, GIF, contact sheet.
+- Audio: normalisasi loudness -14 LUFS, fade in/out, denoise,
+  jernihkan suara, vokal/instrumental klasik, waveform/spektrogram PNG.
+- Video: potong per detik, gabung dua video, musik latar (campur/ganti),
+  watermark teks, caption burn-in, geser waktu subtitle, kecepatan
+  2x/0.5x, putar/cermin, loop 3×, boomerang, color grade
+  (vivid/warm/cool/hitam-putih/vintage), picture-in-picture.
+- Gambar: konversi, kompres, perbesar Lanczos, hitam-putih, sepia,
+  vivid, persegi latar blur, hapus latar (U2Net), OCR.
+- Kreasi: audiogram (audio+sampul), slideshow gambar, generator musik
+  prosedural (backing track WAV).
+
+## 8. Akun, jadwal, cadangan
+
+- **Akun (opsional)**: buat akun pertama dari layar masuk untuk
+  mengaktifkan autentikasi multi-pengguna; tanpa akun, aplikasi terbuka
+  seperti biasa di perangkat Anda.
+- **Jadwal workflow**: di Agent Center klik "Jadwalkan" pada workflow
+  untuk menjalankannya otomatis tiap N menit.
+- **Cadangan**: Settings → Unduh cadangan (ZIP seluruh data lokal) dan
+  Pulihkan cadangan kapan pun.
+- **Mode web**: hosting frontend statis gratis (GitHub Pages/Netlify/
+  Vercel) + backend Anda sendiri; alamat backend diatur di Settings.
