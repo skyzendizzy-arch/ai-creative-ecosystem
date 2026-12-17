@@ -1282,6 +1282,27 @@ async def media_split(file: UploadFile = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/collage")
+async def media_collage(files: list[UploadFile] = File(...),
+                        cols: int = Form(2)):
+    """Grid collage from uploaded images locally."""
+    paths = []
+    try:
+        for upload in files[:9]:
+            path = media.save_upload(upload.filename or "", await upload.read())
+            paths.append(path)
+            if path.suffix.lower() not in media.IMAGE_EXT:
+                raise HTTPException(422, "Semua file harus gambar.")
+        dst = media.collage(paths, cols)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-kolase.jpg",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()

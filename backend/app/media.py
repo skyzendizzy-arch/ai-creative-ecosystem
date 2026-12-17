@@ -682,3 +682,26 @@ def split_video(src: Path, seconds: int = 60) -> Path:
         part.unlink(missing_ok=True)
     tmpdir.rmdir()
     return dst
+
+
+def collage(images: list[Path], cols: int = 2, cell: int = 540) -> Path:
+    """Grid collage from 2-9 images (Pillow, local)."""
+    from PIL import Image
+    if not (2 <= len(images) <= 9):
+        raise MediaError("Kolase butuh 2–9 gambar.")
+    if cols not in (2, 3):
+        raise MediaError("Kolom harus 2 atau 3.")
+    rows = (len(images) + cols - 1) // cols
+    canvas = Image.new("RGB", (cols * cell, rows * cell), (18, 18, 24))
+    for i, path in enumerate(images):
+        img = Image.open(path).convert("RGB")
+        scale = max(cell / img.width, cell / img.height)
+        img = img.resize((round(img.width * scale),
+                          round(img.height * scale)), Image.LANCZOS)
+        left = (img.width - cell) // 2
+        top = (img.height - cell) // 2
+        img = img.crop((left, top, left + cell, top + cell))
+        canvas.paste(img, ((i % cols) * cell, (i // cols) * cell))
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.jpg"
+    canvas.save(dst, quality=92, optimize=True)
+    return dst

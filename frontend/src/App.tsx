@@ -1361,6 +1361,26 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const runCollage = async () => {
+    if (!slideFiles || slideFiles.length < 2) return;
+    setBusy(true); setError('');
+    try {
+      const form = new FormData();
+      Array.from(slideFiles).slice(0, 9).forEach((f) => form.append('files', f));
+      form.append('cols', slideFiles.length > 4 ? '3' : '2');
+      const token = localStorage.getItem('ace-token') ?? '';
+      const resp = await fetch('/api/media/collage', {
+        method: 'POST', body: form,
+        headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) throw new Error('Gagal membuat kolase (butuh 2-9 gambar).');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ace-kolase.jpg'; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runPip = async () => {
     if (!file || !secondFile) return;
     setBusy(true); setError('');
@@ -1694,6 +1714,8 @@ function MediaPage() {
                    onChange={(e) => setSlideFiles(e.target.files)} />
             <button className="btn" disabled={busy || !slideFiles || slideFiles.length < 2}
               onClick={runSlideshow}>Buat Slideshow & Unduh</button>
+            <button className="btn" disabled={busy || !slideFiles || slideFiles.length < 2}
+              onClick={runCollage}>Buat Kolase Grid</button>
           </div></label>
         <label className="field"><span>Musik latar untuk video (file utama = video, file ini = musik)</span>
           <div className="row">

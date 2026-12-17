@@ -904,6 +904,22 @@ def test_split_video(tmp_path):
     assert len(names) >= 2
 
 
+def test_collage():
+    import io
+    from PIL import Image
+    def png(color):
+        buf = io.BytesIO()
+        Image.new("RGB", (300, 200), color).save(buf, "PNG")
+        return buf.getvalue()
+    r = client.post("/api/media/collage", data={"cols": "2"}, files=[
+        ("files", ("a.png", png((255, 0, 0)), "image/png")),
+        ("files", ("b.png", png((0, 255, 0)), "image/png")),
+        ("files", ("c.png", png((0, 0, 255)), "image/png")),
+        ("files", ("d.png", png((255, 255, 0)), "image/png"))])
+    assert r.status_code == 200
+    assert Image.open(io.BytesIO(r.content)).size == (1080, 1080)
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
