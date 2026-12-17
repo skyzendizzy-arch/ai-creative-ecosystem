@@ -8,6 +8,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- PDF Assistant lokal: ekstrak teks per halaman (pypdf) + ringkasan ekstraktif;
+  PDF scan tanpa teks tertanam dilaporkan jujur.
+- Perbesar gambar 2×/4× Lanczos (dilabeli bukan AI super-resolution).
 - Hapus latar gambar lokal (rembg/U2Net, opsional) → PNG transparan.
 - Workflow mode paralel (semua agent dari brief yang sama) + retry terbatas
   untuk kegagalan transien.

@@ -17,7 +17,7 @@ from .config import settings
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 AUDIO_EXT = {".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
-ALLOWED_EXT = VIDEO_EXT | AUDIO_EXT | IMAGE_EXT
+ALLOWED_EXT = VIDEO_EXT | AUDIO_EXT | IMAGE_EXT | {".pdf"}
 
 
 def ffmpeg_available() -> bool:
@@ -133,12 +133,13 @@ def detect_scenes(path: Path, threshold: float = 0.4) -> list[dict]:
 
 
 def convert(path: Path, operation: str) -> Path:
-    if operation in ("image-convert-png", "image-convert-jpg", "image-compress"):
+    if operation in ("image-convert-png", "image-convert-jpg", "image-compress",
+                     "image-upscale-2x", "image-upscale-4x"):
         return _image_op(path, operation)
     if operation not in OPERATIONS:
         raise MediaError(f"Operasi '{operation}' tidak dikenal. Pilihan: "
                          + ", ".join(sorted(OPERATIONS) + ["image-convert-png",
-                                        "image-convert-jpg", "image-compress"]))
+                                        "image-convert-jpg", "image-compress", "image-upscale-2x", "image-upscale-4x"]))
     if not ffmpeg_available():
         raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
     ext, build = OPERATIONS[operation]
@@ -155,9 +156,19 @@ def _image_op(path: Path, operation: str) -> Path:
 
     if path.suffix.lower() not in IMAGE_EXT:
         raise MediaError("Operasi gambar hanya untuk file gambar.")
-    ext = ".png" if operation == "image-convert-png" else ".jpg"
+    ext = ".png" if operation in ("image-convert-png", "image-upscale-2x",
+                                  "image-upscale-4x") else ".jpg"
     dst = settings.uploads_dir / f"{uuid.uuid4().hex}{ext}"
     with Image.open(path) as img:
+        if operation.startswith("image-upscale"):
+            # Honest classical upscaling (Lanczos resampling + mild sharpening),
+            # NOT AI super-resolution; labelled as such in the UI.
+            from PIL import ImageFilter
+            factor = 2 if operation.endswith("2x") else 4
+            img = img.resize((img.width * factor, img.height * factor),
+                             Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 80, 3))
+            img.save(dst, optimize=True)
+            return dst
         if ext == ".jpg":
             img = img.convert("RGB")
             img.save(dst, quality=55 if operation == "image-compress" else 88, optimize=True)

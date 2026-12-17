@@ -628,3 +628,32 @@ async def media_remove_background(file: UploadFile = File(...)):
             src.unlink(missing_ok=True)
     return FileResponse(dst, filename="ace-no-background.png",
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
+@app.post("/api/media/pdf-text")
+async def media_pdf_text(file: UploadFile = File(...), summarize: bool = Form(False)):
+    """Extract text from a PDF locally (pypdf), page by page.
+    Optionally append an extractive summary. Scanned/image PDFs have no
+    embedded text — that is reported honestly instead of OCR-guessing."""
+    import io as _io
+    data = await file.read()
+    if len(data) > settings.max_upload_mb * 1024 * 1024:
+        raise HTTPException(422, f"File melebihi batas {settings.max_upload_mb} MB.")
+    if not (file.filename or "").lower().endswith(".pdf"):
+        raise HTTPException(422, "Hanya file PDF yang didukung.")
+    try:
+        from pypdf import PdfReader
+        reader = PdfReader(_io.BytesIO(data))
+        pages = [(page.extract_text() or "").strip() for page in reader.pages]
+    except Exception as exc:
+        raise HTTPException(422, f"PDF tidak bisa dibaca: {exc}")
+    full = "\n\n".join(pages).strip()
+    result = {"filename": file.filename, "page_count": len(pages),
+              "pages": pages, "text": full,
+              "has_embedded_text": bool(full)}
+    if not full:
+        result["note"] = ("PDF ini tidak punya teks tertanam (kemungkinan hasil scan). "
+                          "OCR lokal masuk antrean pengembangan berikutnya.")
+    if summarize and full:
+        result["summary"] = local_tools.summarize({"brief": full})
+    return result

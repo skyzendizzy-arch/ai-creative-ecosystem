@@ -771,6 +771,8 @@ function MediaPage() {
     ['image-convert-png', 'Gambar → PNG'],
     ['image-convert-jpg', 'Gambar → JPG'],
     ['image-compress', 'Kompres gambar → JPG kualitas 55'],
+    ['image-upscale-2x', 'Perbesar gambar 2× (Lanczos, bukan AI)'],
+    ['image-upscale-4x', 'Perbesar gambar 4× (Lanczos, bukan AI)'],
   ];
   const upload = async (path: string, extra?: Record<string, string>) => {
     if (!file) { setError('Pilih file terlebih dahulu.'); return null; }
@@ -847,6 +849,20 @@ function MediaPage() {
         a.click();
         URL.revokeObjectURL(url);
         downloadText(`ace-clip-${clip.rank}.srt`, clip.srt, 'text/plain');
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
+  const [pdfText, setPdfText] = useState('');
+  const runPdf = async () => {
+    setBusy(true); setError(''); setPdfText('');
+    try {
+      const resp = await upload('/api/media/pdf-text', { summarize: 'true' });
+      if (resp) {
+        const data = await resp.json();
+        setPdfText(data.has_embedded_text
+          ? `${data.summary ?? ''}\n\n--- Teks (${data.page_count} halaman) ---\n${data.text}`
+          : data.note);
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
@@ -936,6 +952,15 @@ function MediaPage() {
           transparan — diproses di perangkat Anda (model U2Net terunduh sekali ±170 MB).</p>
         <button className="btn primary" disabled={busy || !file} onClick={runRemoveBg}>
           {busy ? 'Memproses…' : 'Hapus Latar & Unduh PNG'}</button>
+      </div>
+      <div className="panel">
+        <h3>PDF Assistant Lokal</h3>
+        <p className="muted">Pilih file PDF di atas untuk mengekstrak teks per halaman
+          dan membuat ringkasan ekstraktif — semua lokal. PDF hasil scan tanpa teks
+          tertanam akan dilaporkan apa adanya (OCR menyusul).</p>
+        <button className="btn primary" disabled={busy || !file} onClick={runPdf}>
+          {busy ? 'Memproses…' : 'Ekstrak Teks + Ringkas PDF'}</button>
+        {pdfText && <pre className="prompt-box">{pdfText}</pre>}
       </div>
       <div className="panel">
         <h3>Auto-Clipper — Usulan Klip Otomatis</h3>

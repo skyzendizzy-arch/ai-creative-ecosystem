@@ -256,3 +256,46 @@ def test_background_status_and_validation():
     resp = client.post("/api/media/remove-background",
                        files={"file": ("x.mp3", io.BytesIO(b"ID3"), "audio/mpeg")})
     assert resp.status_code in (422, 503, 500)
+
+
+def test_pdf_text_extraction_and_upscale():
+    import io as _io
+    from pypdf import PdfWriter
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+    # Build a minimal one-page PDF with embedded text via pypdf low-level API
+    writer = PdfWriter()
+    page = writer.add_blank_page(612, 792)
+    stream = DecodedStreamObject()
+    text = ("Konten kreator Indonesia membutuhkan tools yang terjangkau. "
+            "Platform lokal menjaga privasi data pengguna. "
+            "Subtitle otomatis membantu penonton memahami video. "
+            "Klip pendek yang baik dimulai dengan hook yang kuat. "
+            "Konsistensi lebih penting daripada kesempurnaan.")
+    stream.set_data(f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode())
+    page[NameObject("/Contents")] = stream
+    font = DictionaryObject()
+    font.update({NameObject("/Type"): NameObject("/Font"),
+                 NameObject("/Subtype"): NameObject("/Type1"),
+                 NameObject("/BaseFont"): NameObject("/Helvetica")})
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})})
+    buf = _io.BytesIO(); writer.write(buf)
+    resp = client.post("/api/media/pdf-text",
+                       files={"file": ("uji.pdf", _io.BytesIO(buf.getvalue()),
+                                       "application/pdf")},
+                       data={"summarize": "true"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["page_count"] == 1 and body["has_embedded_text"]
+    assert "Konten kreator" in body["text"]
+
+    from PIL import Image
+    img_buf = _io.BytesIO()
+    Image.new("RGB", (50, 40), (200, 100, 50)).save(img_buf, format="PNG")
+    resp = client.post("/api/media/convert",
+                       files={"file": ("x.png", _io.BytesIO(img_buf.getvalue()),
+                                       "image/png")},
+                       data={"operation": "image-upscale-2x"})
+    assert resp.status_code == 200
+    out = Image.open(_io.BytesIO(resp.content))
+    assert out.size == (100, 80)
