@@ -183,6 +183,14 @@ OPERATIONS = {
         "-map_metadata", "-1", "-c", "copy", str(d)]),
     "strip-metadata-audio": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
         "-map_metadata", "-1", "-vn", "-q:a", "2", str(d)]),
+    # Classical sharpen/blur (unsharp/boxblur), labelled honestly as filters.
+    "video-sharpen": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "unsharp=5:5:1.0:5:5:0.0", "-c:a", "copy", str(d)]),
+    "video-blur": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "boxblur=12:2", "-c:a", "copy", str(d)]),
+    # Reversed video+audio (creative effect).
+    "video-reverse": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "reverse", "-af", "areverse", str(d)]),
 }
 
 

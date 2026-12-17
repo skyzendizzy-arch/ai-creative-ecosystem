@@ -845,6 +845,21 @@ def test_image_social_sizes():
         assert Image.open(io.BytesIO(r.content)).size == size
 
 
+def test_sharpen_blur_reverse(tmp_path):
+    import shutil, subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    src = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "testsrc=duration=2:size=320x240:rate=10",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+                    "-shortest", str(src)], capture_output=True, check=True)
+    for op in ("video-sharpen", "video-blur", "video-reverse"):
+        r = client.post("/api/media/convert", data={"operation": op},
+                        files={"file": ("v.mp4", src.read_bytes(), "video/mp4")})
+        assert r.status_code == 200 and len(r.content) > 1000, op
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
