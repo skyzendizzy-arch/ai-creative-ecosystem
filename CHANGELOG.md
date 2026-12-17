@@ -5,10 +5,10 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Unreleased]
+## [2.2.0] - 2026-12-18
 
 ### Added
-- Label operasi Media Lab dalam English, 日本語, 中文
+- Label operasi Media Lab dalam English, 日本語, 中文, Filipino, ไทย
   (pencarian ikut bahasa).
 
 ## [2.1.0] - 2026-12-18
@@ -143,10 +143,10 @@ cadangan data. 53 tes backend + 4 tes E2E + smoke test lulus.
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
   mastering. Video disalin tanpa re-encode gambar.
 
-## [Unreleased]
+## [2.2.0] - 2026-12-18
 
 ### Added
-- Label operasi Media Lab dalam English, 日本語, 中文
+- Label operasi Media Lab dalam English, 日本語, 中文, Filipino, ไทย
   (pencarian ikut bahasa).
 
 ## [2.1.0] - 2026-12-18
