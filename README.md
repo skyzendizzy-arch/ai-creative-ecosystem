@@ -9,7 +9,7 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 
 **92 tools · 6 studio · 92 AI Skills khusus · model AI lokal via Ollama · media lokal via FFmpeg**
 
-> Status: **v1.2.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
+> Status: **v1.3.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
 > workflow berurutan/paralel/manual + antrean terjadwal, autentikasi
 > multi-pengguna opsional, installer desktop, mode web statis, cadangan data.
 > Terverifikasi **53 tes backend + 4 tes E2E Playwright**.
