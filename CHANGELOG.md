@@ -5,7 +5,7 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-18
 
 ### Added
 - Resize gambar ukuran sosmed: 1080×1080, 1080×1920, 1280×720.
@@ -59,7 +59,7 @@ cadangan data. 53 tes backend + 4 tes E2E + smoke test lulus.
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
   mastering. Video disalin tanpa re-encode gambar.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-18
 
 ### Added
 - Penghapus metadata/EXIF (video, audio, gambar) untuk privasi sebelum berbagi.
