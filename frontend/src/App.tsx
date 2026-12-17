@@ -1274,6 +1274,23 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const [wmText, setWmText] = useState('');
+  const [wmPos, setWmPos] = useState('bottom-right');
+  const runWatermark = async () => {
+    setBusy(true); setError('');
+    try {
+      const resp = await upload('/api/media/watermark',
+        { text: wmText, position: wmPos });
+      if (resp) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = 'ace-watermarked.mp4'; link.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runBurn = async () => {
     setBusy(true); setError('');
     try {
@@ -1409,6 +1426,20 @@ function MediaPage() {
             placeholder={'1\n00:00:00,000 --> 00:00:02,000\nHalo dunia'} /></label>
         <button className="btn primary" disabled={busy || !file || !srtText.includes('-->')}
           onClick={runBurn}>{busy ? 'Memproses…' : 'Bakar Caption ke Video & Unduh'}</button>
+        <label className="field"><span>Watermark teks (mis. @username Anda)</span>
+          <input value={wmText} onChange={(e) => setWmText(e.target.value)}
+                 placeholder="@kanalanda" /></label>
+        <div className="row">
+          <select value={wmPos} onChange={(e) => setWmPos(e.target.value)}>
+            <option value="bottom-right">Kanan bawah</option>
+            <option value="bottom-left">Kiri bawah</option>
+            <option value="top-right">Kanan atas</option>
+            <option value="top-left">Kiri atas</option>
+            <option value="center">Tengah</option>
+          </select>
+          <button className="btn" disabled={busy || !file || !wmText.trim()}
+            onClick={runWatermark}>Tambah Watermark & Unduh</button>
+        </div>
       </div>
       <div className="panel">
         <h3>Generator Musik Lokal (Backing Track)</h3>

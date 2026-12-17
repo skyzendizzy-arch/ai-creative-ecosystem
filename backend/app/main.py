@@ -1047,6 +1047,27 @@ async def media_burn_subtitles(file: UploadFile = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/watermark")
+async def media_watermark(file: UploadFile = File(...),
+                          text: str = Form(...),
+                          position: str = Form("bottom-right"),
+                          opacity: float = Form(0.85)):
+    """Burn a text watermark into a video locally and return the MP4."""
+    src = None
+    try:
+        src = media.save_upload(file.filename or "", await file.read())
+        if src.suffix.lower() not in media.VIDEO_EXT:
+            raise HTTPException(422, "Hanya file video yang didukung.")
+        dst = media.watermark_text(src, text, position, opacity)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if src:
+            src.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-watermarked.mp4",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()

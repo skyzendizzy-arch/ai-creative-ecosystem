@@ -286,3 +286,41 @@ def burn_subtitles(src: Path, srt_text: str, font_size: int = 28) -> Path:
         dst.unlink(missing_ok=True)
         raise MediaError(f"FFmpeg gagal membakar subtitle: {result.stderr[-300:]}")
     return dst
+
+
+def watermark_text(src: Path, text: str, position: str = "bottom-right",
+                   opacity: float = 0.85) -> Path:
+    """Burn a text watermark into a video (FFmpeg drawtext, local)."""
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    text = (text or "").strip()[:80]
+    if not text:
+        raise MediaError("Teks watermark kosong.")
+    positions = {
+        "bottom-right": "x=w-tw-24:y=h-th-24",
+        "bottom-left": "x=24:y=h-th-24",
+        "top-right": "x=w-tw-24:y=24",
+        "top-left": "x=24:y=24",
+        "center": "x=(w-tw)/2:y=(h-th)/2",
+    }
+    if position not in positions:
+        raise MediaError("Posisi tidak dikenal: " + ", ".join(positions))
+    opacity = max(0.1, min(float(opacity), 1.0))
+    txt_path = settings.uploads_dir / f"{uuid.uuid4().hex}.txt"
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
+    txt_path.write_text(text, encoding="utf-8")
+    escaped = str(txt_path).replace("\\", "/").replace(":", "\\:")
+    vf = (f"drawtext=textfile='{escaped}':fontsize=h/28:"
+          f"fontcolor=white@{opacity}:borderw=2:bordercolor=black@0.6:"
+          f"{positions[position]}")
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", vf,
+             "-c:a", "copy", str(dst)],
+            capture_output=True, text=True, timeout=1800)
+    finally:
+        txt_path.unlink(missing_ok=True)
+    if result.returncode != 0 or not dst.exists():
+        dst.unlink(missing_ok=True)
+        raise MediaError(f"FFmpeg gagal menambah watermark: {result.stderr[-300:]}")
+    return dst
