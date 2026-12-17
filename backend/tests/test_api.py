@@ -356,3 +356,21 @@ def test_smart_crop_and_speaker_validation():
     labelled = speakers.label_speakers.__wrapped__ if hasattr(
         speakers.label_speakers, "__wrapped__") else None
     assert labelled is None  # direct function exists; behaviour covered e2e
+
+
+def test_skill_instructions_editor():
+    skill_id = "skill-creator-hashtag-generator"
+    original = client.get(f"/api/skills/{skill_id}").json()["instructions"]
+    try:
+        updated = original + "\n\nCatatan uji editor.\n"
+        resp = client.put(f"/api/skills/{skill_id}/instructions",
+                          json={"instructions": updated})
+        assert resp.status_code == 200 and resp.json()["valid"]
+        assert "Catatan uji editor" in client.get(
+            f"/api/skills/{skill_id}").json()["instructions"]
+        short = client.put(f"/api/skills/{skill_id}/instructions",
+                           json={"instructions": "pendek"})
+        assert short.status_code == 422
+    finally:
+        client.put(f"/api/skills/{skill_id}/instructions",
+                   json={"instructions": original})

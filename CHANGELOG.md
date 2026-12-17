@@ -7,6 +7,12 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [Unreleased]
 
+### Added
+- Peluncur satu klik `mulai.bat` (Windows) dan `mulai.sh` (macOS/Linux):
+  menyiapkan backend/frontend sekali, lalu membuka aplikasi di browser.
+- Editor instruksi skill di Skill Marketplace (manifest & izin tetap,
+  skill tetap deklaratif dan tervalidasi).
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

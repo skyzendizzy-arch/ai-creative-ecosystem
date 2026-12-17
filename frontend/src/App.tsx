@@ -380,6 +380,9 @@ function SkillsPage({ go }: { go: Go }) {
   const [skills, setSkills] = useState<SkillSummary[]>([]);
   const [query, setQuery] = useState('');
   const [detail, setDetail] = useState<{ instructions: string } & SkillSummary | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(() => {
@@ -395,7 +398,20 @@ function SkillsPage({ go }: { go: Go }) {
   };
   const showDetail = async (id: string) => {
     const data = await api<{ instructions: string } & SkillSummary>(`/api/skills/${id}`);
-    setDetail(data);
+    setDetail(data); setDraft(data.instructions); setEditing(false); setNotice('');
+  };
+  const saveInstructions = async () => {
+    if (!detail) return;
+    try {
+      const result = await api<{ valid: boolean }>(
+        `/api/skills/${detail.id}/instructions`,
+        { method: 'PUT', body: JSON.stringify({ instructions: draft }) });
+      setDetail({ ...detail, instructions: draft });
+      setEditing(false);
+      setNotice(result.valid ? 'Instruksi skill tersimpan & valid.'
+                             : 'Tersimpan, tetapi skill kini tidak valid — periksa manifest.');
+      load();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan.'); }
   };
   const exportAll = async () => {
     const data = await api('/api/skills/export');
@@ -445,7 +461,23 @@ function SkillsPage({ go }: { go: Go }) {
             </div>
           </div>
           <p className="muted">Izin: {detail.permissions.join(', ') || '—'} · Mode: {detail.execution_mode}</p>
-          <pre className="prompt-box">{detail.instructions}</pre>
+          {notice && <div className="banner ok">{notice}</div>}
+          {editing ? (
+            <>
+              <label className="field"><span>Instruksi skill (Markdown) — manifest & izin tidak berubah</span>
+                <textarea rows={18} value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
+              <div className="actions">
+                <button className="btn primary" onClick={saveInstructions}>Simpan Instruksi</button>
+                <button className="btn ghost" onClick={() => { setDraft(detail.instructions); setEditing(false); }}>
+                  Batal</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <pre className="prompt-box">{detail.instructions}</pre>
+              <button className="btn" onClick={() => setEditing(true)}>Edit Instruksi Skill</button>
+            </>
+          )}
         </div>)}
       <div className="list">
         {filtered.map((s) => (

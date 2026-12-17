@@ -201,6 +201,30 @@ def toggle_skill(skill_id: str):
     return {"skill_id": skill_id, "enabled": not current}
 
 
+class SkillInstructionsUpdate(BaseModel):
+    instructions: str
+
+
+@app.put("/api/skills/{skill_id}/instructions")
+def update_skill_instructions(skill_id: str, payload: SkillInstructionsUpdate):
+    """Edit a skill's SKILL.md instructions from the UI. Skills stay
+    declarative: only the Markdown instructions change, manifest and
+    permissions are untouched, and the registry revalidates on reload."""
+    skill = registry.get(skill_id)
+    if not skill:
+        raise HTTPException(404, "Skill tidak ditemukan.")
+    text = payload.instructions.strip()
+    if len(text) < 40:
+        raise HTTPException(422, "Instruksi terlalu pendek (minimal 40 karakter).")
+    if len(text) > 30000:
+        raise HTTPException(422, "Instruksi terlalu panjang (maksimal 30000 karakter).")
+    (skill.path / "SKILL.md").write_text(text + "\n", encoding="utf-8")
+    registry.reload()
+    updated = registry.get(skill_id)
+    return {"skill_id": skill_id, "valid": updated.valid,
+            "errors": updated.errors}
+
+
 @app.post("/api/skills/import")
 def import_skill(payload: SkillImport):
     errors = validate_manifest(payload.manifest)

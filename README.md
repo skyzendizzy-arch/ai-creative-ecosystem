@@ -51,6 +51,13 @@ hening/adegan — semua diproses di perangkat Anda).
 
 ## Cara menjalankan (Mode A — lokal, direkomendasikan)
 
+**Cara termudah:** klik dua kali `mulai.bat` (Windows) atau jalankan
+`./mulai.sh` (macOS/Linux). Skrip menyiapkan semuanya sekali jalan lalu
+membuka aplikasi di browser. Prasyarat tetap Python 3.11+ dan Node.js 20+;
+skrip akan memberi tahu tautan unduh gratisnya bila belum terpasang.
+
+### Cara manual
+
 Prasyarat: Python 3.11+, Node.js 20+, dan (untuk fitur media) FFmpeg.
 Ollama opsional tapi disarankan untuk tools berbasis model.
 
