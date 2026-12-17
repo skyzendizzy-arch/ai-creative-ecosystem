@@ -5,6 +5,7 @@ import {
   type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
 } from './api';
 import { Markdown } from './markdown';
+import { t, LANGUAGES, currentLang } from './i18n';
 
 const studios = catalogData.studios as Studio[];
 const tools = catalogData.tools as unknown as Tool[];
@@ -113,28 +114,36 @@ export default function App() {
           </div>
         </div>
         <nav>
-          {navItem('Beranda', '⌂', { kind: 'dashboard' }, view.kind === 'dashboard')}
-          {navItem('Semua Tools', '⌕', { kind: 'explore' }, view.kind === 'explore')}
+          {navItem(t('home'), '⌂', { kind: 'dashboard' }, view.kind === 'dashboard')}
+          {navItem(t('allTools'), '⌕', { kind: 'explore' }, view.kind === 'explore')}
           <div className="nav-group">Studio</div>
           {studios.map((s) => navItem(s.name.replace('AI ', '').replace(' Studio', ''),
             s.icon, { kind: 'studio', id: s.id },
             (view.kind === 'studio' && view.id === s.id) ||
             (view.kind === 'tool' && toolOf(view.id)?.studio === s.id)))}
-          <div className="nav-group">Lainnya</div>
-          {navItem('Workflow Otomatis', '⬢', { kind: 'agents' }, view.kind === 'agents')}
-          {navItem('Instruksi Tool', '❖', { kind: 'skills' }, view.kind === 'skills')}
+          <div className="nav-group">{t('others')}</div>
+          {navItem(t('workflow'), '⬢', { kind: 'agents' }, view.kind === 'agents')}
+          {navItem(t('instructions'), '❖', { kind: 'skills' }, view.kind === 'skills')}
           {navItem('Media Lab', '▣', { kind: 'media' }, view.kind === 'media')}
-          {navItem('Proyek Saya', '▤', { kind: 'projects' }, view.kind === 'projects')}
-          {navItem('Riwayat', '↺', { kind: 'history' }, view.kind === 'history')}
-          {navItem('Model AI', '⬡', { kind: 'models' }, view.kind === 'models')}
-          {navItem('Pengaturan', '⚙', { kind: 'settings' }, view.kind === 'settings')}
-          {navItem('Panduan', '☰', { kind: 'docs' }, view.kind === 'docs')}
+          {navItem(t('projects'), '▤', { kind: 'projects' }, view.kind === 'projects')}
+          {navItem(t('history'), '↺', { kind: 'history' }, view.kind === 'history')}
+          {navItem(t('models'), '⬡', { kind: 'models' }, view.kind === 'models')}
+          {navItem(t('settings'), '⚙', { kind: 'settings' }, view.kind === 'settings')}
+          {navItem(t('guide'), '☰', { kind: 'docs' }, view.kind === 'docs')}
         </nav>
         <div className="sidebar-foot">
+          <label className="field"><span>{t('language')}</span>
+            <select value={currentLang()} onChange={(e) => {
+              localStorage.setItem('ace-lang', e.target.value);
+              location.reload();
+            }}>
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>{l.label}</option>))}
+            </select></label>
           <span className={`dot ${backend}`} />
-          {backend === 'online' ? 'Backend lokal terhubung'
-            : backend === 'checking' ? 'Memeriksa backend…'
-            : 'Backend offline — jalankan uvicorn'}
+          {backend === 'online' ? t('backendOn')
+            : backend === 'checking' ? t('backendCheck')
+            : t('backendOff')}
         </div>
       </aside>
 
@@ -144,7 +153,7 @@ export default function App() {
                   aria-label="Buka menu">☰</button>
           <div className="search">
             <span>⌕</span>
-            <input value={query} placeholder="Cari 92 tools… (mis. hook, subtitle, palet)"
+            <input value={query} placeholder={t('searchTools')}
                    onChange={(e) => { setQuery(e.target.value); if (view.kind !== 'explore') go({ kind: 'explore' }); }} />
           </div>
           <button className="icon-btn" aria-label="Ganti tema"
@@ -279,13 +288,11 @@ function Dashboard({ go }: { go: Go }) {
   return (
     <section>
       <div className="hero">
-        <h1>Mau buat apa hari ini?<br /><span className="grad">Semua gratis, di perangkatmu sendiri.</span></h1>
-        <p>92 tools untuk konten, klip video, affiliate, musik, desain, dan tulisan —
-           masing-masing dengan instruksi AI khusus. Tanpa biaya, tanpa langganan,
-           dan file-mu tidak pernah meninggalkan perangkat ini.</p>
+        <h1>{t('heroTitle')}<br /><span className="grad">{t('heroSub')}</span></h1>
+<p>{t('heroText')}</p>
         <div className="hero-actions">
-          <button className="btn primary" onClick={() => go({ kind: 'explore' })}>Jelajahi Tools</button>
-          <button className="btn" onClick={() => go({ kind: 'models' })}>Siapkan Model AI Lokal</button>
+          <button className="btn primary" onClick={() => go({ kind: 'explore' })}>{t('exploreBtn')}</button>
+          <button className="btn" onClick={() => go({ kind: 'models' })}>{t('setupBtn')}</button>
         </div>
         <div className="stat-row">
           <div><strong>{tools.length}</strong><span>tools</span></div>
@@ -306,7 +313,7 @@ function Dashboard({ go }: { go: Go }) {
             lihat panduan langkah demi langkah →</button>
         </div>)}
 
-      <h2 className="section-title">Mulai dari kebutuhanmu</h2>
+      <h2 className="section-title">{t('startNeed')}</h2>
       <div className="filters">
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'creator' })}>
           🎬 Buat konten & caption</button>
@@ -322,7 +329,7 @@ function Dashboard({ go }: { go: Go }) {
           ✍️ Menulis & dokumen</button>
       </div>
 
-      <h2 className="section-title">Paling sering dibutuhkan</h2>
+      <h2 className="section-title">{t('mostNeeded')}</h2>
       <div className="filters">
         {([
           ['creator-hook-generator', '🪝 Hook pembuka video'],
@@ -338,7 +345,7 @@ function Dashboard({ go }: { go: Go }) {
 
       {recent.length > 0 && (
         <>
-          <h2 className="section-title">Lanjutkan pekerjaanmu</h2>
+          <h2 className="section-title">{t('continueWork')}</h2>
           <div className="list">
             {recent.map((p) => (
               <div key={p.id} className="list-row">
@@ -364,10 +371,10 @@ function Dashboard({ go }: { go: Go }) {
         ))}
       </div>
 
-      <h2 className="section-title">Langsung bisa dipakai — tanpa model AI</h2>
+      <h2 className="section-title">{t('noModelTools')}</h2>
       <p className="muted">Tools berikut langsung bekerja sekarang juga — tidak perlu memasang model AI apa pun.</p>
       <div className="tool-grid">{localTools.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>
-      <h2 className="section-title">Utilitas cepat</h2>
+      <h2 className="section-title">{t('quickUtils')}</h2>
       <QuickUtilities />
     </section>
   );
@@ -520,7 +527,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
           ))}
           <div className="actions">
             <button className="btn primary" disabled={busy} type="submit">
-              {busy ? 'Sedang dibuat…' : 'Buat Hasilnya'}</button>
+              {busy ? t('making') : t('makeResult')}</button>
             <button className="btn" disabled={busy} type="button" onClick={() => run(true)}>
               Buat + Simpan ke Proyek</button>
             <button className="btn ghost" type="button" onClick={preview}>Lihat Prompt (untuk pengguna lanjut)</button>

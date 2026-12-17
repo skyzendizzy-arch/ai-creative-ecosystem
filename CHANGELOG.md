@@ -8,6 +8,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Antarmuka multibahasa: Bahasa Indonesia, English, Español
+  (pemilih bahasa di sidebar; kerangka i18n siap bahasa berikutnya).
 - Panduan pengguna baru di Beranda bila otak AI belum terpasang.
 
 ## [1.9.0] - 2026-12-18
