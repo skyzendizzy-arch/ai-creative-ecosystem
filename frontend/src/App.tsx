@@ -5,7 +5,7 @@ import {
   type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
 } from './api';
 import { Markdown } from './markdown';
-import { t, LANGUAGES, currentLang } from './i18n';
+import { t, LANGUAGES, currentLang, opLabel } from './i18n';
 
 const studios = catalogData.studios as Studio[];
 const tools = catalogData.tools as unknown as Tool[];
@@ -1308,8 +1308,9 @@ function MediaPage() {
          'strip-metadata'].includes(value)) return 'Video';
     return 'Audio';
   };
-  const visibleOps = operations.filter(([, label]) =>
-    label.toLowerCase().includes(opSearch.trim().toLowerCase()));
+  const visibleOps = operations.filter(([value, label]) =>
+    `${label} ${opLabel(value, label)}`.toLowerCase()
+      .includes(opSearch.trim().toLowerCase()));
   const upload = async (path: string, extra?: Record<string, string>) => {
     if (!file) { setError('Pilih file terlebih dahulu.'); return null; }
     const form = new FormData();
@@ -1820,7 +1821,7 @@ function MediaPage() {
               return items.length ? (
                 <optgroup key={cat} label={cat}>
                   {items.map(([value, label]) =>
-                    <option key={value} value={value}>{label}</option>)}
+                    <option key={value} value={value}>{opLabel(value, label)}</option>)}
                 </optgroup>) : null;
             })}
           </select></label>
