@@ -9,6 +9,18 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 
 **92 tools · 6 studio · 92 AI Skills khusus · model AI lokal via Ollama · media lokal via FFmpeg**
 
+🌏 **17 bahasa antarmuka** (Indonesia, English, Español, 日本語, 中文, Filipino,
+ไทย, Tiếng Việt, 한국어, Melayu, हिन्दी, العربية, اردو, বাংলা, မြန်မာ, ខ្មែរ, ລາວ)
+— termasuk bahasa output AI dan transkripsi.
+
+> **English:** AI Creative Ecosystem is a free, open-source, local-first
+> creative platform: 92 tools in 6 studios (Creator, Clipper, Affiliate,
+> Music, Design, Writing), each with its own AI Skill, running on local
+> models via Ollama and local media processing via FFmpeg. No paid API,
+> no subscription, your files never leave your device. Interface in 17
+> languages. Quick start: run `mulai.bat` (Windows) or `./mulai.sh`
+> (macOS/Linux), then open the app in your browser.
+
 > Status: **v2.4.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
 > workflow berurutan/paralel/manual + antrean terjadwal, autentikasi
 > multi-pengguna opsional, installer desktop, mode web statis, cadangan data.
