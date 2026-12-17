@@ -5,6 +5,11 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Unreleased]
+
+### Changed
+- Halaman Workflow Otomatis dan Proyek Saya bahasa awam.
+
 ## [1.6.0] - 2026-12-18
 
 ### Changed
@@ -104,6 +109,11 @@ cadangan data. 53 tes backend + 4 tes E2E + smoke test lulus.
   ke target -14 LUFS (EBU R128 loudnorm FFmpeg, true peak -1,5 dB) — standar
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
   mastering. Video disalin tanpa re-encode gambar.
+
+## [Unreleased]
+
+### Changed
+- Halaman Workflow Otomatis dan Proyek Saya bahasa awam.
 
 ## [1.6.0] - 2026-12-18
 

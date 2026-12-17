@@ -750,13 +750,14 @@ function AgentsPage() {
   return (
     <section>
       <h1 className="page-title">Workflow Otomatis</h1>
-      <p className="muted">Rangkai beberapa AI Skill menjadi workflow multi-agent berurutan:
-        output tiap langkah menjadi brief langkah berikutnya. Contoh: Ide Konten → Hook →
-        Caption → Hashtag → Kalender.</p>
+      <p className="muted">Satu klik, banyak pekerjaan selesai berurutan. Rangkai
+        beberapa tool jadi satu alur otomatis — hasil langkah pertama jadi
+        bahan langkah berikutnya. Contoh: Ide Konten → Hook → Caption →
+        Hashtag. Mulai dari template siap pakai di bawah, atau buat sendiri.</p>
       {error && <div className="banner warn">{error}</div>}
       <div className="workspace">
         <div className="panel">
-          <h3>Template siap pakai</h3>
+          <h3>Cara tercepat: template siap pakai</h3>
           <div className="list">
             {templates.map((tpl) => (
               <div key={tpl.id} className="list-row">
@@ -767,14 +768,14 @@ function AgentsPage() {
                 }}>Pakai</button>
               </div>))}
           </div>
-          <h3>Buat workflow</h3>
+          <h3>Atau buat alurmu sendiri</h3>
           <label className="field"><span>Nama workflow</span>
             <input value={name} onChange={(e) => setName(e.target.value)}
                    placeholder="Mis. Pipeline konten TikTok" /></label>
-          <label className="field"><span>Tambah langkah (skill)</span>
+          <label className="field"><span>Tambah langkah (pilih tool)</span>
             <div className="actions">
               <select className="grow" value={pick} onChange={(e) => setPick(e.target.value)}>
-                <option value="">— pilih skill —</option>
+                <option value="">— pilih tool —</option>
                 {skills.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
               <button className="btn" disabled={!pick}
@@ -790,20 +791,20 @@ function AgentsPage() {
                         onClick={() => setSteps(steps.filter((_, j) => j !== i))}>Hapus</button>
               </li>))}
           </ol>
-          {steps.length === 0 && <div className="empty">Belum ada langkah.</div>}
+          {steps.length === 0 && <div className="empty">Belum ada langkah. Pilih tool di atas lalu klik Tambah — urutan dari atas ke bawah adalah urutan pengerjaannya.</div>}
           <button className="btn primary" disabled={steps.length === 0} onClick={save}>
-            Simpan Workflow</button>
+            Simpan Alur Ini</button>
         </div>
 
         <div className="panel">
-          <h3>Jalankan workflow</h3>
-          <label className="field"><span>Mode eksekusi</span>
+          <h3>Jalankan alur</h3>
+          <label className="field"><span>Cara menjalankan</span>
             <select value={wfMode} onChange={(e) => setWfMode(e.target.value)}>
               <option value="sequential">Berurutan — output langkah jadi brief berikutnya</option>
               <option value="parallel">Paralel — semua agent dari brief yang sama</option>
               <option value="manual">Manual — setujui/edit output tiap langkah</option>
             </select></label>
-          <label className="field"><span>Brief awal</span>
+          <label className="field"><span>Ceritakan kebutuhanmu (bahan langkah pertama)</span>
             <textarea rows={4} value={brief} onChange={(e) => setBrief(e.target.value)}
               placeholder="Mis. ide konten tentang kopi rumahan untuk pemula" /></label>
           <div className="list">
@@ -927,10 +928,10 @@ function ProjectsPage() {
   return (
     <section>
       <h1 className="page-title">Proyek Saya</h1>
-      <p className="muted">Hasil AI yang Anda simpan, tersimpan lokal di SQLite pada perangkat Anda.</p>
+      <p className="muted">Semua hasil kerjamu tersimpan aman di perangkat ini — tidak ada yang dikirim ke internet. Klik Buka untuk mengedit, perubahan tersimpan otomatis.</p>
       {notice && <div className="banner ok">{notice}</div>}
       <div className="actions wrap" style={{ marginBottom: 12 }}>
-        <span className="muted">Buat dari template:</span>
+        <span className="muted">Mulai proyek baru dari contoh:</span>
         {templates.map((tpl) => (
           <button key={tpl.id} className="btn small" onClick={() => useTemplate(tpl)}>
             {tpl.title}</button>))}
@@ -1041,6 +1042,7 @@ function ModelsPage() {
   const [error, setError] = useState('');
   const [bench, setBench] = useState('');
   const [benchBusy, setBenchBusy] = useState(false);
+  const [copied, setCopied] = useState('');
   const runBenchmark = async () => {
     setBenchBusy(true); setBench('');
     try {
@@ -1050,64 +1052,100 @@ function ModelsPage() {
       setBench(`Model ${d.model}: ${d.words} kata dalam ${d.elapsed_seconds} detik ` +
         `(±${d.words_per_second} kata/detik)\n\n${d.sample}`);
     } catch (e) {
-      setBench(e instanceof Error ? e.message : 'Benchmark gagal.');
+      setBench(e instanceof Error ? e.message : 'Tes kecepatan gagal. Coba lagi sebentar lagi.');
     } finally { setBenchBusy(false); }
   };
   useEffect(() => {
     api<ModelInfo>('/api/models').then(setInfo)
-      .catch(() => setError('Backend offline — status model tidak bisa diperiksa.'));
+      .catch(() => setError('Aplikasi belum terhubung ke server lokal, jadi status model AI belum bisa diperiksa. Pastikan aplikasi berjalan, lalu muat ulang halaman ini.'));
   }, []);
+  const copyCommand = async (command: string) => {
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopied(command);
+    } catch { setCopied(''); }
+  };
+  const plainTier: Record<number, string> = {
+    4: 'Ringan — untuk perangkat sederhana',
+    8: 'Seimbang — pilihan terbaik untuk kebanyakan orang',
+    16: 'Lebih pintar — untuk tulisan panjang',
+    32: 'Sangat pintar — butuh perangkat kuat',
+  };
+  const fitting = info?.recommendations.filter((r) => r.fits_this_device) ?? [];
+  const best = fitting.length > 0 ? fitting[fitting.length - 1] : null;
+  const ready = Boolean(info?.ollama.available && info.ollama.models.length > 0);
   return (
     <section>
       <h1 className="page-title">Model AI</h1>
-      <p className="muted">Model AI adalah "otak" yang menulis untukmu. Di sini ia berjalan
-        di perangkatmu sendiri (lewat Ollama, gratis) — jadi tulisanmu tidak
-        dikirim ke mana-mana. Tanpa model pun, Media Lab dan tools lokal
-        tetap bisa dipakai.</p>
+      <p className="muted">Model AI adalah &ldquo;otak&rdquo; yang menulis teks untuk tool seperti
+        pembuat script, caption, dan artikel. Otak ini berjalan <strong>di perangkatmu sendiri</strong> lewat
+        aplikasi gratis bernama Ollama — tanpa biaya, tanpa kirim data ke internet.</p>
+      <p className="muted small">Belum punya model? Tidak apa-apa. Media Lab dan tool lokal tetap bisa
+        dipakai, dan tool teks akan menampilkan prompt siap pakai beserta panduannya — tidak pernah
+        hasil karangan.</p>
       {error && <div className="banner warn">{error}</div>}
       {info && (
         <>
           <div className="panel">
-            <h3>Status otak AI {info.ollama.available
-              ? <span className="mode-badge local">siap dipakai</span>
-              : <span className="mode-badge media">belum terpasang</span>}</h3>
-            <p className="muted">Alamat: <code>{info.ollama.url}</code>
-              {info.ram_gb ? ` · RAM perangkat terdeteksi: ${info.ram_gb} GB` : ''}</p>
+            <h3>{ready
+              ? <>Siap dipakai <span className="mode-badge local">model terdeteksi</span></>
+              : <>Belum siap <span className="mode-badge media">model belum terdeteksi</span></>}</h3>
+            <p className="muted">
+              {ready
+                ? 'Tool teks sudah bisa membuat hasil langsung di perangkatmu.'
+                : 'Ikuti 3 langkah di bawah ini sekali saja. Setelah itu model terdeteksi otomatis.'}
+              {info.ram_gb ? ` RAM perangkatmu terdeteksi ${info.ram_gb} GB — rekomendasi di bawah sudah disesuaikan.` : ''}
+            </p>
+            {info.ollama.models.length > 0 && (
+              <p>Model yang sudah terpasang: {info.ollama.models.map((m) => <code key={m}>{m} </code>)}</p>)}
+            {!ready && (
+              <ol>
+                <li><strong>Pasang Ollama</strong> dari <a href="https://ollama.com" target="_blank" rel="noreferrer">ollama.com</a> (gratis, untuk Windows/macOS/Linux), lalu buka aplikasinya.</li>
+                <li><strong>Unduh satu model</strong> yang cocok untuk perangkatmu — salin perintah pada rekomendasi di bawah, tempel di Terminal (macOS/Linux) atau Command Prompt (Windows), lalu tekan Enter. Unduhannya beberapa GB, jadi pakai Wi-Fi bila bisa.</li>
+                <li><strong>Muat ulang halaman ini</strong> — status di atas akan berubah jadi &ldquo;Siap dipakai&rdquo;.</li>
+              </ol>)}
+            {best && !ready && (
+              <div>
+                <p><strong>Rekomendasi untuk perangkatmu:</strong> {plainTier[best.min_ram_gb] ?? best.class}.
+                  {' '}Untuk Bahasa Indonesia, model keluarga Qwen dan Llama ukuran ini biasanya paling luwes.</p>
+                <p><code>ollama pull {best.examples[0]}</code>{' '}
+                  <button className="btn small ghost" onClick={() => copyCommand(`ollama pull ${best.examples[0]}`)}>
+                    {copied === `ollama pull ${best.examples[0]}` ? 'Tersalin ✓' : 'Salin perintah'}</button></p>
+              </div>)}
             <div className="actions">
-              <button className="btn" disabled={benchBusy || !info.ollama.available}
+              <button className="btn" disabled={benchBusy || !ready}
                       onClick={runBenchmark}>
-                {benchBusy ? 'Menguji…' : 'Uji Kecepatan Model'}</button>
+                {benchBusy ? 'Sedang menguji…' : 'Tes Kecepatan (opsional)'}</button>
             </div>
+            <p className="muted small">Tes kecepatan hanya untuk melihat berapa kata per detik yang bisa
+              ditulis modelmu. Tidak wajib, dan tidak mengubah apa pun.</p>
             {bench && <pre className="prompt-box">{bench}</pre>}
-            {info.ollama.models.length > 0
-              ? <p>Model terpasang: {info.ollama.models.map((m) => <code key={m}>{m} </code>)}</p>
-              : <div>
-                  <p>Belum ada otak AI terpasang. Pasang sekali saja, gratis:</p>
-                  <ol>
-                    <li>Unduh dan pasang <a href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a> seperti aplikasi biasa.</li>
-                    <li>Buka Terminal/CMD, lalu ketik salah satu perintah ini dan tekan Enter:
-                      <br /><code>ollama pull llama3.2:3b</code> — ringan, untuk RAM 4 GB
-                      <br /><code>ollama pull qwen2.5:7b</code> — Bahasa Indonesia bagus, untuk RAM 8 GB
-                      <br /><code>ollama pull llama3.1:8b</code> — kualitas lebih baik, untuk RAM 8 GB</li>
-                    <li>Tunggu unduhan selesai, lalu muat ulang halaman ini.</li>
-                  </ol>
-                  <p className="muted small">Tidak yakin RAM perangkatmu berapa?
-                    Lihat rekomendasi di bawah — yang bertanda cocok untuk
-                    perangkat ini adalah pilihan aman.</p>
-                </div>}
-            <p className="muted small">Provider eksternal (OpenAI-compatible): {info.external.available
-              ? `aktif (${info.external.models.join(', ')})` : 'nonaktif'} — {info.external.note}
-              {' '}Atur via environment variable <code>ACE_EXTERNAL_BASE_URL</code>,
-              <code> ACE_EXTERNAL_MODEL</code>, <code>ACE_EXTERNAL_API_KEY</code> di server.</p>
+            <details>
+              <summary>Untuk pengguna lanjut</summary>
+              <p className="muted small">Alamat Ollama: <code>{info.ollama.url}</code>. Provider eksternal
+                (OpenAI-compatible) bersifat opsional dan tidak pernah menjadi syarat fungsi inti:
+                {' '}{info.external.available ? `aktif (${info.external.models.join(', ')})` : 'nonaktif'}
+                {' '}— {info.external.note} Atur via environment variable <code>ACE_EXTERNAL_BASE_URL</code>,
+                <code> ACE_EXTERNAL_MODEL</code>, <code>ACE_EXTERNAL_API_KEY</code> di server.</p>
+            </details>
           </div>
-          <h2 className="section-title">Rekomendasi model berdasarkan RAM</h2>
+          <h2 className="section-title">Pilih ukuran model sesuai RAM perangkatmu</h2>
+          <p className="muted small">Makin besar model, makin pintar dan luwes bahasanya — tapi makin
+            berat dan lambat. Pilih yang terbesar yang masih muat di RAM perangkatmu.</p>
           <div className="tool-grid">
             {info.recommendations.map((r) => (
               <div key={r.class} className="panel">
-                <h3>{r.class}</h3>
-                <p className="muted">RAM minimum ±{r.min_ram_gb} GB
-                  {r.fits_this_device && <span className="mode-badge local">cocok untuk perangkat ini</span>}</p>
-                <p>{r.examples.map((m) => <code key={m}>ollama pull {m}<br /></code>)}</p>
+                <h3>{plainTier[r.min_ram_gb] ?? r.class}</h3>
+                <p className="muted small">{r.class} · butuh RAM ±{r.min_ram_gb} GB
+                  {r.fits_this_device
+                    ? <span className="mode-badge local">muat di perangkat ini</span>
+                    : info.ram_gb
+                      ? <span className="mode-badge media">RAM perangkat ini belum cukup</span>
+                      : null}</p>
+                {r.examples.map((m) => (
+                  <p key={m}><code>ollama pull {m}</code>{' '}
+                    <button className="btn small ghost" onClick={() => copyCommand(`ollama pull ${m}`)}>
+                      {copied === `ollama pull ${m}` ? 'Tersalin ✓' : 'Salin'}</button></p>))}
                 <p className="muted small">{r.note}</p>
               </div>))}
           </div>
