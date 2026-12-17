@@ -673,6 +673,21 @@ def test_subtitle_shift_and_vtt():
                        ).status_code == 422
 
 
+def test_waveform_and_spectrogram(tmp_path):
+    import shutil, subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    src = tmp_path / "a.wav"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "sine=frequency=440:duration=2", str(src)],
+                   capture_output=True, check=True)
+    for op in ("waveform-png", "spectrogram-png"):
+        r = client.post("/api/media/convert", data={"operation": op},
+                        files={"file": ("a.wav", src.read_bytes(), "audio/wav")})
+        assert r.status_code == 200, op
+        assert r.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

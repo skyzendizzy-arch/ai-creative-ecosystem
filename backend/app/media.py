@@ -131,6 +131,16 @@ OPERATIONS = {
     # Mirror horizontally (selfie-video flip).
     "mirror-video": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
         "-vf", "hflip", "-c:a", "copy", str(d)]),
+    # Waveform image of the audio track (podcast/music social posts).
+    "waveform-png": (".png", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-filter_complex",
+        "[0:a]showwavespic=s=1280x320:colors=#8b5cf6[wave];"
+        "color=c=#111827:s=1280x320[bg];[bg][wave]overlay=format=auto",
+        "-frames:v", "1", str(d)]),
+    # Spectrogram image of the audio track.
+    "spectrogram-png": (".png", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-lavfi", "showspectrumpic=s=1280x480:legend=1",
+        "-frames:v", "1", str(d)]),
 }
 
 

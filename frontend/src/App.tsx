@@ -1124,6 +1124,8 @@ function MediaPage() {
     ['rotate-90', 'Putar video 90° (perbaiki video HP miring)'],
     ['rotate-270', 'Putar video 270°'],
     ['mirror-video', 'Cerminkan video horizontal (flip selfie)'],
+    ['waveform-png', 'Waveform audio → PNG (posting podcast/musik)'],
+    ['spectrogram-png', 'Spektrogram audio → PNG'],
     ['vocal-center-mp3', 'Ambil vokal tengah stereo → MP3 (klasik, bukan AI)'],
     ['instrumental-side-mp3', 'Kurangi vokal tengah → instrumental MP3 (klasik, bukan AI)'],
     ['image-convert-png', 'Gambar → PNG'],
