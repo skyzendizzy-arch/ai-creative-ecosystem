@@ -163,6 +163,20 @@ OPERATIONS = {
         "[0:v]split[fwd][rev];[rev]reverse[rev2];"
         "[fwd][rev2]concat=n=2:v=1:a=0[v]",
         "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "fast", str(d)]),
+    # Color grade presets (classical eq/hue adjustments, not AI grading).
+    "grade-vivid": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "eq=saturation=1.45:contrast=1.12:brightness=0.02",
+        "-c:a", "copy", str(d)]),
+    "grade-warm": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "colorbalance=rs=0.12:gs=0.04:bs=-0.12,eq=saturation=1.15",
+        "-c:a", "copy", str(d)]),
+    "grade-cool": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "colorbalance=rs=-0.10:bs=0.14,eq=saturation=1.05",
+        "-c:a", "copy", str(d)]),
+    "grade-bw": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "hue=s=0,eq=contrast=1.15", "-c:a", "copy", str(d)]),
+    "grade-vintage": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vf", "curves=vintage,eq=saturation=0.85", "-c:a", "copy", str(d)]),
 }
 
 

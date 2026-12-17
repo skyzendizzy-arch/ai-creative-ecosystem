@@ -5,6 +5,11 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Unreleased]
+
+### Added
+- Preset color grade video: vivid, warm, cool, hitam-putih, vintage.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added
@@ -39,6 +44,11 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
   ke target -14 LUFS (EBU R128 loudnorm FFmpeg, true peak -1,5 dB) — standar
   volume platform video pendek/musik, 100% lokal, dilabeli jujur bukan AI
   mastering. Video disalin tanpa re-encode gambar.
+
+## [Unreleased]
+
+### Added
+- Preset color grade video: vivid, warm, cool, hitam-putih, vintage.
 
 ## [0.8.0] - 2026-12-17
 
