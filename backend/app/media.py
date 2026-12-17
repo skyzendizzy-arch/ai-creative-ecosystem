@@ -492,3 +492,30 @@ def slideshow(images: list[Path], seconds_each: float = 3.0) -> Path:
         dst.unlink(missing_ok=True)
         raise MediaError(f"FFmpeg gagal membuat slideshow: {result.stderr[-300:]}")
     return dst
+
+
+def replace_audio(video: Path, audio: Path, mode: str = "replace") -> Path:
+    """Replace a video's audio with a music file, or mix music quietly
+    under the original audio (background music). Local FFmpeg."""
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    if mode not in ("replace", "mix"):
+        raise MediaError("Mode harus 'replace' atau 'mix'.")
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
+    if mode == "replace":
+        cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(video),
+               "-i", str(audio), "-map", "0:v", "-map", "1:a",
+               "-c:v", "copy", "-c:a", "aac", "-shortest", str(dst)]
+    else:
+        cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(video),
+               "-i", str(audio), "-filter_complex",
+               "[1:a]volume=0.18,aresample=48000[music];"
+               "[0:a]aresample=48000[orig];"
+               "[orig][music]amix=inputs=2:duration=first:dropout_transition=0[a]",
+               "-map", "0:v", "-map", "[a]", "-c:v", "copy",
+               "-c:a", "aac", "-shortest", str(dst)]
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
+    if result.returncode != 0 or not dst.exists():
+        dst.unlink(missing_ok=True)
+        raise MediaError(f"FFmpeg gagal mengganti audio: {result.stderr[-300:]}")
+    return dst

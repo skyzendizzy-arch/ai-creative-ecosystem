@@ -1299,6 +1299,26 @@ function MediaPage() {
   };
   const [secondFile, setSecondFile] = useState<File | null>(null);
   const [slideFiles, setSlideFiles] = useState<FileList | null>(null);
+  const runReplaceAudio = async (mode: string) => {
+    if (!file || !secondFile) return;
+    setBusy(true); setError('');
+    try {
+      const form = new FormData();
+      form.append('file', file); form.append('audio', secondFile);
+      form.append('mode', mode);
+      const token = localStorage.getItem('ace-token') ?? '';
+      const resp = await fetch('/api/media/replace-audio', {
+        method: 'POST', body: form,
+        headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) throw new Error('Gagal menambah musik latar.');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ace-music.mp4'; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runSlideshow = async () => {
     if (!slideFiles || slideFiles.length < 2) return;
     setBusy(true); setError('');
@@ -1589,6 +1609,15 @@ function MediaPage() {
                    onChange={(e) => setSlideFiles(e.target.files)} />
             <button className="btn" disabled={busy || !slideFiles || slideFiles.length < 2}
               onClick={runSlideshow}>Buat Slideshow & Unduh</button>
+          </div></label>
+        <label className="field"><span>Musik latar untuk video (file utama = video, file ini = musik)</span>
+          <div className="row">
+            <input type="file" accept="audio/*"
+                   onChange={(e) => setSecondFile(e.target.files?.[0] ?? null)} />
+            <button className="btn" disabled={busy || !file || !secondFile}
+              onClick={() => runReplaceAudio('mix')}>Campur Pelan</button>
+            <button className="btn" disabled={busy || !file || !secondFile}
+              onClick={() => runReplaceAudio('replace')}>Ganti Total</button>
           </div></label>
       </div>
       <div className="panel">

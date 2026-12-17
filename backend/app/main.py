@@ -1198,6 +1198,29 @@ async def media_slideshow(files: list[UploadFile] = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/replace-audio")
+async def media_replace_audio(file: UploadFile = File(...),
+                              audio: UploadFile = File(...),
+                              mode: str = Form("replace")):
+    """Replace or mix background music into a video locally."""
+    paths = []
+    try:
+        video = media.save_upload(file.filename or "", await file.read())
+        paths.append(video)
+        track = media.save_upload(audio.filename or "", await audio.read())
+        paths.append(track)
+        if video.suffix.lower() not in media.VIDEO_EXT:
+            raise HTTPException(422, "File utama harus video.")
+        dst = media.replace_audio(video, track, mode)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-music.mp4",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()

@@ -722,6 +722,26 @@ def test_slideshow(tmp_path):
     assert one.status_code == 422
 
 
+def test_replace_and_mix_audio(tmp_path):
+    import shutil, subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    video = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "testsrc=duration=3:size=320x240:rate=10",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=3",
+                    "-shortest", str(video)], capture_output=True, check=True)
+    music = tmp_path / "m.wav"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "sine=frequency=880:duration=3", str(music)],
+                   capture_output=True, check=True)
+    for mode in ("replace", "mix"):
+        r = client.post("/api/media/replace-audio", data={"mode": mode},
+                        files={"file": ("v.mp4", video.read_bytes(), "video/mp4"),
+                               "audio": ("m.wav", music.read_bytes(), "audio/wav")})
+        assert r.status_code == 200 and len(r.content) > 5000, mode
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
