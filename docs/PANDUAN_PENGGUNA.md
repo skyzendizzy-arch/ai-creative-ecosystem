@@ -1,0 +1,78 @@
+# Panduan Pengguna — AI Creative Ecosystem
+
+Panduan ini untuk kreator pemula. Tidak perlu bisa coding.
+
+## 1. Memasang (sekali saja)
+
+1. Pasang **Python** dari https://www.python.org/downloads/
+   (pengguna Windows: centang "Add Python to PATH").
+2. Pasang **Node.js** dari https://nodejs.org/ (pilih versi LTS).
+3. (Disarankan) Pasang **FFmpeg** untuk fitur video/audio:
+   Windows `winget install ffmpeg`, macOS `brew install ffmpeg`,
+   Ubuntu `sudo apt install ffmpeg`.
+4. Klik dua kali **`mulai.bat`** (Windows) atau jalankan **`./mulai.sh`**
+   (macOS/Linux). Saat ditanya fitur media AI lokal, jawab `y` bila ingin
+   transkripsi, hapus latar, dan OCR.
+5. Browser membuka http://localhost:5173. Selesai.
+
+## 2. Menyiapkan model AI lokal (gratis, sekali pasang)
+
+Tools berbasis AI memakai **Ollama** di perangkat Anda:
+
+1. Pasang Ollama dari https://ollama.com
+2. Unduh satu model sesuai RAM:
+   - RAM 4 GB: `ollama pull llama3.2:3b`
+   - RAM 8 GB: `ollama pull llama3.1:8b`
+3. Buka halaman **Model Manager** di aplikasi untuk memastikan terdeteksi.
+
+Tanpa Ollama pun aplikasi tetap berguna: 7 utilitas lokal dan seluruh
+Media Lab bekerja tanpa model. Tool AI akan menampilkan prompt siap
+pakai + panduan, bukan hasil palsu.
+
+## 3. Alur kerja kreator (contoh)
+
+**Video pendek dari video panjang**
+Media Lab → pilih video → panel Auto-Clipper → dapat usulan klip
+berperingkat → unduh klip vertikal 9:16 + subtitle → bakar caption
+agar tampil di semua platform.
+
+**Konten affiliate**
+Agent Center → template "Paket Affiliate Lengkap" → isi brief produk
+(tulis fakta produk yang benar; AI tidak akan mengarang harga/spesifikasi)
+→ jalankan mode manual untuk menyetujui tiap langkah → simpan proyek →
+ekspor DOCX/PDF. Jangan lupa disclosure affiliate di caption.
+
+**Thumbnail & desain**
+Design Studio → Logo Concept / Palet Warna (tanpa model) → Media Lab
+hapus latar foto produk → perbesar gambar bila perlu.
+
+**Musik**
+Music Studio → lirik & struktur via model lokal → Chord Assistant
+(tanpa model) → BPM Analyzer untuk mencocokkan tempo → pemisahan
+vokal/instrumental klasik untuk latihan/karaoke.
+
+## 4. Label kejujuran di aplikasi
+
+- **Lokal · tanpa model** — algoritma deterministik, bukan AI.
+- **Model AI lokal** — dijalankan Ollama di perangkat Anda.
+- **Pipeline media** — diproses FFmpeg/model lokal di Media Lab.
+- Fitur bertanda "klasik/estimasi" (stem mid/side, label pembicara,
+  upscaler Lanczos) memang bukan AI dan dilabeli apa adanya.
+
+## 5. Data & privasi
+
+Semua proyek, riwayat, dan file tersimpan lokal (SQLite + folder data).
+Tidak ada akun, tidak ada telemetri, tidak ada API berbayar wajib.
+Provider eksternal bersifat opsional dan hanya aktif bila Anda sendiri
+mengatur API key-nya di server.
+
+## 6. Masalah umum
+
+- **Banner backend offline** — jalankan lagi `mulai.bat`/`mulai.sh`,
+  atau backend manual: `cd backend && .venv/bin/uvicorn app.main:app --port 8000`.
+- **Tool AI menampilkan prompt, bukan hasil** — Ollama belum jalan atau
+  model belum diunduh; lihat Model Manager.
+- **Fitur media error** — FFmpeg belum terpasang, atau fitur media AI
+  belum dipasang (`pip install -r backend/requirements-media.txt`).
+- **Transkripsi pertama lambat** — model Whisper terunduh sekali
+  (±145 MB untuk `base`), setelah itu offline dan lebih cepat.

@@ -1305,14 +1305,14 @@ function SettingsPage({ theme, setTheme }: {
 function DocsPage() {
   const phases: [string, string, string][] = [
     ['Phase 1 — Foundation', 'Selesai (v0.1.0)', 'UI, navigasi, katalog 92 tools, backend FastAPI, SQLite, konfigurasi.'],
-    ['Phase 2 — Skill Engine', 'Inti selesai', 'Registrasi, validasi, enable/disable, impor/ekspor, eksekusi, prompt preview. Versioning lanjutan & chaining visual menyusul.'],
+    ['Phase 2 — Skill Engine', 'Inti selesai', 'Registrasi, validasi, enable/disable, impor/ekspor, eksekusi, prompt preview, editor instruksi + riwayat versi.'],
     ['Phase 3 — AI Model Engine', 'Inti selesai', 'Deteksi Ollama, pilihan model, rekomendasi RAM, provider eksternal opsional. Monitoring performa menyusul.'],
-    ['Phase 4 — Core Creative Tools', 'Berjalan', 'Transkripsi/subtitle Whisper lokal, auto-clipper rule-based (usulan klip + unduh 9:16 + SRT), analisis hening & adegan, silence remover, 7 utilitas lokal, Media Lab FFmpeg. Stem separation & background remover menyusul.'],
-    ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan multi-skill. Paralel, antrean, approval manual menyusul.'],
-    ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, history, ekspor MD/TXT/JSON. Autosave & template menyusul.'],
+    ['Phase 4 — Core Creative Tools', 'Berjalan', 'Whisper transkripsi/subtitle, auto-clipper, caption burn-in, smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, vokal/instrumental klasik, PDF Assistant. AI stem & generasi media menyusul (lihat MODEL_EVALUATION).'],
+    ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 5 template siap pakai.'],
+    ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, autosave, tag/pengelompokan, pencarian, history, ekspor MD/TXT/JSON/DOCX/PDF.'],
     ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal. Distribusi komunitas via GitHub menyusul.'],
-    ['Phase 8 — Testing & Optimization', 'Berjalan', '13 tes backend lulus. E2E UI, keamanan, performa dilanjutkan.'],
-    ['Phase 9 — Release', 'Belum', 'Dokumentasi & lisensi siap; repo GitHub publik, installer, deployment gratis menyusul.'],
+    ['Phase 8 — Testing & Optimization', 'Berjalan', '29 tes backend + smoke test end-to-end lulus. E2E UI & performa dilanjutkan.'],
+    ['Phase 9 — Release', 'Berjalan (v0.2.0)', 'Repo GitHub publik, peluncur satu klik, panduan pengguna & deployment. GitHub Release resmi & installer penuh menyusul.'],
   ];
   return (
     <section>

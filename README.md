@@ -16,7 +16,8 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 > klasik, PDF Assistant, ekspor DOCX/PDF. Yang belum (AI stem separation, generasi
 > audio/gambar) ditandai jujur di UI — tidak ada tombol palsu, tidak ada hasil AI
 > karangan. Lihat [docs/PLANNING.md](docs/PLANNING.md) dan
-> [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+> [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Pemula mulai dari
+> [docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md).
 
 ## Prinsip
 

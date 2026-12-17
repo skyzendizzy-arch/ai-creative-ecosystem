@@ -8,6 +8,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- `docs/PANDUAN_PENGGUNA.md`: panduan pemula Bahasa Indonesia.
+- Halaman Dokumentasi di aplikasi diperbarui sesuai status phase nyata.
 - Riwayat versi instruksi skill: setiap edit mengarsipkan versi lama,
   bisa dipulihkan dari Skill Marketplace.
 - `docs/MODEL_EVALUATION.md`: keputusan jujur stem separation, generasi
