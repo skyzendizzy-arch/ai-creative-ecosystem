@@ -35,6 +35,40 @@ function downloadText(name: string, text: string, type = 'text/markdown') {
   URL.revokeObjectURL(url);
 }
 
+
+function AuthGate({ onDone }: { onDone: () => void }) {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const submit = async () => {
+    setError('');
+    try {
+      const r = await api<{ token: string }>(`/api/auth/${mode}`, {
+        method: 'POST', body: JSON.stringify({ username, password }),
+      });
+      setToken(r.token); onDone();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal masuk.'); }
+  };
+  return (
+    <div className="card" style={{ maxWidth: 420, margin: '10vh auto' }}>
+      <h2>{mode === 'login' ? 'Masuk' : 'Buat akun'}</h2>
+      <p className="muted">Akun lokal di perangkat ini — tanpa layanan eksternal.</p>
+      <label>Username<input value={username} onChange={(e) => setUsername(e.target.value)} /></label>
+      <label>Kata sandi<input type="password" value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && submit()} /></label>
+      {error && <p className="error">{error}</p>}
+      <div className="row">
+        <button className="primary" onClick={submit}>
+          {mode === 'login' ? 'Masuk' : 'Daftar & masuk'}</button>
+        <button onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
+          {mode === 'login' ? 'Belum punya akun?' : 'Sudah punya akun?'}</button>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [view, setView] = useState<View>({ kind: 'dashboard' });
   const [theme, setTheme] = useState<'dark' | 'light'>(
@@ -42,6 +76,13 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [backend, setBackend] = useState<'checking' | 'online' | 'offline'>('checking');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [authState, setAuthState] = useState<'checking' | 'open' | 'locked'>('checking');
+  const checkAuth = useCallback(() => {
+    api<{ auth_enabled: boolean; user: unknown }>('/api/auth/status')
+      .then((s) => setAuthState(!s.auth_enabled || s.user ? 'open' : 'locked'))
+      .catch(() => setAuthState('open'));
+  }, []);
+  useEffect(checkAuth, [checkAuth]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -60,6 +101,7 @@ export default function App() {
     </button>
   );
 
+  if (authState === 'locked') return <AuthGate onDone={checkAuth} />;
   return (
     <div className="shell">
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>

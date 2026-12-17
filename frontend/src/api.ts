@@ -12,10 +12,20 @@ export class ApiError extends Error {
   }
 }
 
+export const getToken = () => localStorage.getItem('ace-token') ?? '';
+export const setToken = (token: string) =>
+  token ? localStorage.setItem('ace-token', token)
+        : localStorage.removeItem('ace-token');
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getToken();
   const resp = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
     ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) throw new ApiError(resp.status, (data as { detail?: unknown }).detail ?? data);

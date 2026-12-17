@@ -464,3 +464,26 @@ def test_generate_music_local_procedural():
     assert bad.status_code == 422
     too_long = client.post("/api/media/generate-music", json={"bars": 99})
     assert too_long.status_code == 422
+
+
+def test_auth_flow_locks_api_after_first_registration():
+    # Runs last: registering the first user enables auth for the whole API.
+    status = client.get("/api/auth/status").json()
+    assert status["auth_enabled"] is False
+    reg = client.post("/api/auth/register",
+                      json={"username": "sky", "password": "rahasia-kuat"})
+    assert reg.status_code == 200, reg.text
+    assert reg.json()["user"]["role"] == "admin"
+    token = reg.json()["token"]
+    assert client.get("/api/catalog").status_code == 401
+    ok = client.get("/api/catalog", headers={"Authorization": f"Bearer {token}"})
+    assert ok.status_code == 200
+    bad = client.post("/api/auth/login",
+                      json={"username": "sky", "password": "salah-sekali"})
+    assert bad.status_code == 401
+    dup = client.post("/api/auth/register",
+                      json={"username": "sky", "password": "rahasia-kuat"})
+    assert dup.status_code == 422
+    client.post("/api/auth/logout", headers={"Authorization": f"Bearer {token}"})
+    assert client.get("/api/catalog",
+                      headers={"Authorization": f"Bearer {token}"}).status_code == 401

@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import background, bpm as bpm_module, clipper, db, exporters, local_tools, media, musicgen, ocr, providers, smartcrop, speakers, transcription
+from . import auth, background, bpm as bpm_module, clipper, db, exporters, local_tools, media, musicgen, ocr, providers, smartcrop, speakers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -34,6 +34,7 @@ app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
 
 db.init_db()
+auth.init_auth()
 
 # --- simple in-memory rate limiting (per IP, sliding window) ---
 _hits: dict[str, deque] = defaultdict(deque)
@@ -49,11 +50,20 @@ async def guard(request: Request, call_next):
         return JSONResponse({"detail": "Terlalu banyak permintaan, coba lagi sebentar."},
                             status_code=429)
     bucket.append(now)
+    path = request.url.path
+    if (path.startswith("/api/") and path not in ("/api/health",)
+            and not path.startswith("/api/auth/")
+            and auth.user_count() > 0):
+        token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        if not auth.user_for_token(token):
+            return JSONResponse(
+                {"detail": "Silakan masuk terlebih dahulu."}, status_code=401)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    if request.url.path.startswith("/api/"):
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
     return response
 
 
@@ -142,6 +152,42 @@ def model_recommendations(ram_gb: float | None) -> list[dict]:
 
 
 # ---------------- system ----------------
+class AuthIn(BaseModel):
+    username: str = Field(max_length=40)
+    password: str = Field(max_length=200)
+
+
+@app.get("/api/auth/status")
+def auth_status(request: Request):
+    token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    return {"auth_enabled": auth.user_count() > 0,
+            "user": auth.user_for_token(token)}
+
+
+@app.post("/api/auth/register")
+def auth_register(body: AuthIn):
+    try:
+        user = auth.register(body.username.strip(), body.password)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    return {"user": user, "token": auth.login(body.username.strip(), body.password)}
+
+
+@app.post("/api/auth/login")
+def auth_login(body: AuthIn):
+    token = auth.login(body.username.strip(), body.password)
+    if not token:
+        raise HTTPException(401, "Username atau kata sandi salah.")
+    return {"token": token, "user": auth.user_for_token(token)}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request):
+    token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    auth.logout(token)
+    return {"ok": True}
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "version": app.version,

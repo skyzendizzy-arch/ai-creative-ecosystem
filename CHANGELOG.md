@@ -8,6 +8,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Autentikasi multi-pengguna opsional: akun lokal (PBKDF2), sesi token
+  30 hari, pengguna pertama jadi admin; API terkunci setelah akun pertama
+  dibuat. Layar masuk/daftar di frontend.
 - Installer desktop PyInstaller (satu folder): backend menyajikan frontend,
   data di `~/.ai-creative-ecosystem`, skrip build Windows/macOS/Linux,
   workflow rilis CI tiga OS, panduan `docs/INSTALLER.md`. Binary Linux
