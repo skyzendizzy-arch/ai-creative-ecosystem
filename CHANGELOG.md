@@ -8,7 +8,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
-- Label 50+ operasi Media Lab dalam English (pencarian ikut bahasa).
+- Label operasi Media Lab dalam English, 日本語, 中文
+  (pencarian ikut bahasa).
 
 ## [2.1.0] - 2026-12-18
 
@@ -145,7 +146,8 @@ cadangan data. 53 tes backend + 4 tes E2E + smoke test lulus.
 ## [Unreleased]
 
 ### Added
-- Label 50+ operasi Media Lab dalam English (pencarian ikut bahasa).
+- Label operasi Media Lab dalam English, 日本語, 中文
+  (pencarian ikut bahasa).
 
 ## [2.1.0] - 2026-12-18
 
