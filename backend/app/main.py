@@ -1155,6 +1155,28 @@ async def media_merge(file: UploadFile = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/audiogram")
+async def media_audiogram(file: UploadFile = File(...),
+                          image: UploadFile = File(...)):
+    """Audio + cover image -> square MP4 with animated waveform."""
+    paths = []
+    try:
+        audio = media.save_upload(file.filename or "", await file.read())
+        paths.append(audio)
+        cover = media.save_upload(image.filename or "", await image.read())
+        paths.append(cover)
+        if cover.suffix.lower() not in media.IMAGE_EXT:
+            raise HTTPException(422, "File kedua harus gambar sampul.")
+        dst = media.audiogram(audio, cover)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-audiogram.mp4",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()

@@ -688,6 +688,23 @@ def test_waveform_and_spectrogram(tmp_path):
         assert r.content[:8] == b"\x89PNG\r\n\x1a\n"
 
 
+def test_audiogram(tmp_path):
+    import io, shutil, subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    from PIL import Image
+    audio = tmp_path / "a.wav"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "sine=frequency=440:duration=2", str(audio)],
+                   capture_output=True, check=True)
+    buf = io.BytesIO()
+    Image.new("RGB", (400, 400), (90, 60, 180)).save(buf, "PNG")
+    r = client.post("/api/media/audiogram", files={
+        "file": ("a.wav", audio.read_bytes(), "audio/wav"),
+        "image": ("cover.png", buf.getvalue(), "image/png")})
+    assert r.status_code == 200 and len(r.content) > 5000
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

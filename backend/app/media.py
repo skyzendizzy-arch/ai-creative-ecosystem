@@ -423,3 +423,29 @@ def merge_videos(first: Path, second: Path) -> Path:
             "FFmpeg gagal menggabungkan video (kedua file harus punya "
             f"audio dan video): {result.stderr[-200:]}")
     return dst
+
+
+def audiogram(audio: Path, image: Path) -> Path:
+    """Turn audio + cover image into a 1080x1080 MP4 with animated
+    waveform overlay (podcast/music social video). Local FFmpeg."""
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
+    fc = ("[1:v]scale=1080:1080:force_original_aspect_ratio=increase,"
+          "crop=1080:1080,boxblur=20:5[bg];"
+          "[1:v]scale=760:760:force_original_aspect_ratio=decrease[cover];"
+          "[bg][cover]overlay=(W-w)/2:110[base];"
+          "[0:a]showwaves=s=920x180:mode=cline:colors=white@0.9,"
+          "format=yuva420p[wave];"
+          "[base][wave]overlay=(W-w)/2:H-260[v]")
+    result = subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-i", str(audio),
+         "-loop", "1", "-i", str(image),
+         "-filter_complex", fc, "-map", "[v]", "-map", "0:a",
+         "-c:v", "libx264", "-preset", "fast", "-pix_fmt", "yuv420p",
+         "-c:a", "aac", "-shortest", str(dst)],
+        capture_output=True, text=True, timeout=1800)
+    if result.returncode != 0 or not dst.exists():
+        dst.unlink(missing_ok=True)
+        raise MediaError(f"FFmpeg gagal membuat audiogram: {result.stderr[-300:]}")
+    return dst
