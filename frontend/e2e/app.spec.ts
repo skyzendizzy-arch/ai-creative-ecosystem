@@ -8,26 +8,26 @@ test('dashboard loads with studios and stats', async ({ page }) => {
 
 test('explore tools and open a tool workspace', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Explore Tools/ }).click();
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
   await expect(page.getByPlaceholder(/Cari 92 tools/)).toBeVisible();
   await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
-  await expect(page.getByRole('button', { name: /Jalankan/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first()).toBeVisible();
 });
 
 test('local hashtag tool runs without a model', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Explore Tools/ }).click();
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
   await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   const brief = page.locator('textarea').first();
   await brief.fill('kopi rumahan untuk pemula');
-  await page.getByRole('button', { name: /Jalankan Skill/ }).first().click();
+  await page.getByRole('button', { name: /Buat Hasilnya/ }).first().click();
   await expect(page.locator('body')).toContainText(/#\w+/, { timeout: 15_000 });
 });
 
 test('settings shows web mode backend URL', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Settings/ }).click();
+  await page.getByRole('button', { name: /Pengaturan/ }).click();
   await expect(page.getByText('Mode web — alamat backend')).toBeVisible();
 });
