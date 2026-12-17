@@ -1349,6 +1349,25 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const runPip = async () => {
+    if (!file || !secondFile) return;
+    setBusy(true); setError('');
+    try {
+      const form = new FormData();
+      form.append('file', file); form.append('overlay', secondFile);
+      const token = localStorage.getItem('ace-token') ?? '';
+      const resp = await fetch('/api/media/pip', {
+        method: 'POST', body: form,
+        headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) throw new Error('Gagal membuat PiP (kedua file harus video).');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ace-pip.mp4'; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runAudiogram = async () => {
     if (!file || !secondFile) return;
     setBusy(true); setError('');
@@ -1610,6 +1629,8 @@ function MediaPage() {
                    onChange={(e) => setSecondFile(e.target.files?.[0] ?? null)} />
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runMerge}>Gabung & Unduh</button>
+            <button className="btn" disabled={busy || !file || !secondFile}
+              onClick={runPip}>PiP (video kecil di pojok)</button>
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runAudiogram}>Audiogram (audio+gambar) & Unduh</button>
           </div></label>

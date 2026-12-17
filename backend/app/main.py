@@ -1221,6 +1221,30 @@ async def media_replace_audio(file: UploadFile = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/pip")
+async def media_pip(file: UploadFile = File(...),
+                    overlay: UploadFile = File(...),
+                    position: str = Form("bottom-right")):
+    """Picture-in-picture: overlay video on main video locally."""
+    paths = []
+    try:
+        main = media.save_upload(file.filename or "", await file.read())
+        paths.append(main)
+        over = media.save_upload(overlay.filename or "", await overlay.read())
+        paths.append(over)
+        for path in paths:
+            if path.suffix.lower() not in media.VIDEO_EXT:
+                raise HTTPException(422, "Kedua file harus video.")
+        dst = media.picture_in_picture(main, over, position)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-pip.mp4",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()

@@ -555,3 +555,32 @@ def replace_audio(video: Path, audio: Path, mode: str = "replace") -> Path:
         dst.unlink(missing_ok=True)
         raise MediaError(f"FFmpeg gagal mengganti audio: {result.stderr[-300:]}")
     return dst
+
+
+def picture_in_picture(main: Path, overlay: Path,
+                       position: str = "bottom-right") -> Path:
+    """Overlay a smaller second video (reaction/facecam style) on the
+    main video. Audio comes from the main video. Local FFmpeg."""
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    positions = {
+        "bottom-right": "W-w-24:H-h-24",
+        "bottom-left": "24:H-h-24",
+        "top-right": "W-w-24:24",
+        "top-left": "24:24",
+    }
+    if position not in positions:
+        raise MediaError("Posisi tidak dikenal: " + ", ".join(positions))
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
+    fc = (f"[1:v]scale=iw/3:-2[ov];"
+          f"[0:v][ov]overlay={positions[position]}:shortest=1[v]")
+    result = subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-i", str(main), "-i", str(overlay),
+         "-filter_complex", fc, "-map", "[v]", "-map", "0:a?",
+         "-c:v", "libx264", "-preset", "fast", "-c:a", "aac",
+         "-shortest", str(dst)],
+        capture_output=True, text=True, timeout=1800)
+    if result.returncode != 0 or not dst.exists():
+        dst.unlink(missing_ok=True)
+        raise MediaError(f"FFmpeg gagal membuat PiP: {result.stderr[-300:]}")
+    return dst

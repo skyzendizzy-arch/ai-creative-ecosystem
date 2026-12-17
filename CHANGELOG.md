@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Picture-in-picture (video kecil di pojok, gaya reaction/facecam).
 - Preset color grade video: vivid, warm, cool, hitam-putih, vintage.
 
 ## [0.8.0] - 2026-12-17

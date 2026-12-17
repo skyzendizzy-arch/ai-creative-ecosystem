@@ -788,6 +788,23 @@ def test_color_grades(tmp_path):
         assert r.status_code == 200 and len(r.content) > 1000, op
 
 
+def test_picture_in_picture(tmp_path):
+    import shutil, subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    def make(name, size):
+        src = tmp_path / name
+        subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                        f"testsrc=duration=2:size={size}:rate=10",
+                        "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+                        "-shortest", str(src)], capture_output=True, check=True)
+        return src.read_bytes()
+    r = client.post("/api/media/pip", files={
+        "file": ("main.mp4", make("main.mp4", "640x360"), "video/mp4"),
+        "overlay": ("face.mp4", make("face.mp4", "320x240"), "video/mp4")})
+    assert r.status_code == 200 and len(r.content) > 5000
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
