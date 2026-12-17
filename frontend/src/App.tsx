@@ -1278,6 +1278,26 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const [secondFile, setSecondFile] = useState<File | null>(null);
+  const runMerge = async () => {
+    if (!file || !secondFile) return;
+    setBusy(true); setError('');
+    try {
+      const form = new FormData();
+      form.append('file', file); form.append('second', secondFile);
+      const token = localStorage.getItem('ace-token') ?? '';
+      const resp = await fetch('/api/media/merge', {
+        method: 'POST', body: form,
+        headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) throw new Error('Gagal menggabungkan video.');
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ace-merged.mp4'; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const [trimStart, setTrimStart] = useState('0');
   const [trimEnd, setTrimEnd] = useState('10');
   const runTrim = async () => {
@@ -1469,6 +1489,13 @@ function MediaPage() {
                    onChange={(e) => setTrimEnd(e.target.value)} />
             <button className="btn" disabled={busy || !file}
               onClick={runTrim}>Potong & Unduh</button>
+          </div></label>
+        <label className="field"><span>Gabung dengan video kedua (file di atas + file ini, hasil 720p)</span>
+          <div className="row">
+            <input type="file" accept="video/*"
+                   onChange={(e) => setSecondFile(e.target.files?.[0] ?? null)} />
+            <button className="btn" disabled={busy || !file || !secondFile}
+              onClick={runMerge}>Gabung & Unduh</button>
           </div></label>
       </div>
       <div className="panel">

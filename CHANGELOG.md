@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Gabung dua video (dinormalisasi 720p) di Media Lab.
 - Media Lab: fade in/out audio, putar video 90°/270°, cermin horizontal.
 - Potong segmen audio/video per detik di Media Lab.
 - Watermark teks pada video (5 posisi, opasitas) di Media Lab.

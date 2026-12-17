@@ -1085,6 +1085,27 @@ async def media_trim(file: UploadFile = File(...),
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
+@app.post("/api/media/merge")
+async def media_merge(file: UploadFile = File(...),
+                      second: UploadFile = File(...)):
+    """Concatenate two videos locally (normalized to 720p)."""
+    paths = []
+    try:
+        for upload in (file, second):
+            path = media.save_upload(upload.filename or "", await upload.read())
+            paths.append(path)
+            if path.suffix.lower() not in media.VIDEO_EXT:
+                raise HTTPException(422, "Hanya file video yang didukung.")
+        dst = media.merge_videos(paths[0], paths[1])
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-merged.mp4",
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
 @app.get("/api/media/ocr-status")
 def ocr_status():
     return ocr.status()

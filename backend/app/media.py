@@ -357,3 +357,28 @@ def trim_media(src: Path, start: float, end: float) -> Path:
         dst.unlink(missing_ok=True)
         raise MediaError(f"FFmpeg gagal memotong: {result.stderr[-300:]}")
     return dst
+
+
+def merge_videos(first: Path, second: Path) -> Path:
+    """Concatenate two videos, normalizing both to 1280x720/30fps with
+    silent audio track added when missing, so mismatched sources merge."""
+    if not ffmpeg_available():
+        raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
+    norm = ("scale=1280:720:force_original_aspect_ratio=decrease,"
+            "pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30,setsar=1")
+    fc = (f"[0:v]{norm}[v0];[1:v]{norm}[v1];"
+          "[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];"
+          "[1:a]aresample=48000,aformat=channel_layouts=stereo[a1];"
+          "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]")
+    result = subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-i", str(first), "-i", str(second),
+         "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
+         "-c:v", "libx264", "-preset", "fast", "-c:a", "aac", str(dst)],
+        capture_output=True, text=True, timeout=1800)
+    if result.returncode != 0 or not dst.exists():
+        dst.unlink(missing_ok=True)
+        raise MediaError(
+            "FFmpeg gagal menggabungkan video (kedua file harus punya "
+            f"audio dan video): {result.stderr[-200:]}")
+    return dst

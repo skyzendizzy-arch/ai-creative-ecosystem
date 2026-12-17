@@ -614,6 +614,23 @@ def test_media_fade_rotate_mirror(tmp_path):
         assert r.status_code == 200 and len(r.content) > 500, op
 
 
+def test_media_merge_two_videos(tmp_path):
+    import shutil, subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    def make(name, size, freq):
+        src = tmp_path / name
+        subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                        f"testsrc=duration=2:size={size}:rate=10",
+                        "-f", "lavfi", "-i", f"sine=frequency={freq}:duration=2",
+                        "-shortest", str(src)], capture_output=True, check=True)
+        return src.read_bytes()
+    r = client.post("/api/media/merge", files={
+        "file": ("a.mp4", make("a.mp4", "320x240", 440), "video/mp4"),
+        "second": ("b.mp4", make("b.mp4", "640x360", 660), "video/mp4")})
+    assert r.status_code == 200 and len(r.content) > 5000
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()
