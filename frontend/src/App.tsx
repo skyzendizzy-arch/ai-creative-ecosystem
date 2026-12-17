@@ -443,6 +443,19 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
           <p className="muted small">Ceritakan kebutuhanmu dengan kata-katamu sendiri —
             makin jelas ceritanya (untuk siapa, gaya apa, tujuannya apa),
             makin bagus hasilnya. Kolom bertanda * wajib diisi.</p>
+          <div className="actions">
+            <button className="btn small" type="button" onClick={() => {
+              const examples: Record<string, string> = {
+                creator: 'Konten TikTok 30 detik tentang kopi rumahan untuk pemula, gaya santai dan lucu, tujuan: penonton menyimpan video ini.',
+                clipper: 'Video podcast 45 menit tentang bisnis kuliner, cari momen paling menarik untuk klip vertikal 30-60 detik.',
+                affiliate: 'Produk: botol minum 1 liter, bahan stainless, harga Rp89.000, garansi 1 tahun. Target: pekerja kantoran. Jangan menambah klaim di luar fakta ini.',
+                music: 'Lagu pop akustik ceria tentang semangat pagi, tempo sedang, untuk video motivasi 1 menit.',
+                design: 'Poster promo kedai kopi: diskon 20% setiap Senin, warna hangat cokelat-krem, gaya minimalis.',
+                writing: 'Email sopan ke pelanggan tentang keterlambatan pengiriman 2 hari karena cuaca, sertakan permintaan maaf dan solusi.',
+              };
+              setInputs({ ...inputs, brief: examples[tool.studio] ?? examples.creator });
+            }}>✨ Isi contoh, tinggal ubah</button>
+          </div>
           {tool.inputs.map((input) => (
             <label key={input.name} className="field">
               <span>{input.label}{input.required ? ' *' : ''}</span>
