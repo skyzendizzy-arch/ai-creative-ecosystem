@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Geser nada audio ±3 semitone dan reverb vokal.
 - Pertajam, blur, dan reverse video di Media Lab.
 
 ## [1.1.0] - 2026-12-18

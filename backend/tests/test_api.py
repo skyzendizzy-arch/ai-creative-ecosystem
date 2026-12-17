@@ -860,6 +860,20 @@ def test_sharpen_blur_reverse(tmp_path):
         assert r.status_code == 200 and len(r.content) > 1000, op
 
 
+def test_pitch_and_reverb(tmp_path):
+    import shutil, subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    src = tmp_path / "a.wav"
+    subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i",
+                    "sine=frequency=440:duration=2", str(src)],
+                   capture_output=True, check=True)
+    for op in ("pitch-up", "pitch-down", "audio-reverb"):
+        r = client.post("/api/media/convert", data={"operation": op},
+                        files={"file": ("a.wav", src.read_bytes(), "audio/wav")})
+        assert r.status_code == 200 and len(r.content) > 500, op
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

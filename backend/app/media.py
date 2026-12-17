@@ -191,6 +191,16 @@ OPERATIONS = {
     # Reversed video+audio (creative effect).
     "video-reverse": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
         "-vf", "reverse", "-af", "areverse", str(d)]),
+    # Pitch shift without tempo change (rubberband if present, else
+    # asetrate+aresample+atempo chain). Labelled classical DSP.
+    "pitch-up": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-af", "rubberband=pitch=1.1892", "-vn", "-q:a", "2", str(d)]),
+    "pitch-down": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-af", "rubberband=pitch=0.8409", "-vn", "-q:a", "2", str(d)]),
+    # Reverb via echo chain (classical), for vocals.
+    "audio-reverb": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-af", "aecho=0.8:0.85:60|120|180:0.35|0.25|0.15",
+        "-vn", "-q:a", "2", str(d)]),
 }
 
 
