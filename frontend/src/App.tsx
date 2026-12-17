@@ -269,6 +269,11 @@ function Dashboard({ go }: { go: Go }) {
   const [apiUrlInput, setApiUrlInput] = useState(
     () => localStorage.getItem('ace-api-url') ?? '');
   useEffect(() => { api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, []);
+  const [recent, setRecent] = useState<Project[]>([]);
+  useEffect(() => {
+    api<{ projects: Project[] }>('/api/projects')
+      .then((d) => setRecent(d.projects.slice(0, 3))).catch(() => {});
+  }, []);
   const ollama = system?.ollama as { available?: boolean; models?: string[] } | undefined;
   const localTools = tools.filter((t) => t.execution_mode === 'local');
   return (
@@ -307,6 +312,21 @@ function Dashboard({ go }: { go: Go }) {
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'writing' })}>
           ✍️ Menulis & dokumen</button>
       </div>
+
+      {recent.length > 0 && (
+        <>
+          <h2 className="section-title">Lanjutkan pekerjaanmu</h2>
+          <div className="list">
+            {recent.map((p) => (
+              <div key={p.id} className="list-row">
+                <div className="grow"><strong>{p.title}</strong>
+                  <div className="muted small">Terakhir diubah{' '}
+                    {new Date(p.updated_at).toLocaleString('id-ID')}</div></div>
+                <button className="btn small" onClick={() => go({ kind: 'projects' })}>
+                  Buka</button>
+              </div>))}
+          </div>
+        </>)}
 
       <h2 className="section-title">Studio</h2>
       <div className="studio-grid">
@@ -2002,6 +2022,11 @@ function SettingsPage({ theme, setTheme }: {
   const [apiUrlInput, setApiUrlInput] = useState(
     () => localStorage.getItem('ace-api-url') ?? '');
   useEffect(() => { api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, []);
+  const [recent, setRecent] = useState<Project[]>([]);
+  useEffect(() => {
+    api<{ projects: Project[] }>('/api/projects')
+      .then((d) => setRecent(d.projects.slice(0, 3))).catch(() => {});
+  }, []);
   return (
     <section>
       <h1 className="page-title">Pengaturan</h1>

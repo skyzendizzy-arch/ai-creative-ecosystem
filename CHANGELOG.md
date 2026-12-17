@@ -9,6 +9,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 ### Added
 - Tombol "Isi contoh, tinggal ubah" di halaman tool (contoh per studio).
+- Beranda menampilkan "Lanjutkan pekerjaanmu" (3 proyek terakhir).
 
 ## [1.7.0] - 2026-12-18
 
@@ -120,6 +121,7 @@ cadangan data. 53 tes backend + 4 tes E2E + smoke test lulus.
 
 ### Added
 - Tombol "Isi contoh, tinggal ubah" di halaman tool (contoh per studio).
+- Beranda menampilkan "Lanjutkan pekerjaanmu" (3 proyek terakhir).
 
 ## [1.7.0] - 2026-12-18
 
