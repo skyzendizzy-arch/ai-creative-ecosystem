@@ -1685,9 +1685,9 @@ function DocsPage() {
     ['Phase 4 — Core Creative Tools', 'Berjalan', 'Whisper transkripsi/subtitle, auto-clipper, caption burn-in, smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, vokal/instrumental klasik, PDF Assistant. AI stem & generasi media menyusul (lihat MODEL_EVALUATION).'],
     ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 5 template siap pakai.'],
     ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, autosave, tag/pengelompokan, pencarian, history, ekspor MD/TXT/JSON/DOCX/PDF.'],
-    ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal. Distribusi komunitas via GitHub menyusul.'],
-    ['Phase 8 — Testing & Optimization', 'Berjalan', '29 tes backend + smoke test end-to-end lulus. E2E UI & performa dilanjutkan.'],
-    ['Phase 9 — Release', 'Berjalan (v0.2.0)', 'Repo GitHub publik, peluncur satu klik, panduan pengguna & deployment. GitHub Release resmi & installer penuh menyusul.'],
+    ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal + editor instruksi berversi.'],
+    ['Phase 8 — Testing & Optimization', 'Berjalan', '42 tes backend + 4 tes E2E Playwright + smoke test lulus.'],
+    ['Phase 9 — Release', 'Berjalan (v0.5.0)', 'Repo GitHub publik, peluncur satu klik, installer desktop, mode web, panduan pengguna & deployment.'],
   ];
   return (
     <section>
