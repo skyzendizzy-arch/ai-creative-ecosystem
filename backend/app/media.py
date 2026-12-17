@@ -154,6 +154,15 @@ OPERATIONS = {
         "acompressor=threshold=-18dB:ratio=3:attack=5:release=150,"
         "loudnorm=I=-16:TP=-1.5:LRA=11",
         "-ar", "48000", "-q:a", "2", str(d)]),
+    # Loop the clip 3x (short loops for social posts).
+    "loop-3x": (".mp4", lambda s, d: ["ffmpeg", "-y", "-stream_loop", "2",
+        "-i", str(s), "-c", "copy", str(d)]),
+    # Boomerang: forward + reverse, audio dropped (classic social effect).
+    "boomerang": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-filter_complex",
+        "[0:v]split[fwd][rev];[rev]reverse[rev2];"
+        "[fwd][rev2]concat=n=2:v=1:a=0[v]",
+        "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "fast", str(d)]),
 }
 
 

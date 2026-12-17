@@ -1129,6 +1129,8 @@ function MediaPage() {
     ['denoise-audio-mp3', 'Kurangi noise audio → MP3 (FFT klasik, bukan AI)'],
     ['denoise-video', 'Kurangi noise audio video → MP4 (FFT klasik)'],
     ['voice-clarity-mp3', 'Jernihkan suara bicara → MP3 (EQ+kompresi+normalisasi)'],
+    ['loop-3x', 'Ulangi klip 3× (loop pendek sosmed)'],
+    ['boomerang', 'Boomerang maju-mundur (tanpa audio)'],
     ['vocal-center-mp3', 'Ambil vokal tengah stereo → MP3 (klasik, bukan AI)'],
     ['instrumental-side-mp3', 'Kurangi vokal tengah → instrumental MP3 (klasik, bukan AI)'],
     ['image-convert-png', 'Gambar → PNG'],

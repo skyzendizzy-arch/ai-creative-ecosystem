@@ -8,6 +8,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Loop klip 3× dan efek boomerang di Media Lab.
 - Pengurang noise FFT klasik (audio & video) dan penjernih suara bicara.
 
 ## [0.7.0] - 2026-12-17
