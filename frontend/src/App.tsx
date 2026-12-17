@@ -1169,6 +1169,30 @@ function MediaPage() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
     finally { setBusy(false); }
   };
+  const [musicStyle, setMusicStyle] = useState('pop');
+  const [musicKey, setMusicKey] = useState('C');
+  const [musicBars, setMusicBars] = useState(8);
+  const [musicSeed, setMusicSeed] = useState(42);
+  const [musicUrl, setMusicUrl] = useState('');
+  const runGenerateMusic = async () => {
+    setBusy(true); setError('');
+    try {
+      const resp = await fetch(apiUrl('/api/media/generate-music'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ style: musicStyle, key: musicKey,
+                               bars: musicBars, seed: musicSeed }),
+      });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat musik.');
+      }
+      const blob = await resp.blob();
+      if (musicUrl) URL.revokeObjectURL(musicUrl);
+      setMusicUrl(URL.createObjectURL(blob));
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runBurn = async () => {
     setBusy(true); setError('');
     try {
@@ -1304,6 +1328,43 @@ function MediaPage() {
             placeholder={'1\n00:00:00,000 --> 00:00:02,000\nHalo dunia'} /></label>
         <button className="btn primary" disabled={busy || !file || !srtText.includes('-->')}
           onClick={runBurn}>{busy ? 'Memproses…' : 'Bakar Caption ke Video & Unduh'}</button>
+      </div>
+      <div className="panel">
+        <h3>Generator Musik Lokal (Backing Track)</h3>
+        <p className="muted">Buat backing track WAV langsung di perangkat Anda:
+          progresi akor, bass, arpeggio, melodi, dan drum disintesis dari aturan
+          teori musik. Jujur dilabeli: ini <strong>sintesis prosedural
+          (rule-based), bukan model AI</strong> — tanpa unduhan, tanpa biaya,
+          dan seed yang sama menghasilkan trek yang sama. Cocok untuk latar
+          video pendek yang bebas lisensi karena Anda yang membuatnya.</p>
+        <div className="row">
+          <label className="field"><span>Gaya</span>
+            <select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}>
+              <option value="pop">Pop ceria · 112 BPM</option>
+              <option value="lofi">Lo-fi santai · 76 BPM</option>
+              <option value="cinematic">Sinematik · 84 BPM</option>
+              <option value="energetic">Enerjik · 132 BPM</option>
+            </select></label>
+          <label className="field"><span>Nada dasar</span>
+            <select value={musicKey} onChange={(e) => setMusicKey(e.target.value)}>
+              {['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+                .map((k) => <option key={k} value={k}>{k}</option>)}
+            </select></label>
+          <label className="field"><span>Panjang (bar)</span>
+            <input type="number" min={1} max={32} value={musicBars}
+                   onChange={(e) => setMusicBars(Number(e.target.value))} /></label>
+          <label className="field"><span>Seed variasi</span>
+            <input type="number" value={musicSeed}
+                   onChange={(e) => setMusicSeed(Number(e.target.value))} /></label>
+        </div>
+        <div className="actions wrap">
+          <button className="btn primary" disabled={busy} onClick={runGenerateMusic}>
+            {busy ? 'Membuat musik…' : 'Buat Backing Track'}</button>
+          {musicUrl && <a className="btn" href={musicUrl}
+                          download={`ace-musik-${musicStyle}-${musicKey}.wav`}>
+            Unduh WAV</a>}
+        </div>
+        {musicUrl && <audio controls src={musicUrl} style={{ width: '100%', marginTop: 8 }} />}
       </div>
       <div className="panel">
         <h3>OCR Gambar Lokal</h3>

@@ -7,6 +7,13 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [Unreleased]
 
+### Added
+- Generator musik lokal di Media Lab: backing track WAV (pop/lo-fi/
+  sinematik/enerjik) disintesis prosedural dari aturan teori musik —
+  progresi akor, bass, arpeggio, melodi pentatonik ber-seed, drum —
+  100% di perangkat, tanpa unduhan/biaya, dilabeli jujur bukan model AI.
+  Seed yang sama menghasilkan trek yang sama.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

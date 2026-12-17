@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import background, bpm as bpm_module, clipper, db, exporters, local_tools, media, ocr, providers, smartcrop, speakers, transcription
+from . import background, bpm as bpm_module, clipper, db, exporters, local_tools, media, musicgen, ocr, providers, smartcrop, speakers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -82,6 +82,14 @@ class WorkflowIn(BaseModel):
 class SkillImport(BaseModel):
     manifest: dict
     instructions: str
+
+
+class MusicGenIn(BaseModel):
+    style: str = Field(default="pop", max_length=30)
+    key: str = Field(default="C", max_length=3)
+    bpm: int | None = None
+    bars: int = 8
+    seed: int = 42
 
 
 # ---------------- helpers ----------------
@@ -770,6 +778,33 @@ async def media_bpm(file: UploadFile = File(...)):
     finally:
         if path:
             path.unlink(missing_ok=True)
+
+
+@app.get("/api/media/music-styles")
+def music_styles():
+    """Styles for the local procedural music generator (rule-based, not AI)."""
+    return {"styles": [{"id": sid, "label": cfg["label"], "bpm": cfg["bpm"]}
+                       for sid, cfg in musicgen.STYLES.items()],
+            "keys": list(musicgen.KEYS),
+            "method": "sintesis prosedural lokal (rule-based, bukan model AI)"}
+
+
+@app.post("/api/media/generate-music")
+def media_generate_music(req: MusicGenIn):
+    """Generate a local backing track (WAV). Procedural synthesis, honestly
+    labelled — no neural model, no download, no cost."""
+    try:
+        path, meta = musicgen.generate(style=req.style, key=req.key,
+                                       bpm=req.bpm, bars=req.bars,
+                                       seed=req.seed)
+    except musicgen.MusicGenError as exc:
+        raise HTTPException(422, str(exc))
+    filename = f"ace-musik-{meta['style']}-{meta['key']}-{meta['bpm']}bpm.wav"
+    return FileResponse(path, filename=filename, media_type="audio/wav",
+                        headers={"X-Music-Method": "procedural-local",
+                                 "X-Music-Duration": str(meta["duration_seconds"])},
+                        background=BackgroundTask(
+                            lambda: path.unlink(missing_ok=True)))
 
 
 @app.post("/api/media/burn-subtitles")

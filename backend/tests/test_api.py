@@ -443,3 +443,24 @@ def test_skill_instructions_have_quality_checklist():
     detail = client.get("/api/skills/skill-creator-hook-generator").json()
     assert "Quality checklist" in detail["instructions"]
     assert "Anti-patterns" in detail["instructions"]
+
+
+def test_generate_music_local_procedural():
+    styles = client.get("/api/media/music-styles").json()
+    assert {s["id"] for s in styles["styles"]} == {
+        "pop", "lofi", "cinematic", "energetic"}
+    assert "bukan model AI" in styles["method"]
+    resp = client.post("/api/media/generate-music", json={
+        "style": "lofi", "key": "D", "bars": 2, "seed": 7})
+    assert resp.status_code == 200
+    assert resp.headers["x-music-method"] == "procedural-local"
+    assert resp.content[:4] == b"RIFF" and resp.content[8:12] == b"WAVE"
+    assert len(resp.content) > 100_000  # real audio, not a stub
+    # Same seed -> identical track (reproducible for creators).
+    again = client.post("/api/media/generate-music", json={
+        "style": "lofi", "key": "D", "bars": 2, "seed": 7})
+    assert again.content == resp.content
+    bad = client.post("/api/media/generate-music", json={"style": "metal"})
+    assert bad.status_code == 422
+    too_long = client.post("/api/media/generate-music", json={"bars": 99})
+    assert too_long.status_code == 422
