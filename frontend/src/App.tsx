@@ -153,6 +153,62 @@ function ToolCard({ tool, go }: { tool: Tool; go: Go }) {
   );
 }
 
+
+function QuickUtilities() {
+  const [text, setText] = useState('');
+  const [url, setUrl] = useState('');
+  const [campaign, setCampaign] = useState('');
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const sentences = text.split(/[.!?]+/).filter((s) => s.trim()).length;
+  const avgSentence = sentences ? (words / sentences).toFixed(1) : '0';
+  const readMinutes = Math.max(1, Math.round(words / 180));
+  const speakSeconds = Math.round(words / 2.5);
+  const readability = !words ? '—'
+    : Number(avgSentence) <= 12 ? 'Sangat mudah dibaca'
+    : Number(avgSentence) <= 18 ? 'Mudah dibaca'
+    : Number(avgSentence) <= 25 ? 'Sedang — pertimbangkan kalimat lebih pendek'
+    : 'Berat — pecah kalimat panjang';
+  const utm = (() => {
+    if (!url.trim()) return '';
+    try {
+      const u = new URL(url.trim());
+      u.searchParams.set('utm_source', 'tiktok');
+      u.searchParams.set('utm_medium', 'affiliate');
+      if (campaign.trim()) u.searchParams.set('utm_campaign',
+        campaign.trim().toLowerCase().replace(/\s+/g, '-'));
+      return u.toString();
+    } catch { return 'URL tidak valid.'; }
+  })();
+  const disclosure = 'Disclosure: tautan di konten ini adalah tautan affiliate. ' +
+    'Saya dapat komisi bila Anda membeli melalui tautan tersebut, tanpa biaya ' +
+    'tambahan untuk Anda. Harga dan ketersediaan dapat berubah — cek halaman produk.';
+  return (
+    <div className="panel">
+      <h3>Utilitas Cepat Lokal</h3>
+      <p className="muted">Deterministik, tanpa model AI, tanpa internet.</p>
+      <label className="field"><span>Analisis teks / skrip</span>
+        <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder="Tempel skrip atau caption di sini…" /></label>
+      <p className="muted">{words} kata · {sentences} kalimat · rata-rata {avgSentence} kata/kalimat ·
+        ±{readMinutes} menit baca · ±{speakSeconds} detik dibacakan · {readability}</p>
+      <div className="actions wrap">
+        <input className="grow" placeholder="URL produk untuk UTM affiliate"
+               value={url} onChange={(e) => setUrl(e.target.value)} />
+        <input placeholder="Nama kampanye" value={campaign}
+               onChange={(e) => setCampaign(e.target.value)} />
+      </div>
+      {utm && <pre className="prompt-box">{utm}</pre>}
+      <div className="actions">
+        <button className="btn small" onClick={() => navigator.clipboard.writeText(disclosure)}>
+          Salin Disclosure Affiliate</button>
+        {utm.startsWith('http') && (
+          <button className="btn small" onClick={() => navigator.clipboard.writeText(utm)}>
+            Salin URL UTM</button>)}
+      </div>
+    </div>
+  );
+}
+
 function Dashboard({ go }: { go: Go }) {
   const [system, setSystem] = useState<Record<string, unknown> | null>(null);
   useEffect(() => { api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, []);
@@ -195,6 +251,8 @@ function Dashboard({ go }: { go: Go }) {
       <h2 className="section-title">Langsung bisa dipakai — tanpa model AI</h2>
       <p className="muted">Utilitas deterministik lokal berikut bekerja sekarang juga, bahkan sebelum Ollama terpasang.</p>
       <div className="tool-grid">{localTools.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>
+      <h2 className="section-title">Utilitas cepat</h2>
+      <QuickUtilities />
     </section>
   );
 }

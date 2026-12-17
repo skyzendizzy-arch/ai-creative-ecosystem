@@ -8,6 +8,8 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Utilitas cepat lokal di Dashboard: analisis kata/keterbacaan/estimasi
+  durasi bicara, pembuat URL UTM affiliate, dan disclosure affiliate siap salin.
 - Pengerasan keamanan: field kode bersarang di manifest skill ditolak,
   batas ukuran input/proyek/PDF, header CSP, tes regresi keamanan.
 - 5 template proyek siap pakai (skrip, review affiliate jujur, kalender
