@@ -1060,15 +1060,17 @@ function ModelsPage() {
   return (
     <section>
       <h1 className="page-title">Model AI</h1>
-      <p className="muted">Model AI berjalan lokal via Ollama (gratis, open-source). Provider eksternal
-        bersifat opsional dan tidak pernah menjadi syarat fungsi inti.</p>
+      <p className="muted">Model AI adalah "otak" yang menulis untukmu. Di sini ia berjalan
+        di perangkatmu sendiri (lewat Ollama, gratis) — jadi tulisanmu tidak
+        dikirim ke mana-mana. Tanpa model pun, Media Lab dan tools lokal
+        tetap bisa dipakai.</p>
       {error && <div className="banner warn">{error}</div>}
       {info && (
         <>
           <div className="panel">
-            <h3>Ollama {info.ollama.available
-              ? <span className="mode-badge local">terdeteksi</span>
-              : <span className="mode-badge media">belum terdeteksi</span>}</h3>
+            <h3>Status otak AI {info.ollama.available
+              ? <span className="mode-badge local">siap dipakai</span>
+              : <span className="mode-badge media">belum terpasang</span>}</h3>
             <p className="muted">Alamat: <code>{info.ollama.url}</code>
               {info.ram_gb ? ` · RAM perangkat terdeteksi: ${info.ram_gb} GB` : ''}</p>
             <div className="actions">
@@ -1080,13 +1082,18 @@ function ModelsPage() {
             {info.ollama.models.length > 0
               ? <p>Model terpasang: {info.ollama.models.map((m) => <code key={m}>{m} </code>)}</p>
               : <div>
-                  <p>Belum ada model. Langkah pemasangan (sekali saja):</p>
+                  <p>Belum ada otak AI terpasang. Pasang sekali saja, gratis:</p>
                   <ol>
-                    <li>Pasang Ollama dari <a href="https://ollama.com" target="_blank" rel="noreferrer">ollama.com</a> (Windows/macOS/Linux).</li>
-                    <li>Unduh model sesuai RAM, misalnya <code>ollama pull llama3.2:3b</code> (ringan)
-                        atau <code>ollama pull llama3.1:8b</code> (kualitas lebih baik).</li>
-                    <li>Muat ulang halaman ini — model akan terdeteksi otomatis.</li>
+                    <li>Unduh dan pasang <a href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a> seperti aplikasi biasa.</li>
+                    <li>Buka Terminal/CMD, lalu ketik salah satu perintah ini dan tekan Enter:
+                      <br /><code>ollama pull llama3.2:3b</code> — ringan, untuk RAM 4 GB
+                      <br /><code>ollama pull qwen2.5:7b</code> — Bahasa Indonesia bagus, untuk RAM 8 GB
+                      <br /><code>ollama pull llama3.1:8b</code> — kualitas lebih baik, untuk RAM 8 GB</li>
+                    <li>Tunggu unduhan selesai, lalu muat ulang halaman ini.</li>
                   </ol>
+                  <p className="muted small">Tidak yakin RAM perangkatmu berapa?
+                    Lihat rekomendasi di bawah — yang bertanda cocok untuk
+                    perangkat ini adalah pilihan aman.</p>
                 </div>}
             <p className="muted small">Provider eksternal (OpenAI-compatible): {info.external.available
               ? `aktif (${info.external.models.join(', ')})` : 'nonaktif'} — {info.external.note}
