@@ -888,6 +888,36 @@ function MediaPage() {
   const [bpmResult, setBpmResult] = useState('');
   const [srtText, setSrtText] = useState('');
   const [ocrText, setOcrText] = useState('');
+  const [speakerText, setSpeakerText] = useState('');
+  const runSmartCrop = async () => {
+    setBusy(true); setError('');
+    try {
+      const resp = await upload('/api/media/smart-crop');
+      if (resp) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'ace-smart-crop-9x16.mp4'; a.click();
+        URL.revokeObjectURL(url);
+        if (resp.headers.get('X-Fallback-Center') === 'true') {
+          setError('Tidak ada wajah terdeteksi — crop memakai tengah frame.');
+        }
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
+  const runDiarize = async () => {
+    setBusy(true); setError('');
+    try {
+      const resp = await upload('/api/media/diarize', { language });
+      if (resp) {
+        const d = await resp.json();
+        setSpeakerText(d.segments.map((s: { speaker: string; start: number; text: string }) =>
+          `[${s.start.toFixed(1)}s] ${s.speaker}: ${s.text}`).join('\n'));
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    finally { setBusy(false); }
+  };
   const runOcr = async () => {
     setBusy(true); setError('');
     try {
@@ -1053,6 +1083,19 @@ function MediaPage() {
         <button className="btn primary" disabled={busy || !file} onClick={runOcr}>
           {busy ? 'Memproses…' : 'Ekstrak Teks dari Gambar'}</button>
         {ocrText && <pre className="prompt-box">{ocrText}</pre>}
+      </div>
+      <div className="panel">
+        <h3>Smart Crop Wajah & Label Pembicara</h3>
+        <p className="muted">Crop vertikal 9:16 mengikuti posisi wajah (deteksi klasik
+          OpenCV; tanpa wajah = tengah frame). Label pembicara adalah estimasi dari
+          pitch suara, bukan diarization AI — terbaik bila suara pembicara berbeda jelas.</p>
+        <div className="actions wrap">
+          <button className="btn primary" disabled={busy || !file} onClick={runSmartCrop}>
+            Smart Crop 9:16 & Unduh</button>
+          <button className="btn" disabled={busy || !file} onClick={runDiarize}>
+            Transkripsi + Label Pembicara</button>
+        </div>
+        {speakerText && <pre className="prompt-box">{speakerText}</pre>}
       </div>
       <div className="panel">
         <h3>Auto-Clipper — Usulan Klip Otomatis</h3>

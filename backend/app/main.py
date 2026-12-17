@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import background, bpm as bpm_module, clipper, db, exporters, local_tools, media, ocr, providers, transcription
+from . import background, bpm as bpm_module, clipper, db, exporters, local_tools, media, ocr, providers, smartcrop, speakers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -761,6 +761,70 @@ async def media_ocr(file: UploadFile = File(...)):
         raise
     except Exception as exc:
         raise HTTPException(500, f"OCR gagal: {exc}")
+    finally:
+        if path:
+            path.unlink(missing_ok=True)
+
+
+@app.post("/api/media/face-track")
+async def media_face_track(file: UploadFile = File(...)):
+    """Detect face positions over time (classical OpenCV Haar)."""
+    path = None
+    try:
+        path = media.save_upload(file.filename or "", await file.read())
+        if path.suffix.lower() not in media.VIDEO_EXT:
+            raise HTTPException(422, "Hanya file video yang didukung.")
+        return {"filename": file.filename, **smartcrop.analyze_faces(path)}
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    except smartcrop.SmartCropUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    finally:
+        if path:
+            path.unlink(missing_ok=True)
+
+
+@app.post("/api/media/smart-crop")
+async def media_smart_crop(file: UploadFile = File(...)):
+    """Crop to vertical 9:16 centered on the detected face (median)."""
+    src = None
+    try:
+        src = media.save_upload(file.filename or "", await file.read())
+        if src.suffix.lower() not in media.VIDEO_EXT:
+            raise HTTPException(422, "Hanya file video yang didukung.")
+        dst, info = smartcrop.smart_crop_vertical(src)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    except smartcrop.SmartCropUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    finally:
+        if src:
+            src.unlink(missing_ok=True)
+    return FileResponse(dst, filename="ace-smart-crop-9x16.mp4",
+                        headers={"X-Face-Samples": str(info["face_count_samples"]),
+                                 "X-Fallback-Center": str(info["fallback_center"]).lower()},
+                        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
+@app.post("/api/media/diarize")
+async def media_diarize(file: UploadFile = File(...),
+                        language: str = Form("")):
+    """Transcribe + label speakers by pitch heuristic (estimate, not AI
+    diarization). Works best when voices differ clearly."""
+    path = None
+    try:
+        path = media.save_upload(file.filename or "", await file.read())
+        result = transcription.transcribe(path, language=language.strip())
+        labelled = speakers.label_speakers(path, result["segments"])
+        return {"filename": file.filename, "language": result["language"],
+                "method": "estimasi pitch klasik (bukan diarization AI)",
+                "segments": labelled}
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    except transcription.TranscriptionUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    except Exception as exc:
+        raise HTTPException(500, f"Label pembicara gagal: {exc}")
     finally:
         if path:
             path.unlink(missing_ok=True)

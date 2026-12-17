@@ -8,6 +8,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- Smart crop vertikal mengikuti wajah (OpenCV Haar, opsional) dengan fallback
+  tengah frame yang dilaporkan.
+- Label pembicara dari estimasi pitch (heuristik jujur, bukan diarization AI).
 - Pemisahan vokal/instrumental stereo klasik mid/side (dilabeli bukan AI stem).
 - Ekspor proyek ke DOCX dan PDF dengan struktur Markdown.
 - 5 template workflow multi-agent siap pakai di Agent Center.
