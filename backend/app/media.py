@@ -141,6 +141,19 @@ OPERATIONS = {
     "spectrogram-png": (".png", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
         "-lavfi", "showspectrumpic=s=1280x480:legend=1",
         "-frames:v", "1", str(d)]),
+    # Classical FFT denoising for voice recordings (NOT AI denoise).
+    "denoise-audio-mp3": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vn", "-af", "afftdn=nf=-25,highpass=f=70", "-q:a", "2", str(d)]),
+    "denoise-video": (".mp4", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-c:v", "copy", "-af", "afftdn=nf=-25,highpass=f=70",
+        "-c:a", "aac", str(d)]),
+    # Voice clarity: gentle compression + presence EQ for speech.
+    "voice-clarity-mp3": (".mp3", lambda s, d: ["ffmpeg", "-y", "-i", str(s),
+        "-vn", "-af",
+        "highpass=f=80,equalizer=f=3000:t=q:w=1:g=3,"
+        "acompressor=threshold=-18dB:ratio=3:attack=5:release=150,"
+        "loudnorm=I=-16:TP=-1.5:LRA=11",
+        "-ar", "48000", "-q:a", "2", str(d)]),
 }
 
 
