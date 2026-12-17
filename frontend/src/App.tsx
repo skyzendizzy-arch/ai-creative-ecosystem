@@ -2003,9 +2003,9 @@ function SettingsPage({ theme, setTheme }: {
       </div>
       <div className="panel">
         <h3>Mode web — alamat backend</h3>
-        <p className="muted small">Kosongkan untuk mode lokal. Bila frontend ini di-hosting
-          statis (GitHub Pages/Netlify/Vercel), isi alamat backend Anda sendiri
-          (mis. lewat Cloudflare Tunnel/Tailscale) lalu muat ulang.</p>
+        <p className="muted small">Untuk pemakaian biasa di perangkat ini, kosongkan saja.
+          Bagian ini hanya untuk pengguna lanjut yang membuka aplikasi dari
+          hosting web dan menghubungkannya ke backend miliknya sendiri.</p>
         <div className="actions">
           <input className="grow" value={apiUrlInput}
                  onChange={(e) => setApiUrlInput(e.target.value)}
@@ -2020,8 +2020,10 @@ function SettingsPage({ theme, setTheme }: {
       </div>
       <div className="panel">
         <h3>Cadangan data</h3>
-        <p className="muted small">Unduh ZIP berisi seluruh data lokal (proyek, workflow,
-          jadwal, akun). Pulihkan kapan pun; database lama disimpan sebagai .bak.</p>
+        <p className="muted small">Simpan salinan seluruh datamu (proyek, alur otomatis,
+          jadwal, akun) dalam satu file ZIP. Kalau pindah perangkat atau ada
+          masalah, pulihkan dari file itu — data lama tetap disimpan sebagai
+          cadangan pengaman.</p>
         <div className="actions">
           <button className="btn" onClick={async () => {
             const token = localStorage.getItem('ace-token') ?? '';
@@ -2048,7 +2050,7 @@ function SettingsPage({ theme, setTheme }: {
         </div>
       </div>
       <div className="panel">
-        <h3>Sistem lokal</h3>
+        <h3>Perangkat ini</h3>
         {system ? (
           <ul>
             <li>Python: {String(system.python)} · Platform: {String(system.platform)}</li>
@@ -2057,16 +2059,17 @@ function SettingsPage({ theme, setTheme }: {
             <li>Folder data: <code>{String(system.data_dir)}</code></li>
           </ul>
         ) : <p className="muted">Backend offline.</p>}
-        <p className="muted small">Konfigurasi lanjutan (port, folder data, provider eksternal opsional)
-          diatur lewat environment variable backend — lihat README. API key tidak pernah disimpan di frontend.</p>
+        <p className="muted small">Pengaturan lanjutan untuk pengguna teknis ada di README.
+          Kunci API tidak pernah disimpan di halaman web ini.</p>
       </div>
       <div className="panel">
         <h3>Prinsip proyek</h3>
         <ul>
-          <li>Open-source first, local-first, privacy-first.</li>
-          <li>Tidak ada API berbayar atau langganan yang wajib untuk fungsi inti.</li>
-          <li>Fitur yang belum selesai ditandai jujur beserta phase-nya — tidak ada tombol palsu.</li>
-          <li>Skill bersifat deklaratif dan tervalidasi; skill pihak ketiga tidak bisa menjalankan kode.</li>
+          <li>Gratis dan terbuka: kode bisa dilihat, dipakai, dan dikembangkan siapa pun.</li>
+          <li>Datamu milikmu: semua diproses di perangkat ini, bukan di server orang lain.</li>
+          <li>Tidak ada biaya atau langganan wajib.</li>
+          <li>Jujur: tidak ada tombol palsu, tidak ada hasil AI karangan.</li>
+          <li>Aman: instruksi tool dari pihak lain tidak bisa menjalankan kode di perangkatmu.</li>
         </ul>
       </div>
     </section>
@@ -2082,15 +2085,16 @@ function DocsPage() {
     ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 5 template siap pakai.'],
     ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, autosave, tag/pengelompokan, pencarian, history, ekspor MD/TXT/JSON/DOCX/PDF.'],
     ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal + editor instruksi berversi.'],
-    ['Phase 8 — Testing & Optimization', 'Berjalan', '42 tes backend + 4 tes E2E Playwright + smoke test lulus.'],
-    ['Phase 9 — Release', 'Berjalan (v0.5.0)', 'Repo GitHub publik, peluncur satu klik, installer desktop, mode web, panduan pengguna & deployment.'],
+    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 4 tes E2E Playwright + smoke test lulus.'],
+    ['Phase 9 — Release', 'Berjalan (v1.6.0)', 'Repo GitHub publik, peluncur satu klik, installer desktop, mode web, panduan pengguna & deployment.'],
   ];
   return (
     <section>
       <h1 className="page-title">Panduan</h1>
-      <p className="muted">Dokumentasi lengkap ada di folder proyek: <code>docs/PLANNING.md</code> (perencanaan
-        & roadmap), <code>docs/ARCHITECTURE.md</code>, <code>docs/SECURITY.md</code>, dan <code>README.md</code>.
-        API interaktif tersedia di <code>http://localhost:8000/docs</code> saat backend berjalan.</p>
+      <p className="muted">Baru pertama kali? Mulai dari Beranda, pilih kebutuhanmu,
+        lalu ikuti panduan di tiap halaman. Panduan lengkap untuk pengguna ada di
+        <code> docs/PANDUAN_PENGGUNA.md</code>; dokumen teknis untuk pengembang di
+        folder <code>docs/</code> dan <code>README.md</code>.</p>
       <div className="list">
         {phases.map(([phase, status, note]) => (
           <div key={phase} className="list-row">
