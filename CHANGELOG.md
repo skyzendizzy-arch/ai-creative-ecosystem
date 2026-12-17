@@ -8,6 +8,9 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [Unreleased]
 
 ### Added
+- 5 template proyek siap pakai (skrip, review affiliate jujur, kalender
+  konten, lirik, brand brief).
+- Uji kecepatan model lokal di Model Manager (kata/detik nyata).
 - `docs/PANDUAN_PENGGUNA.md`: panduan pemula Bahasa Indonesia.
 - Halaman Dokumentasi di aplikasi diperbarui sesuai status phase nyata.
 - Riwayat versi instruksi skill: setiap edit mengarsipkan versi lama,

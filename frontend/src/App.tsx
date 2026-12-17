@@ -720,6 +720,19 @@ function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [query, setQuery] = useState('');
   const [tagFilter, setTagFilter] = useState('');
+  type ProjectTemplate = { id: string; title: string; studio: string;
+    tags: string[]; content: string };
+  const [templates, setTemplates] = useState<ProjectTemplate[]>([]);
+  useEffect(() => {
+    api<{ templates: ProjectTemplate[] }>('/api/projects/templates/list')
+      .then((d) => setTemplates(d.templates)).catch(() => {});
+  }, []);
+  const useTemplate = async (tpl: ProjectTemplate) => {
+    await api('/api/projects', { method: 'POST', body: JSON.stringify({
+      title: tpl.title, studio: tpl.studio, tool_id: 'template',
+      content: tpl.content, tags: tpl.tags }) });
+    setNotice(`Proyek dari template "${tpl.title}" dibuat.`); load();
+  };
   const [selected, setSelected] = useState<Project | null>(null);
   const [notice, setNotice] = useState('');
   const load = useCallback(() => {
@@ -747,6 +760,12 @@ function ProjectsPage() {
       <h1 className="page-title">My Projects</h1>
       <p className="muted">Hasil AI yang Anda simpan, tersimpan lokal di SQLite pada perangkat Anda.</p>
       {notice && <div className="banner ok">{notice}</div>}
+      <div className="actions wrap" style={{ marginBottom: 12 }}>
+        <span className="muted">Buat dari template:</span>
+        {templates.map((tpl) => (
+          <button key={tpl.id} className="btn small" onClick={() => useTemplate(tpl)}>
+            {tpl.title}</button>))}
+      </div>
       {tagFilter && (
         <div className="banner info">Filter tag: #{tagFilter}{' '}
           <button className="link-btn inline" onClick={() => setTagFilter('')}>hapus filter</button></div>)}
@@ -851,6 +870,20 @@ interface ModelInfo {
 function ModelsPage() {
   const [info, setInfo] = useState<ModelInfo | null>(null);
   const [error, setError] = useState('');
+  const [bench, setBench] = useState('');
+  const [benchBusy, setBenchBusy] = useState(false);
+  const runBenchmark = async () => {
+    setBenchBusy(true); setBench('');
+    try {
+      const d = await api<{ model: string; elapsed_seconds: number; words: number;
+        words_per_second: number; sample: string }>('/api/models/benchmark', {
+        method: 'POST', body: JSON.stringify({ inputs: {} }) });
+      setBench(`Model ${d.model}: ${d.words} kata dalam ${d.elapsed_seconds} detik ` +
+        `(±${d.words_per_second} kata/detik)\n\n${d.sample}`);
+    } catch (e) {
+      setBench(e instanceof Error ? e.message : 'Benchmark gagal.');
+    } finally { setBenchBusy(false); }
+  };
   useEffect(() => {
     api<ModelInfo>('/api/models').then(setInfo)
       .catch(() => setError('Backend offline — status model tidak bisa diperiksa.'));
@@ -869,6 +902,12 @@ function ModelsPage() {
               : <span className="mode-badge media">belum terdeteksi</span>}</h3>
             <p className="muted">Alamat: <code>{info.ollama.url}</code>
               {info.ram_gb ? ` · RAM perangkat terdeteksi: ${info.ram_gb} GB` : ''}</p>
+            <div className="actions">
+              <button className="btn" disabled={benchBusy || !info.ollama.available}
+                      onClick={runBenchmark}>
+                {benchBusy ? 'Menguji…' : 'Uji Kecepatan Model'}</button>
+            </div>
+            {bench && <pre className="prompt-box">{bench}</pre>}
             {info.ollama.models.length > 0
               ? <p>Model terpasang: {info.ollama.models.map((m) => <code key={m}>{m} </code>)}</p>
               : <div>

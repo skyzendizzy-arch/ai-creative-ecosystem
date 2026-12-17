@@ -403,3 +403,14 @@ def test_skill_version_history_and_restore():
     finally:
         client.put(f"/api/skills/{skill_id}/instructions",
                    json={"instructions": original})
+
+
+def test_project_templates_and_benchmark_honesty():
+    templates = client.get("/api/projects/templates/list").json()["templates"]
+    assert len(templates) == 5
+    assert all(t["content"].startswith("#") for t in templates)
+    resp = client.post("/api/models/benchmark", json={"inputs": {}})
+    # Without Ollama in CI this must be an honest 503; with a model, 200.
+    assert resp.status_code in (200, 503)
+    if resp.status_code == 200:
+        assert resp.json()["words_per_second"] > 0

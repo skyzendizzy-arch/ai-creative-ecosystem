@@ -908,3 +908,48 @@ def restore_skill_version(skill_id: str, version_id: str):
     registry.reload()
     return {"skill_id": skill_id, "restored": version_id,
             "valid": registry.get(skill_id).valid}
+
+
+PROJECT_TEMPLATES = [
+    {"id": "skrip-video-pendek", "title": "Skrip Video Pendek",
+     "studio": "creator", "tags": ["video", "skrip"],
+     "content": "# Skrip Video Pendek\n\n## Hook (0-3 detik)\n\n## Isi (3-45 detik)\n\n## CTA (45-60 detik)\n\n## Caption\n\n## Hashtag\n"},
+    {"id": "review-affiliate", "title": "Review Affiliate Jujur",
+     "studio": "affiliate", "tags": ["affiliate", "review"],
+     "content": "# Review Produk\n\n> Disclosure: tautan affiliate — saya dapat komisi tanpa biaya tambahan untuk Anda.\n\n## Fakta produk (dari sumber resmi)\n- Nama:\n- Harga saat dicek:\n- Spesifikasi:\n\n## Pengalaman pemakaian\n\n## Kelebihan\n\n## Kekurangan\n\n## Kesimpulan & untuk siapa\n"},
+    {"id": "kalender-konten", "title": "Kalender Konten 7 Hari",
+     "studio": "creator", "tags": ["kalender", "konten"],
+     "content": "# Kalender Konten\n\n| Hari | Topik | Format | Hook | Status |\n| --- | --- | --- | --- | --- |\n| Senin |  |  |  |  |\n| Selasa |  |  |  |  |\n| Rabu |  |  |  |  |\n| Kamis |  |  |  |  |\n| Jumat |  |  |  |  |\n| Sabtu |  |  |  |  |\n| Minggu |  |  |  |  |\n"},
+    {"id": "lirik-lagu", "title": "Lirik Lagu",
+     "studio": "music", "tags": ["musik", "lirik"],
+     "content": "# Judul Lagu\n\n**Genre/tempo:** \n**Kunci & chord:** \n\n## Verse 1\n\n## Pre-Chorus\n\n## Chorus\n\n## Verse 2\n\n## Bridge\n\n## Chorus (akhir)\n"},
+    {"id": "brand-brief", "title": "Brand Brief",
+     "studio": "design", "tags": ["brand", "desain"],
+     "content": "# Brand Brief\n\n## Nama & tagline\n\n## Target audiens\n\n## Kepribadian brand\n\n## Palet warna (HEX)\n\n## Tipografi\n\n## Do & Don't\n"},
+]
+
+
+@app.get("/api/projects/templates/list")
+def project_templates():
+    return {"templates": PROJECT_TEMPLATES}
+
+
+@app.post("/api/models/benchmark")
+async def model_benchmark(payload: ExecuteRequest):
+    """Time a short local generation. Honest 503 when no model is present;
+    speed is words/second of the actual reply, not a marketing number."""
+    import time
+    started = time.perf_counter()
+    try:
+        text, provider, model = await providers.generate(
+            "Jawab singkat dalam Bahasa Indonesia.",
+            "Tulis satu paragraf pendek tentang kreator konten Indonesia.",
+            model=payload.model, provider=payload.provider)
+    except providers.ProviderUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    elapsed = time.perf_counter() - started
+    words = len(text.split())
+    return {"provider": provider, "model": model,
+            "elapsed_seconds": round(elapsed, 2), "words": words,
+            "words_per_second": round(words / elapsed, 1) if elapsed else None,
+            "sample": text[:400]}
