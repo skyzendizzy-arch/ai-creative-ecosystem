@@ -1,4 +1,4 @@
-# Status Proyek — v4.0.0 (2026-12-18)
+# Status Proyek — v5.2.0 (2026-12-18)
 
 AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
 92 tools · 6 studio · 92 AI Skills (87 dengan persona + metrik sukses) · Media Lab 50+ operasi lokal ·
