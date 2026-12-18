@@ -30,6 +30,12 @@ MUSIC_TEMPOS = {"pelan": 0.85, "sedang": 1.0, "cepat": 1.15}
 MUSIC_VOLUME_MAX = 80  # percent; background stays below the main voice
 
 ASPECTS = {"9:16": (1080, 1920), "1:1": (1080, 1080), "16:9": (1920, 1080)}
+# Plain-language caption placement. Defaults (bawah/sedang) match the
+# look recipes from before these choices existed.
+CAPTION_POSITIONS = ("atas", "tengah", "bawah")
+CAPTION_SIZES = {"kecil": 0.04, "sedang": 0.052, "besar": 0.068}
+# One-click fixes the review can offer, all local rule-based operations.
+FIXES = ("naikkan-volume", "rapikan-volume", "potong-hening")
 MAX_SCENES = 12
 WORDS_PER_SECOND = 2.2  # comfortable narration pace, for duration estimates
 
@@ -84,8 +90,13 @@ def scene_seconds(scene: str) -> float:
 
 
 def _scene_image(src: Path, text: str, title: str, width: int,
-                 height: int) -> Path:
-    """Cover-crop one user image and draw the scene text on a dark band."""
+                 height: int, caption_position: str = "bawah",
+                 caption_size: str = "sedang") -> Path:
+    """Cover-crop one user image and draw the scene text on a dark band.
+
+    ``caption_position`` is atas/tengah/bawah and ``caption_size`` is
+    kecil/sedang/besar, exactly as the user picked them in the UI.
+    """
     from PIL import Image, ImageDraw
     img = Image.open(src).convert("RGB")
     scale = max(width / img.width, height / img.height)
@@ -96,7 +107,7 @@ def _scene_image(src: Path, text: str, title: str, width: int,
     img = img.crop((left, top, left + width, top + height))
     draw = ImageDraw.Draw(img, "RGBA")
     margin = round(width * 0.07)
-    font_size = max(34, round(width * 0.052))
+    font_size = max(28, round(width * CAPTION_SIZES[caption_size]))
     font = _font(font_size)
     # Caption band; skipped entirely when the user cleared this
     # scene's caption (the title below still shows on scene one).
@@ -114,7 +125,16 @@ def _scene_image(src: Path, text: str, title: str, width: int,
         lines = lines[:6]
         line_h = round(font_size * 1.3)
         band_h = line_h * len(lines) + round(font_size * 1.2)
-        band_top = height - band_h - round(height * 0.06)
+        if caption_position == "atas":
+            # Below the title band when scene one shows a title.
+            band_top = round(height * 0.06)
+            if title.strip():
+                band_top = max(band_top, round(height * 0.05)
+                               + round(width * 0.07) + round(height * 0.02))
+        elif caption_position == "tengah":
+            band_top = round((height - band_h) / 2)
+        else:  # bawah, the long-standing default
+            band_top = height - band_h - round(height * 0.06)
         draw.rounded_rectangle(
             [margin // 2, band_top, width - margin // 2, band_top + band_h],
             radius=28, fill=(10, 10, 16, 178))
@@ -180,7 +200,9 @@ def _background_music(music: dict, total_seconds: float) -> tuple[Path, dict]:
 def short_video(images: list[Path], script: str, aspect: str = "9:16",
                 title: str = "", audio: Path | None = None,
                 music: dict | None = None,
-                captions: list[str] | None = None) -> dict:
+                captions: list[str] | None = None,
+                caption_position: str = "bawah",
+                caption_size: str = "sedang") -> dict:
     """Assemble a short video from the user's own images + script.
 
     Returns {"path": Path, "scenes": [...], "duration_seconds": float}.
@@ -199,6 +221,12 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
             "Pasang FFmpeg (gratis) lalu coba lagi — panduan ada di README.")
     if aspect not in ASPECTS:
         raise media.MediaError("Ukuran video harus 9:16, 1:1, atau 16:9.")
+    if caption_position not in CAPTION_POSITIONS:
+        raise media.MediaError(
+            "Posisi teks caption harus atas, tengah, atau bawah.")
+    if caption_size not in CAPTION_SIZES:
+        raise media.MediaError(
+            "Ukuran teks caption harus kecil, sedang, atau besar.")
     if not 1 <= len(images) <= 12:
         raise media.MediaError("Pilih 1-12 gambar milikmu untuk video ini.")
     scenes = split_scenes(script)
@@ -234,7 +262,8 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
             try:
                 scene_files.append(_scene_image(
                     images[i % len(images)], caption,
-                    title if i == 0 else "", width, height))
+                    title if i == 0 else "", width, height,
+                    caption_position, caption_size))
             except Exception:
                 raise media.MediaError(
                     "Salah satu gambar tidak bisa dibaca. Pilih gambar "
@@ -286,6 +315,8 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
                 "Video gagal dibuat. Periksa gambar dan file suaranya, "
                 "lalu coba lagi.")
         return {"path": dst, "scenes": scenes, "captions": shown_captions,
+                "caption_position": caption_position,
+                "caption_size": caption_size,
                 "durations": durations, "duration_seconds": total,
                 "aspect": aspect, "has_audio": audio is not None,
                 "music": music_meta}
@@ -329,9 +360,12 @@ def review_media(path: Path) -> dict:
     audio = next((s for s in info["streams"] if s["type"] == "audio"), None)
     checks: list[dict] = []
 
-    def add(name: str, status: str, detail: str, saran: str = "") -> None:
+    def add(name: str, status: str, detail: str, saran: str = "",
+            fix: str = "") -> None:
+        # ``fix`` names a real one-click repair the UI can offer for
+        # this exact finding (see fix_media); empty when there is none.
         checks.append({"name": name, "status": status,
-                       "detail": detail, "saran": saran})
+                       "detail": detail, "saran": saran, "fix": fix})
 
     if duration <= 0:
         add("Durasi", "warn", "Durasi tidak terbaca.",
@@ -378,20 +412,44 @@ def review_media(path: Path) -> dict:
             add("Suara", "info", "Ada suara, tapi levelnya tidak terukur.")
         elif mean < -35:
             add("Suara", "warn", f"Suara sangat pelan (rata-rata {mean:.0f} dB).",
-                "Naikkan volume lewat operasi normalisasi volume di Media Lab.")
+                "Klik tombol Naikkan Volume & Buat Ulang di bawah — "
+                "volumenya dirapikan ke level standar platform, di "
+                "perangkat ini juga.",
+                fix="naikkan-volume")
         elif peak is not None and peak > -0.5:
             add("Suara", "warn",
                 f"Suara nyaris pecah di bagian terkeras ({peak:.1f} dB).",
-                "Turunkan sedikit atau pakai normalisasi volume di Media Lab.")
+                "Klik tombol Rapikan Volume & Buat Ulang di bawah — "
+                "bagian terkerasnya diturunkan ke batas aman, di "
+                "perangkat ini juga.",
+                fix="rapikan-volume")
         else:
             add("Suara", "ok",
                 f"Level suara wajar (rata-rata {mean:.0f} dB).")
         if duration > 0:
-            silent = sum(s["duration"] for s in media.detect_silence(path))
+            segments = media.detect_silence(path)
+            silent = sum(s["duration"] for s in segments)
+            # Only leading/trailing silence can be trimmed safely in
+            # one click without cutting into the middle of the video.
+            edge = _edge_silence(segments, duration)
             if silent / duration > 0.35:
+                if edge:
+                    add("Jeda hening", "warn",
+                        f"Sekitar {silent:.0f} detik hening dari {duration:.0f} detik, "
+                        "termasuk di awal/akhir video.",
+                        "Klik tombol Potong Hening di Awal/Akhir di bawah — "
+                        "bagian hening di ujungnya saja yang dibuang.",
+                        fix="potong-hening")
+                else:
+                    add("Jeda hening", "warn",
+                        f"Sekitar {silent:.0f} detik hening dari {duration:.0f} detik.",
+                        "Potong jeda panjangnya, atau pakai operasi hapus jeda hening di Media Lab.")
+            elif edge and edge[0] + edge[1] >= 2.0:
                 add("Jeda hening", "warn",
-                    f"Sekitar {silent:.0f} detik hening dari {duration:.0f} detik.",
-                    "Potong jeda panjangnya, atau pakai operasi hapus jeda hening di Media Lab.")
+                    f"Ada hening {edge[0] + edge[1]:.0f} detik di awal/akhir video.",
+                    "Klik tombol Potong Hening di Awal/Akhir di bawah — "
+                    "bagian hening di ujungnya saja yang dibuang.",
+                    fix="potong-hening")
             else:
                 add("Jeda hening", "ok", "Jeda hening masih wajar.")
 
@@ -404,3 +462,81 @@ def review_media(path: Path) -> dict:
                     if warn_count == 0 else
                     f"Ada {warn_count} hal yang sebaiknya dicek sebelum posting."),
     }
+
+
+def _edge_silence(segments: list[dict],
+                  duration: float) -> tuple[float, float] | None:
+    """(leading, trailing) silent seconds at the file's edges, or None.
+
+    A segment counts as edge silence only when it touches the very
+    start/end and lasts at least a second, so trimming it can never
+    cut into real content.
+    """
+    leading = trailing = 0.0
+    for seg in segments:
+        if seg["start"] <= 0.15 and seg["duration"] >= 1.0:
+            leading = max(leading, seg["end"])
+        if seg["end"] >= duration - 0.15 and seg["duration"] >= 1.0:
+            trailing = max(trailing, duration - seg["start"])
+    if leading == 0.0 and trailing == 0.0:
+        return None
+    return (round(leading, 2), round(trailing, 2))
+
+
+def fix_media(path: Path, fix: str) -> Path:
+    """Apply one review finding's repair locally (rule-based, not AI).
+
+    ``naikkan-volume`` / ``rapikan-volume`` reuse the Media Lab
+    loudness-normalization operation (-14 LUFS, the level short-video
+    platforms target). ``potong-hening`` trims only the silent head
+    and tail the review measured. Returns the new file; the original
+    is left untouched.
+    """
+    if fix not in FIXES:
+        raise media.MediaError(
+            "Perbaikan itu tidak dikenal. Periksa hasilmu lagi, lalu "
+            "pakai tombol perbaikan yang muncul di sana.")
+    if not media.ffmpeg_available():
+        raise media.MediaError(
+            "Bagian pengolah video belum terpasang di perangkat ini. "
+            "Pasang FFmpeg (gratis) lalu coba lagi — panduan ada di README.")
+    info = media.probe(path)
+    has_video = any(s["type"] == "video" for s in info["streams"])
+    has_audio = any(s["type"] == "audio" for s in info["streams"])
+    if not has_audio:
+        raise media.MediaError(
+            "File ini tidak punya suara, jadi tidak ada yang bisa "
+            "diperbaiki dari sisi suara.")
+    if fix in ("naikkan-volume", "rapikan-volume"):
+        operation = ("normalize-loudness-video" if has_video
+                     else "normalize-loudness-mp3")
+        return media.convert(path, operation)
+    # potong-hening: trim exactly the measured silent edges.
+    duration = info["duration_seconds"]
+    edge = _edge_silence(media.detect_silence(path), duration)
+    if not edge:
+        raise media.MediaError(
+            "Tidak ditemukan hening panjang di awal/akhir file ini, "
+            "jadi tidak ada yang dipotong.")
+    start = max(edge[0] - 0.2, 0.0)  # keep a breath before the sound
+    end = min(duration - edge[1] + 0.2, duration)
+    if end - start < 1.0:
+        raise media.MediaError(
+            "Setelah heningnya dipotong, sisanya terlalu pendek. "
+            "Periksa file aslinya dulu ya.")
+    ext = ".mp4" if has_video else ".mp3"
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}{ext}"
+    cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}",
+           "-to", f"{end:.2f}", "-i", str(path)]
+    if has_video:
+        cmd += ["-c:v", "libx264", "-preset", "fast", "-c:a", "aac"]
+    else:
+        cmd += ["-vn", "-q:a", "2"]
+    cmd.append(str(dst))
+    result = subprocess.run(cmd, capture_output=True, text=True,
+                            timeout=900)
+    if result.returncode != 0 or not dst.exists():
+        dst.unlink(missing_ok=True)
+        raise media.MediaError(
+            "Pemotongan gagal. Periksa file-nya, lalu coba lagi.")
+    return dst

@@ -314,6 +314,8 @@ interface Recipe {
   title: string; script: string; aspect: string;
   music?: MusicChoice | null;
   captions?: string[];
+  captionPosition?: string;
+  captionSize?: string;
 }
 
 export function ShortVideoPage({ goToTool, initialScript = '',
@@ -340,6 +342,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [review, setReview] = useState<Review | null>(null);
   const [reviewBusy, setReviewBusy] = useState(false);
   const [captionEdits, setCaptionEdits] = useState<Record<number, string>>({});
+  const [captionPosition, setCaptionPosition] = useState('bawah');
+  const [captionSize, setCaptionSize] = useState('sedang');
+  const [fixedNote, setFixedNote] = useState('');
   const [saved, setSaved] = useState('');
   const scenes = splitScenesPreview(script);
   // On-screen caption per scene: the script line, unless the user
@@ -357,6 +362,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       images.forEach((f) => form.append('files', f));
       form.append('script', script);
       form.append('captions_json', JSON.stringify(captions));
+      form.append('caption_position', captionPosition);
+      form.append('caption_size', captionSize);
       form.append('aspect', aspect);
       form.append('title', title);
       if (audio) form.append('audio', audio);
@@ -376,6 +383,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       setResultUrl(URL.createObjectURL(blob));
       setResultBlob(blob);
       setReview(null);
+      setFixedNote('');
     } catch (e) {
       setError(e instanceof Error ? e.message
         : 'Mesin aplikasi belum menyala, jadi video belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.');
@@ -441,7 +449,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
 
   const exportRecipe = () => {
     const recipe: Recipe = {
-      title, script, aspect, captions,
+      title, script, aspect, captions, captionPosition, captionSize,
       music: musicStyle === 'none' ? null : {
         style: musicStyle, tempo: musicTempo,
         volume: musicVolume, seed: musicSeed,
@@ -479,6 +487,14 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       }
       setAspect(['9:16', '1:1', '16:9'].includes(parsed.aspect ?? '')
         ? (parsed.aspect as string) : '9:16');
+      // Recipes from before caption placement existed open with the
+      // same look they always had: bawah + sedang.
+      setCaptionPosition(['atas', 'tengah', 'bawah']
+        .includes(parsed.captionPosition ?? '')
+        ? (parsed.captionPosition as string) : 'bawah');
+      setCaptionSize(['kecil', 'sedang', 'besar']
+        .includes(parsed.captionSize ?? '')
+        ? (parsed.captionSize as string) : 'sedang');
       // Recipes from before background music existed have no music
       // field — they open with "tanpa musik", exactly as they were.
       const m = parsed.music;
@@ -561,6 +577,22 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   Kembalikan Caption seperti Naskah</button>
               </div>
             )}
+            <div className="actions wrap">
+              <label className="field grow"><span>Posisi teks caption</span>
+                <select value={captionPosition}
+                        onChange={(e) => setCaptionPosition(e.target.value)}>
+                  <option value="bawah">Di bawah (biasanya paling enak dibaca)</option>
+                  <option value="tengah">Di tengah</option>
+                  <option value="atas">Di atas</option>
+                </select></label>
+              <label className="field grow"><span>Ukuran teks caption</span>
+                <select value={captionSize}
+                        onChange={(e) => setCaptionSize(e.target.value)}>
+                  <option value="kecil">Kecil</option>
+                  <option value="sedang">Sedang</option>
+                  <option value="besar">Besar (paling terbaca di HP)</option>
+                </select></label>
+            </div>
           </>
         )}
         <div className="actions wrap">
@@ -673,7 +705,21 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                 suara, jeda hening, dan bagian hitam sebelum posting —
                 diukur dari file hasilmu, aturan tetap (bukan AI).</span>
             </div>
+            {fixedNote && <div className="banner ok">{fixedNote}</div>}
             {review && <ReviewResult review={review} />}
+            {review && resultBlob && (
+              <FixButtons review={review} source={resultBlob}
+                sourceName="ace-video-pendek.mp4"
+                onFixed={(blob) => {
+                  if (resultUrl) URL.revokeObjectURL(resultUrl);
+                  setResultUrl(URL.createObjectURL(blob));
+                  setResultBlob(blob);
+                  setReview(null);
+                  setFixedNote('Hasil perbaikan sudah menggantikan video '
+                    + 'di atas. Klik Periksa Hasilnya lagi untuk '
+                    + 'memastikan, lalu unduh bila sudah siap.');
+                }} />
+            )}
           </>
         )}
       </div>
@@ -779,7 +825,10 @@ export function BatchQueue({ operation, operationLabel }: {
 
 /* ---------- Periksa hasil sebelum posting ---------- */
 
-interface ReviewCheck { name: string; status: string; detail: string; saran: string }
+interface ReviewCheck {
+  name: string; status: string; detail: string; saran: string;
+  fix?: string;
+}
 interface Review {
   method: string; summary: string; checks: ReviewCheck[];
 }
@@ -804,17 +853,81 @@ export function ReviewResult({ review }: { review: Review }) {
   );
 }
 
+
+const FIX_LABELS: Record<string, string> = {
+  'naikkan-volume': 'Naikkan Volume & Buat Ulang',
+  'rapikan-volume': 'Rapikan Volume & Buat Ulang',
+  'potong-hening': 'Potong Hening di Awal/Akhir & Buat Ulang',
+};
+
+/**
+ * One-click repairs for the exact findings the review measured.
+ * Each button runs a real local operation (loudness normalization /
+ * trimming measured silent edges — rule-based, not AI) and hands the
+ * repaired file back so it can be downloaded and re-checked in place.
+ */
+export function FixButtons({ review, source, sourceName, onFixed }: {
+  review: Review;
+  source: Blob;
+  sourceName: string;
+  onFixed: (blob: Blob) => void;
+}) {
+  const [busyFix, setBusyFix] = useState('');
+  const [error, setError] = useState('');
+  const fixes = review.checks.filter((c) => c.fix && FIX_LABELS[c.fix]);
+  if (!fixes.length) return null;
+
+  const run = async (fix: string) => {
+    setBusyFix(fix); setError('');
+    try {
+      const form = new FormData();
+      form.append('file', source, sourceName);
+      form.append('fix', fix);
+      const resp = await fetch(apiUrl('/api/media/fix'), {
+        method: 'POST', body: form, headers: authHeaders(),
+      });
+      if (!resp.ok) throw new Error(await errorText(resp,
+        'Perbaikan gagal. Pastikan mesin aplikasi menyala, lalu coba lagi.'));
+      onFixed(await resp.blob());
+    } catch (e) {
+      setError(e instanceof Error ? e.message
+        : 'Mesin aplikasi belum menyala, jadi perbaikan belum bisa dibuat.');
+    } finally { setBusyFix(''); }
+  };
+
+  return (
+    <div style={{ marginTop: 10 }}>
+      <p className="muted small">Perbaikan satu klik untuk temuan di atas —
+        dikerjakan di perangkat ini dengan aturan tetap (bukan AI), file
+        aslimu tidak diubah:</p>
+      <div className="actions wrap">
+        {fixes.map((c) => (
+          <button key={c.fix} className="btn primary"
+                  disabled={busyFix !== ''}
+                  onClick={() => run(c.fix as string)}>
+            {busyFix === c.fix ? 'Sedang memperbaiki…'
+              : FIX_LABELS[c.fix as string]}</button>
+        ))}
+      </div>
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}
+
 export function ReviewPanel({ file }: { file: File | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [review, setReview] = useState<Review | null>(null);
+  const [fixedUrl, setFixedUrl] = useState('');
+  const [fixedBlob, setFixedBlob] = useState<Blob | null>(null);
 
-  const run = async () => {
-    if (!file) return;
+  const run = async (override?: Blob) => {
+    const target = override ?? file;
+    if (!target) return;
     setBusy(true); setError(''); setReview(null);
     try {
       const form = new FormData();
-      form.append('file', file);
+      form.append('file', target, file?.name ?? 'hasil.mp4');
       const resp = await fetch(apiUrl('/api/media/review'), {
         method: 'POST', body: form, headers: authHeaders(),
       });
@@ -834,10 +947,30 @@ export function ReviewPanel({ file }: { file: File | null }) {
         dan bagian hitam — diukur dari file aslinya dengan aturan tetap
         (<strong>bukan AI</strong>), lengkap dengan saran perbaikannya.</p>
       {error && <p className="error">{error}</p>}
-      <button className="btn primary" disabled={busy || !file} onClick={run}>
+      <button className="btn primary" disabled={busy || !file}
+              onClick={() => run()}>
         {busy ? 'Sedang memeriksa…' : 'Periksa File Terpilih'}</button>
       {!file && <span className="muted small"> Pilih file dulu di panel atas.</span>}
       {review && <ReviewResult review={review} />}
+      {review && file && (
+        <FixButtons review={review} source={fixedBlob ?? file}
+          sourceName={file.name}
+          onFixed={(blob) => {
+            if (fixedUrl) URL.revokeObjectURL(fixedUrl);
+            setFixedUrl(URL.createObjectURL(blob));
+            setFixedBlob(blob);
+            setReview(null);
+          }} />
+      )}
+      {fixedUrl && (
+        <div className="actions wrap" style={{ marginTop: 10 }}>
+          <a className="btn primary" href={fixedUrl}
+             download="ace-video-diperbaiki.mp4">Unduh Hasil Perbaikan</a>
+          <button className="btn" disabled={busy || !fixedBlob}
+                  onClick={() => fixedBlob && run(fixedBlob)}>
+            Periksa Hasil Perbaikan</button>
+        </div>
+      )}
     </div>
   );
 }

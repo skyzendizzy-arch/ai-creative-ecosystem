@@ -5,6 +5,23 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.10.0] - 2026-12-19
+
+### Added
+- Perbaikan satu klik dari hasil Periksa Hasil, langsung di halaman
+  Video Pendek dan panel Periksa Hasil Media Lab: suara yang terukur
+  terlalu pelan atau nyaris pecah bisa dirapikan volumenya ke level
+  standar platform (normalisasi loudness yang sama dengan Media Lab),
+  dan hening panjang di awal/akhir bisa dipotong ujungnya saja.
+  Semuanya dikerjakan lokal dengan aturan tetap (bukan AI), file asli
+  tidak diubah, dan hasil perbaikan bisa diunduh serta diperiksa ulang
+  di tempat yang sama.
+- Pilihan posisi teks caption Video Pendek (atas/tengah/bawah) dan
+  ukuran teksnya (kecil/sedang/besar), terbukti tergambar sesuai
+  pilihan di video hasil. Resep JSON kini menyimpan pilihan ini;
+  resep lama tetap terbuka dengan tampilan bawaan yang sama
+  (bawah + sedang).
+
 ## [5.9.0] - 2026-12-19
 
 ### Added

@@ -1184,6 +1184,110 @@ def test_short_video_editable_captions(tmp_path):
         assert bad.status_code == 422, (captions_json, bad.text)
 
 
+
+def test_review_fix_and_caption_placement(tmp_path):
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    from PIL import Image
+    from app import guided
+    img = tmp_path / "foto.jpg"
+    Image.new("RGB", (640, 800), (200, 210, 220)).save(img)
+    script = ("Kalimat naskah pertama yang panjang.\n"
+              "Kalimat naskah kedua yang panjang.")
+    # Caption placement is real: the dark band sits where the user
+    # picked, and "besar" draws a taller band than "kecil".
+    def band_rows(path):
+        im = Image.open(path).convert("L")
+        return [y for y in range(im.height)
+                if im.getpixel((im.width // 2, y)) < 80]
+    tops = {}
+    heights = {}
+    for position in ("atas", "tengah", "bawah"):
+        scene = guided._scene_image(img, "Caption posisi saya", "",
+                                    540, 960, position, "sedang")
+        rows = band_rows(scene)
+        assert rows, position
+        tops[position] = rows[0]
+        scene.unlink(missing_ok=True)
+    assert tops["atas"] < 960 * 0.25 < tops["tengah"] < 960 * 0.75 \
+        < tops["bawah"], tops
+    for size in ("kecil", "besar"):
+        scene = guided._scene_image(img, "Caption ukuran saya", "",
+                                    540, 960, "bawah", size)
+        heights[size] = len(band_rows(scene))
+        scene.unlink(missing_ok=True)
+    assert heights["besar"] > heights["kecil"] + 10, heights
+    # Endpoint honours the choices and rejects unknown ones plainly.
+    with open(img, "rb") as f:
+        resp = client.post(
+            "/api/media/short-video",
+            files=[("files", ("foto.jpg", f, "image/jpeg"))],
+            data={"script": script, "caption_position": "atas",
+                  "caption_size": "besar"})
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["x-caption-position"] == "atas"
+    assert resp.headers["x-caption-size"] == "besar"
+    for data in ({"caption_position": "samping"},
+                 {"caption_size": "raksasa"}):
+        with open(img, "rb") as f:
+            bad = client.post(
+                "/api/media/short-video",
+                files=[("files", ("foto.jpg", f, "image/jpeg"))],
+                data={"script": script, **data})
+        assert bad.status_code == 422, (data, bad.text)
+    # A too-quiet result is measured, offered a one-click fix, and the
+    # repaired file really measures louder.
+    quiet = tmp_path / "pelan.wav"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                    "-i", "sine=frequency=220:duration=10",
+                    "-af", "volume=0.01", str(quiet)], check=True)
+    result = guided.short_video([img], script, "9:16", "", audio=quiet)
+    review = guided.review_media(result["path"])
+    suara = next(c for c in review["checks"] if c["name"] == "Suara")
+    assert suara["status"] == "warn" and suara["fix"] == "naikkan-volume", suara
+    before = guided._volume_stats(result["path"])[0]
+    fixed = guided.fix_media(result["path"], "naikkan-volume")
+    after = guided._volume_stats(fixed)[0]
+    assert after > before + 10, (before, after)
+    fixed_review = guided.review_media(fixed)
+    suara2 = next(c for c in fixed_review["checks"] if c["name"] == "Suara")
+    assert suara2["status"] == "ok", suara2
+    result["path"].unlink(missing_ok=True)
+    fixed.unlink(missing_ok=True)
+    # Leading/trailing silence is offered a trim that really shortens.
+    padded = tmp_path / "berjeda.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                    "-i", "color=c=blue:s=540x960:d=9", "-f", "lavfi",
+                    "-i", "sine=frequency=440:duration=3",
+                    "-filter_complex",
+                    "[1:a]adelay=3000|3000,apad=whole_dur=9[a]",
+                    "-map", "0:v", "-map", "[a]", "-t", "9",
+                    str(padded)], check=True)
+    review = guided.review_media(padded)
+    jeda = next(c for c in review["checks"] if c["name"] == "Jeda hening")
+    assert jeda["fix"] == "potong-hening", jeda
+    trimmed = guided.fix_media(padded, "potong-hening")
+    from app import media as media_module
+    assert media_module.probe(trimmed)["duration_seconds"] < 5.5
+    trimmed.unlink(missing_ok=True)
+    # Fix endpoint: works, and unknown fixes are rejected plainly.
+    with open(padded, "rb") as f:
+        resp = client.post(
+            "/api/media/fix",
+            files={"file": ("berjeda.mp4", f, "video/mp4")},
+            data={"fix": "potong-hening"})
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["x-fix"] == "potong-hening"
+    with open(padded, "rb") as f:
+        bad = client.post(
+            "/api/media/fix",
+            files={"file": ("berjeda.mp4", f, "video/mp4")},
+            data={"fix": "sulap"})
+    assert bad.status_code == 422, bad.text
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

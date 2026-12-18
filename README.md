@@ -22,17 +22,24 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 > languages. Quick start: run `mulai.bat` (Windows) or `./mulai.sh`
 > (macOS/Linux), then open the app in your browser.
 
-> Status: **v5.9.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
+> Status: **v5.10.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
 > workflow berurutan/paralel/manual + antrean terjadwal, autentikasi
 > multi-pengguna opsional, installer desktop, mode web statis, cadangan data.
-> Terverifikasi **70 tes backend + 17 tes E2E Playwright**.
+> Terverifikasi **71 tes backend + 18 tes E2E Playwright**.
 >
 > Sudah nyata: transkripsi/subtitle Whisper, auto-clipper, caption burn-in,
 > smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, generator
 > musik prosedural, normalisasi loudness, GIF/contact sheet, watermark,
 > potong/gabung video, audiogram, slideshow, musik latar, denoise,
 > color grade, picture-in-picture, filter gambar, QR affiliate, PDF
-> Assistant, ekspor DOCX/PDF. Baru di v5.9.0: teks caption tiap adegan
+> Assistant, ekspor DOCX/PDF. Baru di v5.10.0: hasil Periksa Hasil
+> kini bisa diperbaiki satu klik di halaman yang sama (suara terlalu
+> pelan/nyaris pecah dirapikan volumenya ke level standar platform,
+> hening panjang di awal/akhir dipotong ujungnya saja — aturan tetap,
+> bukan AI, file asli tidak diubah), dan teks caption Video Pendek
+> punya pilihan posisi (atas/tengah/bawah) + ukuran
+> (kecil/sedang/besar) yang tersimpan di resep; resep lama tetap
+> terbuka dengan tampilan yang sama seperti sebelumnya. Di v5.9.0: teks caption tiap adegan
 > Video Pendek bisa diubah sebelum render (teks itulah yang tampil;
 > dikosongkan berarti tanpa teks), dan hasil render bisa langsung
 > diperiksa di halaman yang sama lewat tombol "Periksa Hasilnya"

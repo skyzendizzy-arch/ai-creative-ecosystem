@@ -28,7 +28,7 @@ from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.9.0",
+app = FastAPI(title="AI Creative Ecosystem", version="5.10.0",
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -197,7 +197,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.9.0",
+            {"app": "ai-creative-ecosystem", "version": "5.10.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -1308,7 +1308,9 @@ async def media_short_video(files: list[UploadFile] = File(...),
                             music_tempo: str = Form("sedang"),
                             music_volume: int = Form(25),
                             music_seed: int = Form(42),
-                            captions_json: str = Form("")):
+                            captions_json: str = Form(""),
+                            caption_position: str = Form("bawah"),
+                            caption_size: str = Form("sedang")):
     """Guided short video from the user's own images + script (local).
 
     Scene splitting and timing are rule-based, not AI; the text shown is
@@ -1354,7 +1356,9 @@ async def media_short_video(files: list[UploadFile] = File(...),
             captions = parsed
         result = guided.short_video(image_paths[:12], script, aspect, title,
                                     audio_path, music=music,
-                                    captions=captions)
+                                    captions=captions,
+                                    caption_position=caption_position,
+                                    caption_size=caption_size)
     except media.MediaError as exc:
         raise HTTPException(422, str(exc))
     finally:
@@ -1363,6 +1367,8 @@ async def media_short_video(files: list[UploadFile] = File(...),
     dst = result["path"]
     headers = {"X-Scene-Count": str(len(result["scenes"])),
                "X-Caption-Count": str(len(result.get("captions") or [])),
+               "X-Caption-Position": result.get("caption_position", "bawah"),
+               "X-Caption-Size": result.get("caption_size", "sedang"),
                "X-Duration-Seconds": str(result["duration_seconds"]),
                "X-Background-Music": (result["music"]["style"]
                                       if result.get("music") else "none")}
@@ -1387,6 +1393,34 @@ async def media_review(file: UploadFile = File(...)):
     finally:
         if path:
             path.unlink(missing_ok=True)
+
+
+@app.post("/api/media/fix")
+async def media_fix(file: UploadFile = File(...),
+                    fix: str = Form(...)):
+    """One-click repair for a review finding, done locally (not AI).
+
+    ``fix`` is one of the values /api/media/review returns in a
+    check's ``fix`` field: naikkan-volume / rapikan-volume (loudness
+    normalization, the same operation as Media Lab) or potong-hening
+    (trim measured silent head/tail only).
+    """
+    path = None
+    try:
+        path = media.save_upload(file.filename or "", await file.read())
+        if path.suffix.lower() not in media.VIDEO_EXT | media.AUDIO_EXT:
+            raise HTTPException(422, "Perbaikan ini untuk file video atau audio.")
+        dst = guided.fix_media(path, fix.strip())
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if path:
+            path.unlink(missing_ok=True)
+    ext = dst.suffix.lower()
+    return FileResponse(
+        dst, filename=f"ace-video-diperbaiki{ext}",
+        headers={"X-Fix": fix.strip()},
+        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
 
 
 @app.post("/api/media/replace-audio")

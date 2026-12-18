@@ -251,3 +251,69 @@ test('short video editable captions, render, then review in place', async ({ pag
   await expect(page.getByText('Durasi', { exact: true })).toBeVisible();
   await expect(page.getByText(/bukan AI/).last()).toBeVisible();
 });
+
+test('short video caption placement, review, one-click volume fix, re-review', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  // Old recipes open with the long-standing caption look; new recipes
+  // carry their placement choices back in.
+  const oldRecipe = JSON.stringify({
+    title: 'Resep Lama', aspect: '9:16',
+    script: 'Baris pertama resep lama.\nBaris kedua resep lama.',
+  });
+  await page.locator('input[accept="application/json"]').setInputFiles({
+    name: 'resep-video-pendek.json', mimeType: 'application/json',
+    buffer: Buffer.from(oldRecipe),
+  });
+  await expect(page.getByLabel(/Posisi teks caption/)).toHaveValue('bawah');
+  await expect(page.getByLabel(/Ukuran teks caption/)).toHaveValue('sedang');
+  const newRecipe = JSON.stringify({
+    title: 'Resep Baru', aspect: '9:16',
+    script: 'Halo, ini video pertamaku.\nDibuat dari naskah dan gambarku sendiri.',
+    captionPosition: 'atas', captionSize: 'besar',
+  });
+  await page.locator('input[accept="application/json"]').setInputFiles({
+    name: 'resep-video-pendek.json', mimeType: 'application/json',
+    buffer: Buffer.from(newRecipe),
+  });
+  await expect(page.getByLabel(/Posisi teks caption/)).toHaveValue('atas');
+  await expect(page.getByLabel(/Ukuran teks caption/)).toHaveValue('besar');
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  await page.locator('input[accept="image/*"]').first().setInputFiles({
+    name: 'foto.png', mimeType: 'image/png', buffer: png,
+  });
+  // Very quiet voice stand-in (220 Hz sine at 1% volume) so the review
+  // measures "too quiet" and offers the one-click volume repair.
+  const rate = 8000; const seconds = 8; const samples = rate * seconds;
+  const wav = Buffer.alloc(44 + samples * 2);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + samples * 2, 4);
+  wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+  wav.write('data', 36); wav.writeUInt32LE(samples * 2, 40);
+  for (let i = 0; i < samples; i += 1) {
+    wav.writeInt16LE(Math.round(
+      Math.sin(2 * Math.PI * 220 * i / rate) * 0.01 * 32767), 44 + i * 2);
+  }
+  await page.locator('input[accept="audio/*"]').first().setInputFiles({
+    name: 'suara-pelan.wav', mimeType: 'audio/wav', buffer: wav,
+  });
+  const boxes = page.locator('input[type="checkbox"]');
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByRole('link', { name: /Unduh Video/ }))
+    .toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button', { name: /Periksa Hasilnya/ }).click();
+  await expect(page.getByText(/Suara sangat pelan/))
+    .toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: /Naikkan Volume & Buat Ulang/ })
+    .click();
+  await expect(page.getByText(/Hasil perbaikan sudah menggantikan/))
+    .toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button', { name: /Periksa Hasilnya/ }).click();
+  await expect(page.getByText(/Level suara wajar/))
+    .toBeVisible({ timeout: 30_000 });
+});
