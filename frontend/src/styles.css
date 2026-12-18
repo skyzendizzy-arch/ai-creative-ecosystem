@@ -196,3 +196,12 @@ summary { cursor: pointer; font-weight: 600; color: var(--muted); }
   .menu-btn { display: block; }
   .main { padding: 0 18px 48px; }
 }
+
+/* Lantai kualitas UI (terinspirasi Hallmark, MIT — ditulis ulang) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

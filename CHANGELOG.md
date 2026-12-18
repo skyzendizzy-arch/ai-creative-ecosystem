@@ -5,6 +5,12 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.8.0] - 2026-12-18
+
+### Added
+- Lantai kualitas UI terinspirasi Hallmark (MIT, ditulis ulang):
+  docs/AUDIT_UI.md + hormati prefers-reduced-motion.
+
 ## [4.7.0] - 2026-12-18
 
 ### Changed
