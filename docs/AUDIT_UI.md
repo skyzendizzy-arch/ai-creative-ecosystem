@@ -21,4 +21,6 @@ konten ditulis ulang oleh Muse, bukan salinan).
 ## Status audit 2026-12-18
 - Fokus keyboard: ada. Reduced motion: ditambahkan v4.8.0.
 - Pesan mesin: bahasa awam sejak v4.7.0.
-- Berikutnya: periksa kontras muted di tema terang, lebar HP 360px.
+- Kontras teks redup terukur: tema terang 5,45:1 (latar) dan 5,83:1
+  (putih); tema gelap 7,88:1 dan 6,88:1 — semua lolos WCAG AA (>=4,5:1).
+- Berikutnya: lebar HP 360px.
