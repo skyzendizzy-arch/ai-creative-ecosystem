@@ -5,6 +5,13 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.0.0] - 2026-12-18
+
+### Milestone
+- Rilis besar kelima: lantai kualitas UI (Hallmark-inspired),
+  pesan bahasa awam, tool favorit & terakhir dipakai, Ctrl+K,
+  Escape, perbaikan HP. 64 tes backend + 9 tes E2E lulus.
+
 ## [4.9.0] - 2026-12-18
 
 ### Fixed
