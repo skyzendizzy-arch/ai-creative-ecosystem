@@ -5,6 +5,13 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.0.0] - 2026-12-18
+
+### Milestone
+- Rilis besar keempat: 17 bahasa, alamat web + PWA offline, persona &
+  metrik 87 skill, runbook tim, roster kreatif. 64 tes backend +
+  4 tes E2E lulus.
+
 ## [3.9.0] - 2026-12-18
 
 ### Fixed
