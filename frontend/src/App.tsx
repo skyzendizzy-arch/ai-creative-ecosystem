@@ -5,7 +5,7 @@ import {
   type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
 } from './api';
 import { Markdown } from './markdown';
-import { t, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel } from './i18n';
+import { t, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner } from './i18n';
 
 const studios = catalogData.studios as Studio[];
 const tools = catalogData.tools as unknown as Tool[];
@@ -309,11 +309,9 @@ function Dashboard({ go }: { go: Go }) {
 
       {system && !ollama?.available && (
         <div className="banner info">
-          <strong>Baru pertama kali?</strong> Kamu sudah bisa langsung memakai
-          Media Lab dan tools tanpa model. Untuk tools yang menulis dengan AI,
-          pasang "otak AI" gratis sekali saja —{' '}
+          <strong>{firstRunBanner()[0]}</strong> {firstRunBanner()[1]}{' '}
           <button className="link-btn inline" onClick={() => go({ kind: 'models' })}>
-            lihat panduan langkah demi langkah →</button>
+            {firstRunBanner()[2]}</button>
         </div>)}
 
       <h2 className="section-title">{t('startNeed')}</h2>

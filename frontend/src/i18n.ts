@@ -1090,3 +1090,28 @@ const SHORTCUT_LABELS: Partial<Record<Lang, Record<string, string>>> = {
 export function shortcutLabel(id: string, fallback: string): string {
   return SHORTCUT_LABELS[currentLang()]?.[id] ?? fallback;
 }
+
+// Banner pengguna baru per bahasa: [judul, isi, tombol].
+const FIRST_RUN: Partial<Record<Lang, [string, string, string]>> = {
+  en: ['First time here?', 'You can already use Media Lab and the no-model tools right away. For AI writing tools, install the free "AI brain" once —', 'see the step-by-step guide →'],
+  ja: ['初めてですか？', 'メディアラボとモデル不要ツールは今すぐ使えます。AI文章ツールには、無料の「AIの頭脳」を一度だけ入れてください —', '手順ガイドを見る →'],
+  zh: ['第一次来？', '你现在就可以使用媒体实验室和无需模型的工具。AI写作工具只需安装一次免费的"AI大脑" —', '查看分步指南 →'],
+  fil: ['Bago ka dito?', 'Magagamit mo na agad ang Media Lab at mga tool na walang model. Para sa AI writing tools, i-install minsan ang libreng "AI brain" —', 'tingnan ang gabay →'],
+  th: ['มาครั้งแรก?', 'ใช้ Media Lab และเครื่องมือไม่ต้องใช้โมเดลได้ทันที สำหรับเครื่องมือเขียน AI ติดตั้ง "สมอง AI" ฟรีครั้งเดียว —', 'ดูคู่มือทีละขั้นตอน →'],
+  vi: ['Lần đầu đến đây?', 'Bạn dùng ngay được Media Lab và các công cụ không cần mô hình. Với công cụ viết AI, cài "bộ não AI" miễn phí một lần —', 'xem hướng dẫn từng bước →'],
+  ko: ['처음이신가요?', '미디어 랩과 모델 없는 도구는 바로 쓸 수 있습니다. AI 글쓰기 도구는 무료 "AI 두뇌"를 한 번만 설치하세요 —', '단계별 가이드 보기 →'],
+  ms: ['Baru pertama kali?', 'Anda sudah boleh terus guna Media Lab dan alat tanpa model. Untuk alat penulisan AI, pasang "otak AI" percuma sekali sahaja —', 'lihat panduan langkah demi langkah →'],
+  es: ['¿Primera vez aquí?', 'Ya puedes usar Media Lab y las herramientas sin modelo. Para escribir con IA, instala una vez el "cerebro IA" gratuito —', 'ver la guía paso a paso →'],
+  hi: ['पहली बार आए हैं?', 'आप Media Lab और बिना मॉडल वाले टूल तुरंत इस्तेमाल कर सकते हैं। AI लेखन टूल के लिए मुफ़्त "AI दिमाग" एक बार लगाएं —', 'चरण-दर-चरण गाइड देखें →'],
+  ar: ['أول مرة هنا؟', 'يمكنك استخدام Media Lab والأدوات بدون نموذج فورًا. لأدوات الكتابة بالذكاء الاصطناعي، ثبّت "عقل الذكاء الاصطناعي" المجاني مرة واحدة —', 'شاهد الدليل خطوة بخطوة →'],
+  ur: ['پہلی بار آئے ہیں؟', 'آپ Media Lab اور بغیر ماڈل والے ٹول فوراً استعمال کر سکتے ہیں۔ AI تحریر کے لیے مفت "AI دماغ" ایک بار لگائیں —', 'مرحلہ وار رہنما دیکھیں →'],
+  bn: ['প্রথমবার এসেছেন?', 'আপনি এখনই Media Lab ও মডেল-ছাড়া টুল ব্যবহার করতে পারেন। AI লেখার টুলের জন্য ফ্রি "AI মস্তিষ্ক" একবার ইনস্টল করুন —', 'ধাপে ধাপে গাইড দেখুন →'],
+  my: ['ပထမဆုံး အကြိမ်လား?', 'Media Lab နှင့် မော်ဒယ်မလိုသော ကိရိယာများကို ချက်ချင်း သုံးနိုင်သည်။ AI စာရေးကိရိယာများအတွက် အခမဲ့ "AI ဦးနှောက်" ကို တစ်ကြိမ် တပ်ဆင်ပါ —', 'အဆင့်ဆင့် လမ်းညွှန် ကြည့်ရန် →'],
+  km: ['មកលើកដំបូង?', 'អ្នកអាចប្រើ Media Lab និងឧបករណ៍គ្មានម៉ូដែលបានភ្លាមៗ។ សម្រាប់ឧបករណ៍សរសេរ AI ដំឡើង "ខួរក្បាល AI" ឥតគិតថ្លៃម្តង —', 'មើលការណែនាំជាជំហាន →'],
+  lo: ['ມາຄັ້ງທຳອິດ?', 'ທ່ານສາມາດໃຊ້ Media Lab ແລະ ເຄື່ອງມືບໍ່ຕ້ອງການໂມເດລໄດ້ທັນທີ. ສຳລັບເຄື່ອງມືຂຽນ AI, ຕິດຕັ້ງ "ສະໝອງ AI" ຟຣີຄັ້ງດຽວ —', 'ເບິ່ງຄຳແນະນຳເປັນຂັ້ນຕອນ →'],
+};
+export function firstRunBanner(): [string, string, string] {
+  return FIRST_RUN[currentLang()] ?? ['Baru pertama kali?',
+    'Kamu sudah bisa langsung memakai Media Lab dan tools tanpa model. Untuk tools yang menulis dengan AI, pasang "otak AI" gratis sekali saja —',
+    'lihat panduan langkah demi langkah →'];
+}
