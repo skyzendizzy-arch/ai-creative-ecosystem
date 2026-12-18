@@ -364,7 +364,7 @@ test('short video series: next video keeps settings, history re-downloads and re
   await expect(page.getByRole('heading', { name: /Hasil Render Terakhir/ }))
     .toBeVisible();
   await expect(page.getByText('Seri Hari Pertama').last()).toBeVisible();
-  await expect(page.getByText(/tersimpan di browser perangkat ini/))
+  await expect(page.getByText(/tersimpan di browser perangkat ini/).first())
     .toBeVisible();
   // History survives a reload (stored in this browser), and the stored
   // file can be re-reviewed and re-downloaded without rendering again.
@@ -381,6 +381,7 @@ test('short video series: next video keeps settings, history re-downloads and re
   expect(download.suggestedFilename()).toBe('ace-video-pendek.mp4');
   // Make the next episode: render again quickly from a fresh script,
   // then use the series button and confirm only the script is cleared.
+  await page.getByLabel(/Judul video/).fill('Seri Hari Kedua');
   await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
     'Episode kedua dimulai sekarang.\nPengaturannya tetap sama seperti kemarin.');
   await page.getByLabel(/Posisi teks caption/).selectOption('atas');
@@ -400,7 +401,7 @@ test('short video series: next video keeps settings, history re-downloads and re
   await expect(page.getByText(/Siap untuk video berikutnya/)).toBeVisible();
   await expect(page.getByText(/1 gambar dipilih/)).toBeVisible();
   await expect(page.getByLabel(/Judul video/))
-    .toHaveValue('Seri Hari Pertama');
+    .toHaveValue('Seri Hari Kedua');
   await expect(page.getByLabel(/Musik latar — dibuat/)).toHaveValue('pop');
   // Caption placement is retained too, visible once a new script exists.
   await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
@@ -410,4 +411,51 @@ test('short video series: next video keeps settings, history re-downloads and re
     .toHaveAttribute('data-position', 'atas');
   // Past renders are still in the history.
   await expect(page.getByText('Seri Hari Pertama').last()).toBeVisible();
+});
+
+test('short video series preset survives reload and episode number advances', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await page.getByLabel(/Judul video/).fill('Seri Tips Harian');
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Tips pertama hari ini sederhana.\nCoba praktikkan sekarang juga.');
+  await page.getByLabel(/Posisi teks caption/).selectOption('atas');
+  await page.getByLabel(/Ukuran teks caption/).selectOption('besar');
+  await page.getByLabel(/Musik latar — dibuat/).selectOption('pop');
+  await page.getByLabel(/Nomor episode otomatis/).selectOption('nyala');
+  await page.getByLabel(/Nomor episode berikutnya/).fill('3');
+  await expect(page.getByText(/Seri Tips Harian — Episode 3/).first()).toBeVisible();
+  await page.getByLabel(/Nama preset/).fill('Seri Tips Harian');
+  await page.getByRole('button', { name: /Simpan Preset/ }).click();
+  await expect(page.getByText(/Preset “Seri Tips Harian” tersimpan/))
+    .toBeVisible();
+  // The preset lives in this browser: after a reload it can be picked
+  // again and every saved setting comes back.
+  await page.reload();
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await page.getByLabel(/Preset tersimpan/).selectOption('Seri Tips Harian');
+  await expect(page.getByLabel(/Judul video/)).toHaveValue('Seri Tips Harian');
+  await expect(page.getByLabel(/Musik latar — dibuat/)).toHaveValue('pop');
+  await expect(page.getByLabel(/Nomor episode otomatis/)).toHaveValue('nyala');
+  await expect(page.getByLabel(/Nomor episode berikutnya/)).toHaveValue('3');
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Tips episode ketiga untukmu.\nSimpan supaya tidak lupa.');
+  await expect(page.getByLabel(/Posisi teks caption/)).toHaveValue('atas');
+  await expect(page.getByLabel(/Ukuran teks caption/)).toHaveValue('besar');
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  await page.locator('input[accept="image/*"]').first().setInputFiles({
+    name: 'foto-preset.png', mimeType: 'image/png', buffer: png,
+  });
+  const boxes = page.locator('input[type="checkbox"]');
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByRole('link', { name: /Unduh Video/ }))
+    .toBeVisible({ timeout: 45_000 });
+  // History carries the episode title, and the counter moved to 4.
+  await expect(page.getByText('Seri Tips Harian — Episode 3').last())
+    .toBeVisible();
+  await expect(page.getByLabel(/Nomor episode berikutnya/)).toHaveValue('4');
+  await expect(page.getByText(/Seri Tips Harian — Episode 4/).first()).toBeVisible();
 });

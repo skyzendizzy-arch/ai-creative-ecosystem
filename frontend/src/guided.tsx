@@ -316,6 +316,82 @@ interface Recipe {
   captions?: string[];
   captionPosition?: string;
   captionSize?: string;
+  preset?: SeriesPreset | null;
+}
+
+/**
+ * A named series preset: the settings a daily-series creator reuses
+ * (video size, background music, caption placement/size, title
+ * pattern, next episode number). Presets live in this browser's
+ * local storage and also travel inside the recipe JSON, so they can
+ * be restored after browser data is cleared. The user's own images
+ * and voice recording are NOT part of a preset — the UI says so.
+ */
+export interface SeriesPreset {
+  name: string;
+  aspect: string;
+  music: MusicChoice | null;
+  captionPosition: string;
+  captionSize: string;
+  titlePattern: string;
+  episodeEnabled: boolean;
+  episodeNext: number;
+}
+
+const PRESET_STORAGE_KEY = 'ace-video-pendek-preset-seri';
+
+export function sanitizePreset(raw: unknown): SeriesPreset | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = raw as Partial<SeriesPreset>;
+  if (typeof p.name !== 'string' || !p.name.trim()) return null;
+  const m = p.music;
+  const music: MusicChoice | null = m && MUSIC_STYLES[m.style]
+    && MUSIC_TEMPOS[m.tempo]
+    ? {
+      style: m.style, tempo: m.tempo,
+      volume: Math.max(0, Math.min(80,
+        Number.isFinite(m.volume) ? m.volume : 25)),
+      seed: Number.isFinite(m.seed) ? m.seed : 42,
+    }
+    : null;
+  return {
+    name: p.name.trim().slice(0, 60),
+    aspect: ['9:16', '1:1', '16:9'].includes(p.aspect ?? '')
+      ? (p.aspect as string) : '9:16',
+    music,
+    captionPosition: ['atas', 'tengah', 'bawah']
+      .includes(p.captionPosition ?? '')
+      ? (p.captionPosition as string) : 'bawah',
+    captionSize: ['kecil', 'sedang', 'besar'].includes(p.captionSize ?? '')
+      ? (p.captionSize as string) : 'sedang',
+    titlePattern: typeof p.titlePattern === 'string'
+      ? p.titlePattern.slice(0, 80) : '',
+    episodeEnabled: p.episodeEnabled === true,
+    episodeNext: Number.isFinite(p.episodeNext)
+      ? Math.max(1, Math.min(9999, Math.round(p.episodeNext as number)))
+      : 1,
+  };
+}
+
+function loadPresets(): SeriesPreset[] {
+  try {
+    const raw = JSON.parse(
+      localStorage.getItem(PRESET_STORAGE_KEY) ?? '[]') as unknown;
+    if (!Array.isArray(raw)) return [];
+    return raw.map(sanitizePreset).filter(
+      (p): p is SeriesPreset => p !== null).slice(0, 20);
+  } catch {
+    return [];
+  }
+}
+
+function storePresets(presets: SeriesPreset[]): boolean {
+  try {
+    localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(presets));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -476,17 +552,126 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     useState<Record<string, Review>>({});
   const [historyBusy, setHistoryBusy] = useState('');
   const [seriesNote, setSeriesNote] = useState('');
+  const [presets, setPresets] = useState<SeriesPreset[]>([]);
+  const [activePresetName, setActivePresetName] = useState('');
+  const [presetNameInput, setPresetNameInput] = useState('');
+  const [presetNote, setPresetNote] = useState('');
+  const [episodeEnabled, setEpisodeEnabled] = useState(false);
+  const [episodeNext, setEpisodeNext] = useState(1);
   const scriptRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     loadRenderHistory().then(setHistory)
       .catch(() => setHistoryPersistent(false));
+    setPresets(loadPresets());
   }, []);
 
-  const addToHistory = async (blob: Blob, suffix = '') => {
+  // The title that actually lands on the video. The episode marker is
+  // only added when the user turned the pattern on — their title is
+  // never changed behind their back.
+  const finalTitle = episodeEnabled
+    ? `${title.trim() || activePresetName || 'Seri Video Pendek'}`
+      + ` — Episode ${episodeNext}`
+    : title;
+
+  const currentPreset = (name: string): SeriesPreset => ({
+    name,
+    aspect,
+    music: musicStyle === 'none' ? null : {
+      style: musicStyle, tempo: musicTempo,
+      volume: musicVolume, seed: musicSeed,
+    },
+    captionPosition,
+    captionSize,
+    titlePattern: title,
+    episodeEnabled,
+    episodeNext,
+  });
+
+  const upsertPreset = (preset: SeriesPreset,
+    base: SeriesPreset[] = presets): SeriesPreset[] => {
+    const next = [preset,
+      ...base.filter((p) => p.name !== preset.name)].slice(0, 20);
+    setPresets(next);
+    if (!storePresets(next)) {
+      setPresetNote('Browser ini menolak menyimpan preset, jadi preset '
+        + 'hanya hidup selama halaman ini terbuka. Unduh resep (JSON) '
+        + 'supaya pengaturan serimu tetap bisa dipulihkan.');
+    }
+    return next;
+  };
+
+  const applyPreset = (preset: SeriesPreset) => {
+    setAspect(preset.aspect);
+    if (preset.music) {
+      setMusicStyle(preset.music.style);
+      setMusicTempo(preset.music.tempo);
+      setMusicVolume(preset.music.volume);
+      setMusicSeed(preset.music.seed);
+    } else {
+      setMusicStyle('none');
+    }
+    setCaptionPosition(preset.captionPosition);
+    setCaptionSize(preset.captionSize);
+    if (preset.titlePattern) setTitle(preset.titlePattern);
+    setEpisodeEnabled(preset.episodeEnabled);
+    setEpisodeNext(preset.episodeNext);
+    setActivePresetName(preset.name);
+    setPresetNameInput(preset.name);
+    setPresetNote(`Preset “${preset.name}” diterapkan: ukuran video, `
+      + 'musik latar, posisi & ukuran caption, pola judul, dan nomor '
+      + 'episode berikutnya sudah seperti saat preset disimpan. '
+      + 'Gambar dan suara rekamanmu tidak ikut preset — pilih lagi '
+      + 'di Langkah 2 bila perlu.');
+  };
+
+  const savePreset = () => {
+    const name = (presetNameInput.trim() || activePresetName).slice(0, 60);
+    if (!name) {
+      setPresetNote('Beri nama dulu untuk preset serimu, misalnya '
+        + '“Seri Tips Harian”, lalu klik Simpan Preset.');
+      return;
+    }
+    upsertPreset(currentPreset(name));
+    setActivePresetName(name);
+    setPresetNameInput(name);
+    setPresetNote(`Preset “${name}” tersimpan di browser perangkat ini. `
+      + 'Preset juga ikut file resep (JSON) bila kamu mengunduhnya, '
+      + 'jadi bisa dipulihkan setelah data browser dibersihkan. '
+      + 'Gambar dan suara rekamanmu tidak ikut preset.');
+  };
+
+  const renamePreset = () => {
+    const newName = presetNameInput.trim().slice(0, 60);
+    if (!activePresetName || !newName || newName === activePresetName) {
+      setPresetNote('Pilih preset dulu, tulis nama barunya, lalu klik '
+        + 'Ganti Nama.');
+      return;
+    }
+    const base = presets.filter((p) => p.name !== activePresetName);
+    upsertPreset(currentPreset(newName), base);
+    setActivePresetName(newName);
+    setPresetNote(`Preset diganti namanya menjadi “${newName}” `
+      + 'dengan pengaturan yang sedang tampil.');
+  };
+
+  const deletePreset = () => {
+    if (!activePresetName) return;
+    const next = presets.filter((p) => p.name !== activePresetName);
+    setPresets(next);
+    storePresets(next);
+    setPresetNote(`Preset “${activePresetName}” dihapus dari browser ini. `
+      + 'Pengaturan yang sedang tampil tidak berubah.');
+    setActivePresetName('');
+    setPresetNameInput('');
+  };
+
+  const addToHistory = async (blob: Blob, suffix = '',
+    titleOverride?: string) => {
     const item: RenderHistoryItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      title: (title.trim() || 'Video pendek tanpa judul') + suffix,
+      title: ((titleOverride ?? title).trim()
+        || 'Video pendek tanpa judul') + suffix,
       createdAt: Date.now(), aspect, blob,
     };
     setHistory((prev) => [item, ...prev].slice(0, HISTORY_LIMIT));
@@ -571,7 +756,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       form.append('caption_position', captionPosition);
       form.append('caption_size', captionSize);
       form.append('aspect', aspect);
-      form.append('title', title);
+      form.append('title', finalTitle);
       if (audio) form.append('audio', audio);
       if (musicStyle !== 'none') {
         form.append('music_style', musicStyle);
@@ -590,7 +775,17 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       setReview(null);
       setFixedLines([]);
       setSeriesNote('');
-      await addToHistory(blob);
+      await addToHistory(blob, '', finalTitle);
+      // The episode counter only moves after a render really
+      // succeeded, and the active preset remembers the next number.
+      if (episodeEnabled) {
+        const next = Math.min(9999, episodeNext + 1);
+        setEpisodeNext(next);
+        if (activePresetName) {
+          upsertPreset({ ...currentPreset(activePresetName),
+            episodeNext: next });
+        }
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message
         : 'Mesin aplikasi belum menyala, jadi video belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.');
@@ -661,6 +856,11 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         style: musicStyle, tempo: musicTempo,
         volume: musicVolume, seed: musicSeed,
       },
+      // The series preset rides along in the recipe file, so the
+      // setup can be restored even after browser data is cleared.
+      preset: currentPreset(
+        (presetNameInput.trim() || activePresetName
+          || 'Seri Video Pendek Saya').slice(0, 60)),
     };
     const url = URL.createObjectURL(new Blob(
       [JSON.stringify(recipe, null, 2)], { type: 'application/json' }));
@@ -714,6 +914,20 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       } else {
         setMusicStyle('none');
       }
+      // Recipes from before series presets have no preset field —
+      // they open exactly as before. A recipe that carries a preset
+      // restores it into this browser and applies its episode setup.
+      const preset = sanitizePreset(parsed.preset);
+      if (preset) {
+        upsertPreset(preset, loadPresets());
+        setActivePresetName(preset.name);
+        setPresetNameInput(preset.name);
+        setEpisodeEnabled(preset.episodeEnabled);
+        setEpisodeNext(preset.episodeNext);
+        setPresetNote(`Preset seri “${preset.name}” dari file resep `
+          + 'sudah dipulihkan dan tersimpan di browser ini. Gambar dan '
+          + 'suara rekamanmu tidak ikut resep — pilih lagi di Langkah 2.');
+      }
       setError('');
     } catch {
       setError('File resep itu tidak terbaca. Pakai file resep yang diunduh dari halaman ini.');
@@ -747,10 +961,73 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       {seriesNote && <div className="banner ok">{seriesNote}</div>}
 
       <div className="panel">
+        <h3>Preset Seri — pengaturan sekali, dipakai tiap hari</h3>
+        <p className="muted small">Simpan pengaturan serimu dengan nama,
+          misalnya “Seri Tips Harian”: ukuran video, musik latar, posisi
+          &amp; ukuran caption, pola judul, dan nomor episode berikutnya.
+          Preset tersimpan di browser perangkat ini dan juga ikut file
+          resep (JSON), jadi bisa dipulihkan setelah data browser
+          dibersihkan. Gambar dan suara rekamanmu tidak ikut preset.</p>
+        <div className="actions wrap">
+          <label className="field grow"><span>Preset tersimpan</span>
+            <select value={activePresetName}
+                    onChange={(e) => {
+                      const picked = presets.find(
+                        (p) => p.name === e.target.value);
+                      if (picked) applyPreset(picked);
+                      else setActivePresetName('');
+                    }}>
+              <option value="">— belum memilih preset —</option>
+              {presets.map((p) => (
+                <option key={p.name} value={p.name}>{p.name}</option>
+              ))}
+            </select></label>
+          <label className="field grow"><span>Nama preset</span>
+            <input value={presetNameInput} maxLength={60}
+                   onChange={(e) => setPresetNameInput(e.target.value)}
+                   placeholder="Mis. Seri Tips Harian" /></label>
+        </div>
+        <div className="actions wrap">
+          <button className="btn small" onClick={savePreset}>
+            Simpan Preset</button>
+          <button className="btn small" disabled={!activePresetName}
+                  onClick={renamePreset}>Ganti Nama</button>
+          <button className="btn small" disabled={!activePresetName}
+                  onClick={deletePreset}>Hapus Preset</button>
+          {presets.length === 0 && (
+            <span className="muted small">Belum ada preset — atur dulu
+              Langkah 1–2 seperti yang kamu mau, beri nama, lalu simpan.</span>
+          )}
+        </div>
+        {presetNote && <p className="muted small">{presetNote}</p>}
+      </div>
+
+      <div className="panel">
         <h3>Langkah 1 — Naskah</h3>
         <label className="field"><span>Judul video (tampil di adegan pertama, boleh kosong)</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)}
                  placeholder="Mis. 3 Kesalahan Pemula" /></label>
+        <div className="actions wrap">
+          <label className="field grow"><span>Nomor episode otomatis pada judul</span>
+            <select value={episodeEnabled ? 'nyala' : 'mati'}
+                    onChange={(e) =>
+                      setEpisodeEnabled(e.target.value === 'nyala')}>
+              <option value="mati">Mati — judul persis seperti kutulis</option>
+              <option value="nyala">Nyala — tambahkan “— Episode N”</option>
+            </select></label>
+          <label className="field grow"><span>Nomor episode berikutnya (bisa diubah manual)</span>
+            <input type="number" min={1} max={9999} value={episodeNext}
+                   disabled={!episodeEnabled}
+                   onChange={(e) => setEpisodeNext(Math.max(1,
+                     Math.min(9999, Math.round(Number(e.target.value) || 1))))} />
+          </label>
+        </div>
+        {episodeEnabled && (
+          <p className="muted small">Judul video berikutnya akan tampil
+            sebagai “{finalTitle}”. Nomornya naik sendiri setelah video
+            berhasil dibuat, dan kamu bisa mengatur ulang angkanya kapan
+            pun di kotak di atas.</p>
+        )}
         <label className="field"><span>Naskah — satu kalimat per baris, tiap baris jadi satu adegan</span>
           <textarea ref={scriptRef} rows={6} value={script}
                     onChange={(e) => setScript(e.target.value)}
@@ -801,7 +1078,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   <option value="besar">Besar (paling terbaca di HP)</option>
                 </select></label>
               <CaptionPreview caption={captions.find((c) => c.trim()) ?? ''}
-                title={title} position={captionPosition}
+                title={finalTitle} position={captionPosition}
                 size={captionSize} aspect={aspect} />
             </div>
           </>

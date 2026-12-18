@@ -5,6 +5,24 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.13.0] - 2026-12-19
+
+### Added
+- Preset seri bernama di halaman Video Pendek: simpan pengaturan
+  seri (ukuran video, suasana/tempo/volume/variasi musik latar,
+  posisi/ukuran caption, pola judul, nomor episode berikutnya)
+  dengan nama pilihanmu, misalnya "Seri Tips Harian"; preset bisa
+  diterapkan kembali kapan pun, diganti namanya, dan dihapus.
+  Preset tersimpan di browser perangkat ini dan juga ikut file
+  resep (JSON), jadi bisa dipulihkan setelah data browser
+  dibersihkan. Gambar dan suara rekamanmu tidak ikut preset —
+  dinyatakan apa adanya di UI. Resep lama tetap bisa dibuka.
+- Penanda nomor episode otomatis pada judul (hanya bila kamu
+  menyalakannya): judul tampil sebagai "Judul — Episode N", nomor
+  naik sendiri setelah video berhasil dibuat, dan bisa diatur ulang
+  manual. Judulmu tidak diubah tanpa pola ini kamu setujui.
+- 20 tes E2E lulus.
+
 ## [5.12.0] - 2026-12-19
 
 ### Added
