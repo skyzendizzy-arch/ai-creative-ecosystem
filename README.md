@@ -22,17 +22,27 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 > languages. Quick start: run `mulai.bat` (Windows) or `./mulai.sh`
 > (macOS/Linux), then open the app in your browser.
 
-> Status: **v5.6.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
+> Status: **v5.8.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
 > workflow berurutan/paralel/manual + antrean terjadwal, autentikasi
 > multi-pengguna opsional, installer desktop, mode web statis, cadangan data.
-> Terverifikasi **64 tes backend + 9 tes E2E Playwright**.
+> Terverifikasi **69 tes backend + 16 tes E2E Playwright**.
 >
 > Sudah nyata: transkripsi/subtitle Whisper, auto-clipper, caption burn-in,
 > smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, generator
 > musik prosedural, normalisasi loudness, GIF/contact sheet, watermark,
 > potong/gabung video, audiogram, slideshow, musik latar, denoise,
 > color grade, picture-in-picture, filter gambar, QR affiliate, PDF
-> Assistant, ekspor DOCX/PDF. Yang belum (AI stem, generasi gambar)
+> Assistant, ekspor DOCX/PDF. Baru di v5.8.0: hasil tool naskah bisa
+> dikirim satu klik ke alur Video Pendek (tanpa salin-tempel), dan
+> Video Pendek punya musik latar dari generator musik lokal (suasana,
+> tempo, volume yang otomatis mengecil di bawah suara utama, pratinjau;
+> aturan teori musik, dilabeli bukan AI). Di v5.7.0 (belajar dari proyek serupa,
+> lihat [docs/BELAJAR_DARI_PROYEK_SERUPA.md](docs/BELAJAR_DARI_PROYEK_SERUPA.md)):
+> alur terpandu **Video Pendek dari Naskah & Gambarmu** dengan daftar
+> periksa sebelum render, panel **Kesiapan perangkatmu** per bagian,
+> **Antrean Banyak File** di Media Lab, **Edit Gambar Cepat** langsung
+> di browser tanpa mesin aplikasi, dan **Periksa Hasil Sebelum Posting**.
+> Yang belum (AI stem, generasi gambar)
 > ditandai jujur — tidak ada tombol palsu, tidak ada hasil AI karangan.
 > Lihat [docs/PLANNING.md](docs/PLANNING.md),
 > [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), dan

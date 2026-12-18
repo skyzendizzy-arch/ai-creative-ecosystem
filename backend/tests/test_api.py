@@ -998,6 +998,145 @@ def test_image_flip_and_rotate():
     assert dark(rotated, (17, 37)) and dark(rotated, (2, 37))
 
 
+def test_split_scenes_rule_based():
+    from app.guided import scene_seconds, split_scenes
+    assert split_scenes("") == []
+    lines = split_scenes("Baris pertama yang cukup panjang\nBaris kedua juga panjang")
+    assert len(lines) == 2
+    sentences = split_scenes("Kalimat pertama di sini ya. Kalimat kedua menyusul kemudian! Kalimat ketiga menutup semuanya?")
+    assert len(sentences) == 3
+    merged = split_scenes("Halo!\nIni kalimat yang lebih panjang dari sebelumnya")
+    assert len(merged) == 1 and merged[0].startswith("Halo!")
+    assert 2.5 <= scene_seconds("satu dua tiga") <= 8.0
+
+
+def test_readiness_parts_plain_language():
+    body = client.get("/api/readiness").json()
+    keys = [p["key"] for p in body["parts"]]
+    assert keys == ["engine", "ffmpeg", "model", "transcription",
+                    "background", "ocr", "face", "cost"]
+    assert body["total_count"] == 8
+    assert 0 <= body["ready_count"] <= 8
+    for part in body["parts"]:
+        assert part["name"] and part["detail"]
+        if not part["ready"]:
+            assert part["next_step"], part
+    cost = next(p for p in body["parts"] if p["key"] == "cost")
+    assert "Rp0" in cost["detail"]
+
+
+def test_short_video_endpoint(tmp_path):
+    import shutil
+    if not shutil.which("ffmpeg"):
+        return
+    from PIL import Image
+    img = tmp_path / "foto.jpg"
+    Image.new("RGB", (640, 800), (40, 90, 160)).save(img)
+    with open(img, "rb") as f:
+        resp = client.post(
+            "/api/media/short-video",
+            files=[("files", ("foto.jpg", f, "image/jpeg"))],
+            data={"script": "Halo, ini video pertamaku.\n"
+                            "Dibuat dari gambar dan naskahku sendiri.",
+                  "aspect": "9:16", "title": "Video Pertamaku"})
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["x-scene-count"] == "2"
+    assert len(resp.content) > 5000
+    # Empty script and wrong file type are rejected honestly.
+    with open(img, "rb") as f:
+        bad = client.post("/api/media/short-video",
+                          files=[("files", ("foto.jpg", f, "image/jpeg"))],
+                          data={"script": "   "})
+    assert bad.status_code == 422
+    bad2 = client.post("/api/media/short-video",
+                       files=[("files", ("lagu.mp3", io.BytesIO(b"ID3"),
+                                         "audio/mpeg"))],
+                       data={"script": "Ada naskahnya di sini."})
+    assert bad2.status_code == 422
+
+
+def test_review_media_endpoint(tmp_path):
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    video = tmp_path / "hasil.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                    "-i", "color=c=blue:s=540x960:d=5", "-f", "lavfi",
+                    "-i", "sine=frequency=440:duration=5",
+                    "-shortest", str(video)], check=True)
+    with open(video, "rb") as f:
+        resp = client.post("/api/media/review",
+                           files={"file": ("hasil.mp4", f, "video/mp4")})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert "bukan AI" in body["method"]
+    names = [c["name"] for c in body["checks"]]
+    assert "Durasi" in names and "Suara" in names
+    assert body["summary"]
+    bad = client.post("/api/media/review",
+                      files={"file": ("foto.jpg", io.BytesIO(b"\xff\xd8"),
+                                      "image/jpeg")})
+    assert bad.status_code == 422
+
+
+def test_short_video_background_music(tmp_path):
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    from PIL import Image
+    from app import guided
+    img = tmp_path / "foto.jpg"
+    Image.new("RGB", (640, 640), (40, 90, 160)).save(img)
+    voice = tmp_path / "suara.wav"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                    "-i", "sine=frequency=220:duration=10",
+                    "-af", "volume=0.6", str(voice)], check=True)
+    script = ("Halo, ini video pertamaku.\n"
+              "Musik latarnya dibuat di perangkat ini.")
+    # Endpoint: user's voice + locally generated background music.
+    with open(img, "rb") as f, open(voice, "rb") as v:
+        resp = client.post(
+            "/api/media/short-video",
+            files=[("files", ("foto.jpg", f, "image/jpeg")),
+                   ("audio", ("suara.wav", v, "audio/wav"))],
+            data={"script": script, "aspect": "1:1",
+                  "music_style": "lofi", "music_tempo": "sedang",
+                  "music_volume": "25", "music_seed": "42"})
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["x-background-music"] == "lofi"
+    assert resp.headers["x-music-method"] == "procedural-local"
+    out = tmp_path / "hasil.mp4"
+    out.write_bytes(resp.content)
+    mean, peak = guided._volume_stats(out)
+    assert mean is not None and mean > -45  # music+voice really audible
+    assert peak is not None and peak <= -0.5  # limiter keeps it clean
+    # Volume choice is real: same music at 80% measures much louder
+    # than at 5%, and both are audible (not a silent placeholder).
+    levels = {}
+    for volume in (5, 80):
+        result = guided.short_video(
+            [img], script, "1:1", "",
+            music={"style": "pop", "tempo": "cepat",
+                   "volume": volume, "seed": 7})
+        levels[volume] = guided._volume_stats(result["path"])[0]
+        assert result["music"]["volume_percent"] == volume
+        assert "bukan model AI" in result["music"]["method"]
+        result["path"].unlink(missing_ok=True)
+    assert levels[80] > levels[5] + 6, levels
+    # Invalid music choices are rejected with plain-language errors.
+    for data in ({"music_style": "metal"},
+                 {"music_style": "pop", "music_tempo": "ngebut"},
+                 {"music_style": "pop", "music_volume": "99"}):
+        with open(img, "rb") as f:
+            bad = client.post(
+                "/api/media/short-video",
+                files=[("files", ("foto.jpg", f, "image/jpeg"))],
+                data={"script": script, **data})
+        assert bad.status_code == 422, (data, bad.text)
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

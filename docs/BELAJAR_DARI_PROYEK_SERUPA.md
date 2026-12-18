@@ -1,0 +1,245 @@
+# Belajar dari Proyek Serupa
+
+Dokumen ini mencatat hasil mempelajari proyek-proyek GitHub yang mirip
+dengan AI Creative Ecosystem (atas permintaan Sky, 19 Desember 2026):
+konsep tiap proyek, bagian yang terasa lebih unggul dari proyek kita,
+yang kami adopsi, dan yang sengaja tidak kami adopsi beserta alasannya.
+
+**Aturan mainnya:** semua implementasi di proyek kita adalah tulisan
+sendiri. Tidak ada kode atau teks yang disalin dari proyek mana pun.
+Untuk proyek yang lisensinya membatasi atau tidak jelas, kami hanya
+mempelajari *konsepnya*. Prinsip proyek kita tidak berubah: local-first,
+Rp0, tanpa API berbayar wajib, tanpa fitur palsu, bahasa awam, dan
+utilitas rule-based selalu dilabeli bukan AI.
+
+---
+
+## 1. naqashafzal/AI-Content-Studio
+
+- **Lisensi:** tidak jelas — GitHub membacanya sebagai "Other"
+  (NOASSERTION) meskipun README mengklaim MIT. Karena itu: konsep saja,
+  tanpa menyalin apa pun.
+- **Konsep:** studio konten local-first dengan 15 workspace (riset,
+  storyboard, clipper, dubbing, penerbitan), mesin lokal Ollama +
+  Whisper + FFmpeg, diagnostik kesehatan mesin per bagian, dan penjaga
+  anggaran untuk model cloud opsional.
+- **Yang lebih unggul dari kita:** diagnostiknya per bagian — pengguna
+  melihat bagian mana yang siap dan mana yang belum, bukan satu status
+  umum. Alur "Quick Creator"-nya juga membuat pemula mulai dari satu
+  pintu, bukan memilih di antara banyak workspace.
+- **Yang diadopsi:**
+  - Panel **"Kesiapan perangkatmu"** di Beranda + endpoint
+    `GET /api/readiness`: 8 bagian (mesin aplikasi, pengolah video &
+    suara, otak AI, pembuat subtitle, penghapus latar, pembaca teks
+    gambar, pemotong mengikuti wajah, biaya) masing-masing dengan
+    status siap/belum, penjelasan awam, dan langkah berikutnya.
+    Diukur langsung di perangkat, tidak dikarang.
+  - Satu pintu masuk terpandu untuk pemula: halaman **Video Pendek**
+    (lihat juga MoneyPrinterTurbo di bawah).
+- **Yang sengaja tidak diadopsi:** penjaga anggaran cloud dan perutean
+  ke API berbayar (proyek kita Rp0 tanpa API berbayar wajib — panel
+  kesiapan justru menegaskan biaya Rp0), unggah otomatis ke platform
+  (butuh akun/kredensial pengguna dan berisiko), dubbing multibahasa
+  dan agen otonom penuh (di luar cakupan dan sulit diverifikasi
+  kejujurannya untuk pemula), serta seluruh kode/teksnya karena
+  lisensinya tidak jelas.
+
+## 2. vinnyclegg-dev/Local-AI-Studio
+
+- **Lisensi:** Apache-2.0.
+- **Konsep:** workstation lokal (LLM, gambar, musik, TTS/STT, cloning
+  suara) di GPU sendiri, tanpa biaya API. Semua tab mengirim pekerjaan
+  ke **satu antrean** yang mengurus pemuatan model, perkiraan waktu,
+  dan bertahan setelah restart; panduan hardware-nya terukur, bukan
+  asumsi.
+- **Yang lebih unggul dari kita:** satu antrean untuk semua pekerjaan
+  berat — pengguna tidak perlu mengelola sendiri urutan prosesnya.
+  Panduan perangkatnya juga jujur soal angka terukur.
+- **Yang diadopsi:**
+  - **Antrean Banyak File** di Media Lab: pilih banyak file sekaligus,
+    antrean memprosesnya satu per satu memakai operasi terpilih,
+    status per file (menunggu/proses/selesai/gagal), hasil yang sudah
+    selesai tetap bisa diunduh, dan sisanya bisa dibatalkan kapan pun.
+  - Semangat "terukur, bukan asumsi" pada panel kesiapan: RAM dan
+    ruang kosong yang ditampilkan adalah hasil pengukuran perangkat
+    saat itu juga.
+- **Yang sengaja tidak diadopsi:** ketergantungan GPU NVIDIA dan model
+  generatif berat (gambar/video/suara) — pengguna kita banyak yang
+  perangkatnya sederhana, dan generasi gambar termasuk item yang Sky
+  lewati. Antrean persisten lintas restart juga belum: antrean kita
+  hidup di halaman Media Lab; bila halaman ditutup, pekerjaan yang
+  belum jalan tidak dilanjutkan (dinyatakan apa adanya di UI lewat
+  status per file).
+
+## 3. OptimaiNetwork/optimai-creative-agents
+
+- **Lisensi:** MIT.
+- **Konsep:** 42 template agen kreatif; sebagian berjalan murni di
+  browser (canvas: poster, mockup, palet, komposisi gambar) tanpa
+  instalasi dan tanpa model, sebagian memakai Ollama lokal. Resepnya
+  JSON tervalidasi — file resep tidak bisa menyuruh menjalankan kode
+  atau memilih alamat model sembarangan.
+- **Yang lebih unggul dari kita:** ada bagian yang langsung bekerja di
+  browser tanpa mesin aplikasi sama sekali. Ini penting untuk pengguna
+  yang baru membuka alamat web kita (mode web) — selama ini mereka
+  hanya bisa menjelajah katalog.
+- **Yang diadopsi:**
+  - **Edit Gambar Cepat** di Beranda: ubah ukuran (persegi/vertikal/
+    thumbnail/asli), sentuhan warna, dan teks pada gambar, murni
+    dengan canvas browser, dilabeli jelas "tanpa mesin aplikasi dan
+    tanpa AI", dengan validasi tipe dan ukuran file (maks 20 MB)
+    berbahasa awam.
+  - **Resep Video Pendek (JSON)** yang bisa diunduh dan dibuka lagi di
+    halaman Video Pendek, dengan validasi isi (naskah wajib ada,
+    ukuran hanya 9:16/1:1/16:9, panjang dibatasi) — resep hanya
+    berisi teks pilihan pengguna, tidak bisa menjalankan apa pun.
+- **Yang sengaja tidak diadopsi:** SDK untuk developer dan model
+  vision/WebLLM di browser (unduhan ratusan MB dan butuh GPU browser;
+  belum cocok untuk pemula kita). Template agennya juga tidak disalin —
+  katalog 92 tool + AI Skill kita sudah menjadi padanannya.
+
+## 4. visoire/workcraft
+
+- **Lisensi:** MIT OR Apache-2.0 (masih alpha).
+- **Konsep:** satu workspace local-first berisi 44 aplikasi (dokumen,
+  foto, video, musik, desain, 3D); file tetap milik pengguna di
+  foldernya; asisten AI per aplikasi menunjukkan tiap langkah sehingga
+  bisa diperiksa dan di-undo.
+- **Yang lebih unggul dari kita:** rasa "semua dalam satu jendela" dan
+  jaminan bahwa langkah yang diambil sistem selalu bisa diperiksa
+  manusia sebelum berdampak.
+- **Yang diadopsi:**
+  - Semangat periksa-dulu: **daftar periksa persetujuan** di Langkah 3
+    alur Video Pendek — tombol buat video tidak aktif sebelum pengguna
+    mencentang pemeriksaan naskah, hak atas gambar/suara, dan
+    pemahaman bahwa teks tampil persis seperti naskahnya.
+  - Pratinjau adegan + perkiraan durasi sebelum render, supaya hasil
+    tidak mengejutkan.
+  - (Sudah ada sebelumnya dan sejalan: riwayat versi instruksi skill
+    yang bisa dipulihkan, proyek & riwayat yang bisa dihapus.)
+- **Yang sengaja tidak diadopsi:** menggabungkan 44 aplikasi pihak
+  ketiga ke dalam satu jendela (cakupan raksasa, masih alpha, dan
+  katalog studio kita sudah memberi rasa satu tempat), mode tim/cloud
+  storage, dan server MCP — belum dibutuhkan pemula kita.
+
+## 5. harry0703/MoneyPrinterTurbo
+
+- **Lisensi:** MIT.
+- **Konsep:** topik → video pendek jadi dalam satu alur tetap: naskah
+  dibuat LLM, footage stok dicocokkan, voiceover TTS, subtitle, musik
+  latar, lalu render; ada UI web, API, dan mode batch sampai 100 tugas.
+- **Yang lebih unggul dari kita:** satu alur lurus dari ide sampai file
+  jadi. Di proyek kita sebelumnya pengguna harus berpindah-pindah tool
+  dan Media Lab sendiri.
+- **Yang diadopsi:**
+  - Halaman **Video Pendek dari Naskah & Gambarmu**: Langkah 1 naskah
+    (dibagi per adegan dengan aturan tetap, dilabeli bukan AI, lengkap
+    perkiraan durasi per adegan), Langkah 2 gambar + suara milik
+    pengguna dan pilihan ukuran, Langkah 3 daftar periksa, lalu render
+    lokal dan pratinjau + unduh. Naskah bisa disimpan ke Proyek Saya,
+    dan ada jalan pintas ke tool naskah video bila belum punya naskah.
+  - Semangat batch-nya diterjemahkan menjadi Antrean Banyak File
+    (lihat Local-AI-Studio).
+- **Yang sengaja tidak diadopsi:** footage stok dari layanan luar dan
+  TTS cloud sebagai bawaan (melanggar semangat Rp0/local-first dan hak
+  pakai media harus jelas), naskah yang dibuatkan tanpa pengguna
+  membaca (di kita naskah selalu milik pengguna dan wajib diperiksa),
+  serta unggah otomatis ke platform.
+
+## 6. mutonby/openshorts
+
+- **Lisensi:** MIT.
+- **Konsep:** video panjang → klip vertikal siap posting: deteksi
+  momen terbaik, reframe mengikuti wajah, subtitle dibakar, dubbing,
+  plus alat judul/thumbnail.
+- **Yang lebih unggul dari kita:** pengemasan klipnya terasa "sekali
+  jalan sampai siap posting", termasuk caption yang langsung menempel.
+- **Yang sudah setara di proyek kita (tidak diduplikasi):** usulan klip
+  otomatis dengan skor + alasan transparan (rule-based, dilabeli bukan
+  prediksi viral AI) di `backend/app/clipper.py`, subtitle per klip,
+  pemotong vertikal, smart crop mengikuti wajah, dan bakar caption di
+  Media Lab. Rilis ini menambahkan mata rantai terakhirnya:
+  **Periksa Hasil Sebelum Posting** supaya klip hasil potongan dicek
+  dulu kualitasnya.
+- **Yang sengaja tidak diadopsi:** ketergantungan Gemini/ElevenLabs/
+  fal.ai untuk fitur AI-nya (berbayar/berkunci), dubbing suara buatan,
+  aktor AI, dan posting otomatis — semuanya di luar prinsip Rp0 dan
+  kejujuran hasil kita.
+
+## 7. OpenMontage
+
+- **Lisensi:** AGPL-3.0 — konsep saja, tanpa menyalin kode/teks, dan
+  tanpa mengadopsi ketergantungan API berbayarnya.
+- **Konsep:** sistem produksi video agentik: 12 pipeline, 100+ tools,
+  700+ file skill; tiap produksi berjalan riset → proposal → naskah →
+  rencana adegan → aset → edit → komposisi, dengan **gerbang
+  persetujuan manusia** di titik keputusan, estimasi + batas biaya
+  sebelum eksekusi, dan **tinjauan mandiri setelah render** (validasi
+  file, sampel frame, analisis audio, cek subtitle) sebelum hasil
+  ditampilkan.
+- **Yang lebih unggul dari kita:** kedisiplinan gerbang persetujuan dan
+  tinjauan hasil akhirnya. Proyek kita sebelumnya langsung memberi
+  file hasil tanpa pemeriksaan kualitas.
+- **Yang diadopsi (versi Rp0):**
+  - Gerbang persetujuan manusia → daftar periksa Langkah 3 di alur
+    Video Pendek (tanpa gerbang biaya, karena biayanya memang Rp0 dan
+    itu dinyatakan di panel kesiapan).
+  - Tinjauan mandiri setelah render → panel **Periksa Hasil Sebelum
+    Posting** di Media Lab + endpoint `POST /api/media/review`:
+    mengukur file aslinya (durasi, ukuran/aspek, ada-tidaknya suara,
+    level suara, jeda hening, bagian hitam) dan melaporkan tiap hal
+    sebagai siap/perlu dicek beserta saran perbaikan berbahasa awam.
+    Dilabeli jelas pemeriksaan aturan tetap, bukan AI.
+  - Rencana adegan yang terlihat sebelum render → pratinjau adegan di
+    Langkah 1 Video Pendek.
+- **Yang sengaja tidak diadopsi:** 60+ integrasi penyedia berbayar dan
+  tata kelola anggaran dolarnya, orkestrasi lewat asisten coding
+  (pengguna kita pemula, bukan developer), riset web otomatis, dan
+  lisensi AGPL-nya untuk kode kita.
+
+## 8. Platform umum: Open WebUI, Dify, ComfyUI
+
+- **Lisensi:** Open WebUI lisensi khusus, Dify Modified Apache-2.0,
+  ComfyUI GPL-3.0 — konsep saja.
+- **Konsep:** Open WebUI = antarmuka chat + manajemen model lokal yang
+  matang; Dify = pembangun workflow/aplikasi AI visual; ComfyUI =
+  pipeline generasi gambar/video berbasis node dengan kontrol penuh.
+- **Yang lebih unggul dari kita:** kematangan manajemen model (Open
+  WebUI), kejelasan menyusun workflow (Dify), dan kedalaman kontrol
+  pipeline (ComfyUI).
+- **Yang sudah setara / diadopsi seperlunya:** halaman Model AI kita
+  sudah memberi rekomendasi model per RAM + tes kecepatan (padanan
+  manajemen model versi pemula); Workflow Otomatis + jadwal sudah
+  menjadi padanan pembangun workflow versi sederhana; resep JSON
+  tervalidasi di alur Video Pendek mengambil semangat "pipeline yang
+  bisa disimpan dan dipakai ulang" dari ComfyUI tanpa node yang
+  membingungkan pemula.
+- **Yang sengaja tidak diadopsi:** antarmuka chat generik (bukan fokus
+  studio kreator kita), editor node (terlalu teknis untuk pemula dan
+  generasi gambar termasuk item yang Sky lewati), serta RAG/aplikasi
+  perusahaan ala Dify.
+
+---
+
+## Ringkasan yang masuk ke v5.7.0
+
+1. **Video Pendek dari Naskah & Gambarmu** — alur terpandu satu pintu
+   (MoneyPrinterTurbo + Quick Creator AI Content Studio), gerbang
+   daftar periksa (OpenMontage + WorkCraft), resep JSON tervalidasi
+   (OptimAI), render lokal dari media milik pengguna.
+   Kode: `frontend/src/guided.tsx`, `backend/app/guided.py`,
+   `POST /api/media/short-video`.
+2. **Kesiapan perangkatmu** — diagnostik per bagian berbahasa awam
+   (AI Content Studio + semangat terukur Local-AI-Studio).
+   Kode: `GET /api/readiness`, panel di Beranda.
+3. **Antrean Banyak File** di Media Lab — satu antrean berurutan
+   dengan status, unduhan per file, dan pembatalan sisa
+   (Local-AI-Studio + batch MoneyPrinterTurbo).
+4. **Edit Gambar Cepat di browser** — bekerja tanpa mesin aplikasi,
+   dilabeli bukan AI (OptimAI).
+5. **Periksa Hasil Sebelum Posting** — tinjauan mandiri hasil akhir
+   versi Rp0 (OpenMontage), melengkapi rantai clipper yang sudah ada
+   (OpenShorts). Kode: `POST /api/media/review`, panel di Media Lab.
+
+Semua yang di atas berfungsi nyata, berjalan lokal, dan tidak menambah
+ketergantungan berbayar apa pun.

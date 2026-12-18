@@ -162,6 +162,11 @@ html[data-theme="dark"] .mode-badge.llm { color: #c4b5fd; }
   border-radius: 10px; padding: 10px 12px; color: var(--text);
 }
 .field textarea { resize: vertical; }
+.field input[type="checkbox"] {
+  width: 20px; height: 20px; flex: none; margin-top: 2px;
+  accent-color: var(--accent, #7c5cff); padding: 0;
+}
+.field input[type="range"] { padding: 0; accent-color: var(--accent, #7c5cff); }
 .output-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .output-head h3 { margin: 0; }
 .prompt-box { white-space: pre-wrap; word-break: break-word; font-size: 13px; max-height: 480px; overflow-y: auto; }

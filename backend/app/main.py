@@ -23,12 +23,12 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import auth, background, bpm as bpm_module, clipper, db, exporters, local_tools, media, musicgen, ocr, providers, smartcrop, speakers, transcription
+from . import auth, background, bpm as bpm_module, clipper, db, exporters, guided, local_tools, media, musicgen, ocr, providers, smartcrop, speakers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.6.0",
+app = FastAPI(title="AI Creative Ecosystem", version="5.8.0",
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -197,7 +197,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.6.0",
+            {"app": "ai-creative-ecosystem", "version": "5.8.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -309,6 +309,78 @@ async def system_info():
         "data_dir": str(settings.data_dir),
         "model_recommendations": model_recommendations(ram),
     }
+
+
+@app.get("/api/readiness")
+async def readiness():
+    """Plain-language readiness check, one row per part of the app.
+
+    Inspired by the engine-diagnostics idea in similar local-first
+    studios: instead of one vague status, each part says whether it is
+    ready, what it is for, and the next step when it is not. Measured on
+    this device right now — nothing is guessed.
+    """
+    ram = total_ram_gb()
+    ollama = await providers.ollama_status()
+    external = providers.external_status()
+    try:
+        free_gb = round(shutil.disk_usage(settings.data_dir).free / 1e9, 1)
+    except Exception:
+        free_gb = None
+    whisper = transcription.status()
+    bg = background.status()
+    ocr_status = ocr.status()
+    face = smartcrop.status()
+    ffmpeg_ok = media.ffmpeg_available()
+    model_ready = bool(ollama["available"] and ollama["models"])
+
+    def part(key, name, ready, detail, next_step=""):
+        return {"key": key, "name": name, "ready": ready,
+                "detail": detail, "next_step": next_step}
+
+    parts = [
+        part("engine", "Mesin aplikasi", True,
+             "Menyala — halaman ini terhubung ke mesin di perangkatmu."),
+        part("ffmpeg", "Pengolah video & suara", ffmpeg_ok,
+             "Siap memotong, mengubah ukuran, dan membuat video di perangkatmu."
+             if ffmpeg_ok else "Belum terpasang, jadi Media Lab belum bisa memproses file.",
+             "" if ffmpeg_ok else
+             "Pasang FFmpeg gratis dari ffmpeg.org, lalu nyalakan ulang mesin aplikasi."),
+        part("model", "Otak AI untuk menulis teks", model_ready,
+             f"Siap — model terpasang: {', '.join(ollama['models'][:3])}."
+             if model_ready else
+             "Belum ada model, jadi tool teks menampilkan prompt siap pakai, bukan hasil karangan.",
+             "" if model_ready else
+             "Buka halaman Model AI — ada panduan 3 langkah dan rekomendasi sesuai RAM perangkatmu."),
+        part("transcription", "Pembuat subtitle dari suara", bool(whisper["installed"]),
+             "Siap mengubah ucapan jadi teks/subtitle di perangkatmu."
+             if whisper["installed"] else "Bagian tambahannya belum terpasang.",
+             "" if whisper["installed"] else
+             "Opsional: jalankan pip install -r requirements-media.txt di folder backend."),
+        part("background", "Penghapus latar gambar", bool(bg["installed"]),
+             "Siap membuat latar gambar jadi transparan."
+             if bg["installed"] else "Bagian tambahannya belum terpasang.",
+             "" if bg["installed"] else
+             "Opsional: jalankan pip install -r requirements-media.txt di folder backend."),
+        part("ocr", "Pembaca teks dari gambar", bool(ocr_status["installed"]),
+             "Siap membaca tulisan di dalam gambar."
+             if ocr_status["installed"] else "Bagian tambahannya belum terpasang.",
+             "" if ocr_status["installed"] else
+             "Opsional: jalankan pip install -r requirements-media.txt di folder backend."),
+        part("face", "Pemotong vertikal mengikuti wajah", bool(face["installed"]),
+             "Siap menjaga wajah tetap di tengah klip vertikal."
+             if face["installed"] else "Belum terpasang — pemotongan vertikal memakai tengah gambar.",
+             "" if face["installed"] else
+             "Opsional: jalankan pip install -r requirements-media.txt di folder backend."),
+        part("cost", "Biaya", True,
+             "Rp0 — semua yang di atas berjalan di perangkatmu."
+             + (" Layanan luar opsional sedang aktif atas pengaturanmu sendiri."
+                if external["available"] else
+                " Tidak ada layanan berbayar yang dipakai.")),
+    ]
+    return {"ram_gb": ram, "disk_free_gb": free_gb, "parts": parts,
+            "ready_count": sum(1 for p in parts if p["ready"]),
+            "total_count": len(parts)}
 
 
 @app.get("/api/catalog")
@@ -1208,10 +1280,12 @@ async def media_slideshow(files: list[UploadFile] = File(...),
                           seconds_each: float = Form(3.0)):
     """Slideshow MP4 from 2-20 images (Ken Burns + crossfade)."""
     paths = []
+    image_paths = []
     try:
         for upload in files:
             path = media.save_upload(upload.filename or "", await upload.read())
             paths.append(path)
+            image_paths.append(path)
             if path.suffix.lower() not in media.IMAGE_EXT:
                 raise HTTPException(422, "Slideshow hanya menerima gambar.")
         dst = media.slideshow(paths, seconds_each)
@@ -1222,6 +1296,79 @@ async def media_slideshow(files: list[UploadFile] = File(...),
             path.unlink(missing_ok=True)
     return FileResponse(dst, filename="ace-slideshow.mp4",
                         background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
+@app.post("/api/media/short-video")
+async def media_short_video(files: list[UploadFile] = File(...),
+                            script: str = Form(...),
+                            aspect: str = Form("9:16"),
+                            title: str = Form(""),
+                            audio: UploadFile | None = File(None),
+                            music_style: str = Form(""),
+                            music_tempo: str = Form("sedang"),
+                            music_volume: int = Form(25),
+                            music_seed: int = Form(42)):
+    """Guided short video from the user's own images + script (local).
+
+    Scene splitting and timing are rule-based, not AI; the text shown is
+    exactly what the user wrote. Optional audio is the user's own
+    voiceover file. Optional background music is generated on-device by
+    the procedural music generator (rule-based, not AI), at the chosen
+    volume and ducked under the voice. Nothing is fetched or paid for.
+    """
+    paths = []
+    image_paths = []
+    try:
+        for upload in files:
+            path = media.save_upload(upload.filename or "", await upload.read())
+            paths.append(path)
+            image_paths.append(path)
+            if path.suffix.lower() not in media.IMAGE_EXT:
+                raise HTTPException(422, "Alur Video Pendek hanya menerima gambar. "
+                                         "Pilih gambar milikmu (JPG/PNG).")
+        audio_path = None
+        if audio is not None and (audio.filename or "").strip():
+            audio_path = media.save_upload(audio.filename or "", await audio.read())
+            paths.append(audio_path)
+            if audio_path.suffix.lower() not in media.AUDIO_EXT:
+                raise HTTPException(422, "File suara harus audio (MP3/WAV).")
+        music = None
+        if music_style.strip() and music_style.strip() != "none":
+            music = {"style": music_style.strip(), "tempo": music_tempo,
+                     "volume": music_volume, "seed": music_seed}
+        result = guided.short_video(image_paths[:12], script, aspect, title,
+                                    audio_path, music=music)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+    dst = result["path"]
+    headers = {"X-Scene-Count": str(len(result["scenes"])),
+               "X-Duration-Seconds": str(result["duration_seconds"]),
+               "X-Background-Music": (result["music"]["style"]
+                                      if result.get("music") else "none")}
+    if result.get("music"):
+        headers["X-Music-Method"] = "procedural-local"
+    return FileResponse(
+        dst, filename="ace-video-pendek.mp4", headers=headers,
+        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
+@app.post("/api/media/review")
+async def media_review(file: UploadFile = File(...)):
+    """Pre-publish quality check of a finished file (rule-based, not AI)."""
+    path = None
+    try:
+        path = media.save_upload(file.filename or "", await file.read())
+        if path.suffix.lower() not in media.VIDEO_EXT | media.AUDIO_EXT:
+            raise HTTPException(422, "Pemeriksaan ini untuk file video atau audio.")
+        return {"filename": file.filename, **guided.review_media(path)}
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        if path:
+            path.unlink(missing_ok=True)
 
 
 @app.post("/api/media/replace-audio")

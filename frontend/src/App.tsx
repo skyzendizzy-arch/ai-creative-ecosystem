@@ -6,6 +6,7 @@ import {
 } from './api';
 import { Markdown } from './markdown';
 import { t, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner } from './i18n';
+import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
 
 const studios = catalogData.studios as Studio[];
 const tools = catalogData.tools as unknown as Tool[];
@@ -16,7 +17,8 @@ type View =
   | { kind: 'dashboard' } | { kind: 'explore' } | { kind: 'studio'; id: string }
   | { kind: 'tool'; id: string } | { kind: 'skills' } | { kind: 'agents' }
   | { kind: 'projects' } | { kind: 'history' } | { kind: 'models' }
-  | { kind: 'media' } | { kind: 'settings' } | { kind: 'docs' };
+  | { kind: 'media' } | { kind: 'settings' } | { kind: 'docs' }
+  | { kind: 'shortvideo'; script?: string; title?: string; fromTool?: string };
 
 const MODE_LABEL: Record<Tool['execution_mode'], string> = {
   local: 'Lokal · tanpa model',
@@ -149,6 +151,7 @@ export default function App() {
           {navItem(t('workflow'), '⬢', { kind: 'agents' }, view.kind === 'agents')}
           {navItem(t('instructions'), '❖', { kind: 'skills' }, view.kind === 'skills')}
           {navItem('Media Lab', '▣', { kind: 'media' }, view.kind === 'media')}
+          {navItem('Video Pendek', '▶', { kind: 'shortvideo' }, view.kind === 'shortvideo')}
           {navItem(t('projects'), '▤', { kind: 'projects' }, view.kind === 'projects')}
           {navItem(t('history'), '↺', { kind: 'history' }, view.kind === 'history')}
           {navItem(t('models'), '⬡', { kind: 'models' }, view.kind === 'models')}
@@ -200,11 +203,12 @@ export default function App() {
         {view.kind === 'studio' && <StudioPage go={go} studioId={view.id} />}
         {view.kind === 'tool' && <ToolPage key={view.id} toolId={view.id} go={go} />}
         {view.kind === 'skills' && <SkillsPage go={go} />}
-        {view.kind === 'agents' && <AgentsPage />}
-        {view.kind === 'projects' && <ProjectsPage />}
+        {view.kind === 'agents' && <AgentsPage go={go} />}
+        {view.kind === 'projects' && <ProjectsPage go={go} />}
         {view.kind === 'history' && <HistoryPage go={go} />}
         {view.kind === 'models' && <ModelsPage />}
         {view.kind === 'media' && <MediaPage />}
+        {view.kind === 'shortvideo' && <ShortVideoPage goToTool={(id) => go({ kind: 'tool', id })} initialScript={view.script ?? ''} initialTitle={view.title ?? ''} fromToolName={view.fromTool ?? ''} />}
         {view.kind === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
         {view.kind === 'docs' && <DocsPage />}
       </main>
@@ -348,8 +352,12 @@ function Dashboard({ go }: { go: Go }) {
             {firstRunBanner()[2]}</button>
         </div>)}
 
+      <h2 className="section-title">Mulai dari sini</h2>
+      <ReadinessPanel />
       <h2 className="section-title">{t('startNeed')}</h2>
       <div className="filters">
+        <button className="chip" onClick={() => go({ kind: 'shortvideo' })}>
+          ▶ Buat video pendek dari naskah & gambarku</button>
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'creator' })}>
           {chipLabel('content', '🎬 Buat konten & caption')}</button>
         <button className="chip" onClick={() => go({ kind: 'media' })}>
@@ -433,6 +441,7 @@ function Dashboard({ go }: { go: Go }) {
       <div className="tool-grid">{localTools.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>
       <h2 className="section-title">{t('quickUtils')}</h2>
       <QuickUtilities />
+      <BrowserImageStudio />
     </section>
   );
 }
@@ -464,7 +473,12 @@ function Explore({ go, query }: { go: Go; query: string }) {
                   onClick={() => setMode(value)}>{label}</button>))}
       </div>
       {filtered.length === 0
-        ? <div className="empty">Tidak ada tool yang cocok. Coba kata kunci lain.</div>
+        ? <div className="empty">
+            <p>Tidak ada tool yang cocok dengan pencarian dan saringanmu.
+              Coba kata yang lebih umum, misalnya "caption" atau "video".</p>
+            <button className="btn small" onClick={() => { setStudio('all'); setMode('all'); }}>
+              Tampilkan semua studio & mode</button>
+          </div>
         : <div className="tool-grid">{filtered.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>}
     </section>
   );
@@ -472,7 +486,12 @@ function Explore({ go, query }: { go: Go; query: string }) {
 
 function StudioPage({ go, studioId }: { go: Go; studioId: string }) {
   const studio = studioOf(studioId);
-  if (!studio) return <div className="empty">Studio tidak ditemukan.</div>;
+  if (!studio) return (
+    <div className="empty">
+      <p>Studio yang kamu cari tidak ditemukan.</p>
+      <button className="btn small" onClick={() => go({ kind: 'explore' })}>
+        Lihat semua tools</button>
+    </div>);
   const studioTools = tools.filter((t) => t.studio === studioId);
   return (
     <section>
@@ -486,6 +505,14 @@ function StudioPage({ go, studioId }: { go: Go; studioId: string }) {
 }
 
 interface ExecuteResult { output: string; provider: string; model: string; project_id?: string }
+
+// Tools whose real output is a video script can hand it straight to the
+// guided short-video flow, so beginners finish in one place.
+const SCRIPT_TOOL_IDS = new Set([
+  'creator-video-script-generator',
+  'creator-script-writer',
+  'affiliate-promotional-script-generator',
+]);
 
 function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
   const tool = toolOf(toolId);
@@ -507,7 +534,12 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
       setIsFav(next.includes(toolId));
     } catch { /* penyimpanan lokal tidak tersedia */ }
   };
-  if (!tool) return <div className="empty">Tool tidak ditemukan.</div>;
+  if (!tool) return (
+    <div className="empty">
+      <p>Tool yang kamu cari tidak ditemukan.</p>
+      <button className="btn small" onClick={() => go({ kind: 'explore' })}>
+        Lihat semua tools</button>
+    </div>);
   const studio = studioOf(tool.studio);
 
   const run = async (save: boolean) => {
@@ -557,6 +589,10 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
         {tool.execution_mode === 'media' && (
           <> <button className="link-btn inline" onClick={() => go({ kind: 'media' })}>
             Buka Media Lab →</button></>)}
+        {SCRIPT_TOOL_IDS.has(tool.id) && (
+          <> Setelah naskahnya jadi, klik <strong>Kirim ke Video
+          Pendek</strong> di panel Hasil — naskahnya langsung terisi di
+          alur Video Pendek, tinggal tambah gambar dan musik latar.</>)}
       </div>
 
       <div className="workspace">
@@ -621,6 +657,12 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
                 <button className="btn small"
                         onClick={() => downloadText(`${tool.id}.txt`, result.output, 'text/plain')}>
                   Unduh .txt</button>
+                {SCRIPT_TOOL_IDS.has(tool.id) && (
+                  <button className="btn small primary" onClick={() => {
+                    const extracted = extractScriptForShortVideo(result.output);
+                    go({ kind: 'shortvideo', script: extracted.script,
+                         title: extracted.title, fromTool: tool.name });
+                  }}>Kirim ke Video Pendek</button>)}
               </div>)}
           </div>
           {notice && <div className="banner ok">{notice}</div>}
@@ -634,6 +676,11 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
           ) : !error && <div className="empty">Hasilmu akan muncul di sini.
             Isi kolom di sebelah kiri, lalu klik "Buat Hasilnya".
             Hasil bisa disalin, diunduh, atau disimpan sebagai proyek.</div>}
+          {promptPreview && !result && SCRIPT_TOOL_IDS.has(tool.id) && (
+            <p className="muted small">Ini baru prompt panduannya, belum
+              naskah jadi — jadi belum ada yang dikirim ke Video Pendek.
+              Tombol “Kirim ke Video Pendek” muncul setelah naskah nyata
+              dibuat dengan model AI lokalmu.</p>)}
           {promptPreview && (
             <details open={!result}>
               <summary>Prompt yang dirender untuk model</summary>
@@ -797,7 +844,7 @@ function SkillsPage({ go }: { go: Go }) {
   );
 }
 
-function AgentsPage() {
+function AgentsPage({ go }: { go: Go }) {
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
   const [skills, setSkills] = useState<SkillSummary[]>([]);
   const [name, setName] = useState('');
@@ -887,11 +934,11 @@ function AgentsPage() {
       <p className="muted">Satu klik, banyak pekerjaan selesai berurutan. Rangkai
         beberapa tool jadi satu alur otomatis — hasil langkah pertama jadi
         bahan langkah berikutnya. Contoh: Ide Konten → Hook → Caption →
-        Hashtag. Mulai dari template siap pakai di bawah, atau buat sendiri.</p>
+        Hashtag. Mulai dari contoh siap pakai di bawah, atau buat sendiri.</p>
       {error && <div className="banner warn">{error}</div>}
       <div className="workspace">
         <div className="panel">
-          <h3>Cara tercepat: template &amp; runbook tim siap pakai</h3>
+          <h3 id="ace-workflow-templates">Cara tercepat: contoh alur &amp; runbook tim siap pakai</h3>
           <div className="list">
             {templates.map((tpl) => (
               <div key={tpl.id} className="list-row">
@@ -962,7 +1009,14 @@ function AgentsPage() {
                   await api(`/api/workflows/${w.id}`, { method: 'DELETE' }); load();
                 }}>Hapus</button>
               </div>))}
-            {workflows.length === 0 && <div className="empty">Belum ada workflow tersimpan.</div>}
+            {workflows.length === 0 && (
+              <div className="empty">
+                <p>Belum ada alur otomatis tersimpan. Susun langkahmu di
+                  pembuat alur di atas, atau mulai dari contoh siap pakai.</p>
+                <button className="btn small" onClick={() =>
+                  document.getElementById('ace-workflow-templates')?.scrollIntoView({ behavior: 'smooth' })}>
+                  Lihat contoh alur siap pakai</button>
+              </div>)}
           </div>
           <h3>Antrean terjadwal</h3>
           <div className="list">
@@ -981,7 +1035,10 @@ function AgentsPage() {
                   await api(`/api/schedules/${s.id}`, { method: 'DELETE' }); load();
                 }}>Hapus</button>
               </div>))}
-            {schedules.length === 0 && <div className="empty">Belum ada jadwal. Klik "Jadwalkan" pada workflow.</div>}
+            {schedules.length === 0 && (
+              <div className="empty">Belum ada jadwal. Setelah alur otomatis
+                tersimpan, klik tombol "Jadwalkan" pada alur itu supaya
+                berjalan sendiri secara berkala.</div>)}
           </div>
         </div>
       </div>
@@ -1020,7 +1077,7 @@ function AgentsPage() {
   );
 }
 
-function ProjectsPage() {
+function ProjectsPage({ go }: { go: Go }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [query, setQuery] = useState('');
   const [tagFilter, setTagFilter] = useState('');
@@ -1093,7 +1150,13 @@ function ProjectsPage() {
               }}>Hapus</button>
             </div>))}
           {projects.length === 0 && (
-            <div className="empty">Belum ada proyek. Jalankan tool lalu pilih “Buat + Simpan ke Proyek”.</div>)}
+            <div className="empty">
+              <p>Belum ada proyek tersimpan. Cara termudah: buka tool,
+                buat hasilnya, lalu pilih "Buat + Simpan ke Proyek".
+                Atau mulai dari contoh proyek di atas.</p>
+              <button className="btn small" onClick={() => go({ kind: 'explore' })}>
+                Jelajahi tools</button>
+            </div>)}
         </div>
         <div className="panel">
           {selected ? (
@@ -1119,7 +1182,9 @@ function ProjectsPage() {
               <h3>Pratinjau</h3>
               <Markdown text={selected.content} />
             </>
-          ) : <div className="empty">Pilih proyek untuk mengedit dan mengekspor.</div>}
+          ) : <div className="empty">Pilih proyek di sebelah kiri untuk
+                mengedit dan mengekspornya. Belum punya proyek? Mulai dari
+                contoh di atas, atau buat hasil dari tool lalu simpan.</div>}
         </div>
       </div>
     </section>
@@ -1133,6 +1198,8 @@ function HistoryPage({ go }: { go: Go }) {
     api<{ executions: Execution[] }>('/api/executions').then((d) => setItems(d.executions)).catch(() => {});
   }, []);
   useEffect(load, [load]);
+  const visible = items.filter((item) => `${item.tool_id} ${item.output ?? ''}`
+    .toLowerCase().includes(query.toLowerCase()));
   return (
     <section>
       <h1 className="page-title">{t('history')}</h1>
@@ -1141,8 +1208,7 @@ function HistoryPage({ go }: { go: Go }) {
              onChange={(e) => setQuery(e.target.value)}
              style={{ marginBottom: 12, width: '100%' }} />
       <div className="list">
-        {items.filter((item) => `${item.tool_id} ${item.output ?? ''}`
-          .toLowerCase().includes(query.toLowerCase())).map((item) => (
+        {visible.map((item) => (
           <div key={item.id} className="list-row">
             <div className="grow">
               <strong>{toolOf(item.tool_id)?.name ?? item.skill_id}</strong>
@@ -1156,7 +1222,20 @@ function HistoryPage({ go }: { go: Go }) {
               await api(`/api/executions/${item.id}`, { method: 'DELETE' }); load();
             }}>Hapus</button>
           </div>))}
-        {items.length === 0 && <div className="empty">Belum ada riwayat eksekusi.</div>}
+        {items.length === 0 && (
+          <div className="empty">
+            <p>Belum ada riwayat. Setiap tool yang kamu jalankan akan
+              tercatat di sini, jadi mudah dibuka lagi.</p>
+            <button className="btn small" onClick={() => go({ kind: 'explore' })}>
+              Coba tool pertamamu</button>
+          </div>)}
+        {items.length > 0 && visible.length === 0 && (
+          <div className="empty">
+            <p>Tidak ada riwayat yang cocok dengan pencarianmu.
+              Coba kata yang lebih umum.</p>
+            <button className="btn small" onClick={() => setQuery('')}>
+              Hapus pencarian</button>
+          </div>)}
       </div>
     </section>
   );
@@ -1905,6 +1984,9 @@ function MediaPage() {
         </div>
         {probe && <pre className="prompt-box">{probe}</pre>}
       </div>
+      <BatchQueue operation={operation}
+                  operationLabel={opLabel(operation, operations.find(([v]) => v === operation)?.[1] ?? operation)} />
+      <ReviewPanel file={file} />
       <div className="panel">
         <h3>Transkripsi & Subtitle Lokal (Whisper)</h3>
         <p className="muted">Speech-to-text sepenuhnya di perangkat Anda via faster-whisper.

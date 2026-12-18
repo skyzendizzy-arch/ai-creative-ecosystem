@@ -5,6 +5,61 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.8.0] - 2026-12-19
+
+### Added
+- Alur Video Pendek kini selesai dalam satu tempat: hasil nyata tool
+  naskah (Video Script Generator, Script Writer, Promotional Script
+  Generator) punya tombol "Kirim ke Video Pendek" yang mengisi Langkah 1
+  langsung tanpa salin-tempel. Tanda format dibersihkan dengan aturan
+  tetap (judul, tabel narasi, arahan visual dibuang; kata-kata tidak
+  diubah). Bila model AI belum ada dan yang tampil baru prompt panduan,
+  tombol tidak ditampilkan dan alasannya dijelaskan — tidak ada naskah
+  karangan.
+- Musik latar untuk Video Pendek dari generator musik lokal yang sudah
+  ada (sintesis prosedural aturan teori musik, dilabeli bukan AI):
+  pilihan suasana (pop ceria, lo-fi santai, sinematik, enerjik), tempo
+  pelan/sedang/cepat, volume 0-80% yang otomatis lebih pelan lagi saat
+  suara utama terdengar (ducking), pratinjau contoh musik, dan ganti
+  variasi. Musik ikut ter-render, menyesuaikan durasi video, dan
+  memudar halus di akhir. Resep JSON kini menyimpan pilihan musik;
+  resep lama tanpa musik tetap bisa dibuka apa adanya.
+
+### Fixed
+- File suara pengguna tidak lagi ikut terhitung sebagai gambar saat
+  membuat Video Pendek (sebelumnya render bisa gagal bila adegan lebih
+  banyak dari gambar), gambar yang tidak terbaca memberi pesan bahasa
+  awam, dan kotak centang daftar periksa Langkah 3 tampil normal.
+
+## [5.7.0] - 2026-12-19
+
+### Added
+- Belajar dari proyek GitHub serupa (atas permintaan Sky): konsep unggul
+  AI Content Studio, Local-AI-Studio, OptimAI Creative Agents, WorkCraft,
+  MoneyPrinterTurbo, OpenShorts, OpenMontage, Open WebUI/Dify/ComfyUI
+  dipelajari dan yang cocok diterapkan sebagai tulisan sendiri — tanpa
+  menyalin kode/teks, tanpa API berbayar. Catatan lengkap per proyek
+  (diadopsi / sengaja tidak diadopsi + alasan lisensi/prinsip):
+  docs/BELAJAR_DARI_PROYEK_SERUPA.md.
+- Alur terpandu "Video Pendek dari Naskah & Gambarmu": naskah dibagi per
+  adegan (aturan tetap, dilabeli bukan AI) + perkiraan durasi, gambar &
+  suara milik pengguna, daftar periksa persetujuan sebelum render,
+  resep JSON tervalidasi, simpan naskah ke Proyek Saya.
+- Panel "Kesiapan perangkatmu" di Beranda: 8 bagian diperiksa langsung
+  di perangkat dengan bahasa awam + langkah berikutnya.
+- Antrean Banyak File di Media Lab: proses berurutan satu antrean,
+  status per file, unduhan per hasil, batalkan sisa.
+- Edit Gambar Cepat langsung di browser (canvas): ukuran, warna, teks —
+  tanpa mesin aplikasi, dilabeli bukan AI.
+- Periksa Hasil Sebelum Posting: durasi, ukuran, level suara, jeda
+  hening, bagian hitam diukur dari file asli + saran perbaikan.
+
+### Changed
+- Halaman kosong kini memberi langkah berikutnya, bukan jalan buntu:
+  Proyek Saya, Riwayat, pencarian/saringan tanpa hasil, studio/tool
+  tidak ditemukan, serta daftar workflow & jadwal kosong — masing-masing
+  dengan penjelasan awam dan tombol menuju langkah yang masuk akal.
+
 ## [5.6.0] - 2026-12-19
 
 ### Changed

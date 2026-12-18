@@ -1,0 +1,772 @@
+// Guided flows added in v5.7.0 after studying similar open-source
+// projects (see docs/BELAJAR_DARI_PROYEK_SERUPA.md). All code here is
+// original: topic-to-video guidance, an approval checklist before
+// rendering, a device-readiness panel, browser-only image editing,
+// a sequential batch queue, and a pre-publish quality check.
+// Everything runs locally; rule-based helpers are labelled as not AI.
+import { useEffect, useRef, useState } from 'react';
+import { api, apiUrl, getToken } from './api';
+
+function authHeaders(): Record<string, string> {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function errorText(resp: Response, fallback: string): Promise<string> {
+  const data = await resp.json().catch(() => ({})) as { detail?: unknown };
+  return typeof data.detail === 'string' ? data.detail : fallback;
+}
+
+/* ---------- Kesiapan perangkat (diagnostik per bagian) ---------- */
+
+interface ReadinessPart {
+  key: string; name: string; ready: boolean;
+  detail: string; next_step: string;
+}
+interface Readiness {
+  ram_gb: number | null; disk_free_gb: number | null;
+  parts: ReadinessPart[]; ready_count: number; total_count: number;
+}
+
+export function ReadinessPanel() {
+  const [data, setData] = useState<Readiness | null>(null);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    api<Readiness>('/api/readiness').then(setData)
+      .catch(() => setOffline(true));
+  }, []);
+  if (offline) {
+    return (
+      <div className="panel">
+        <h3>Kesiapan perangkatmu</h3>
+        <p className="muted">Mesin aplikasi belum menyala, jadi kesiapan
+          perangkat belum bisa diperiksa. Kamu tetap bisa menjelajahi tools
+          dan memakai Edit Gambar Cepat di bawah — itu jalan langsung di
+          browser tanpa mesin aplikasi.</p>
+      </div>
+    );
+  }
+  if (!data) return null;
+  return (
+    <div className="panel">
+      <h3>Kesiapan perangkatmu{' '}
+        <span className="mode-badge local">
+          {data.ready_count} dari {data.total_count} bagian siap</span></h3>
+      <p className="muted small">Diperiksa langsung di perangkat ini barusan
+        {data.ram_gb ? ` · RAM ${data.ram_gb} GB` : ''}
+        {data.disk_free_gb ? ` · ruang kosong ${data.disk_free_gb} GB` : ''}.
+        Bagian yang belum siap tidak menghalangi bagian lain.</p>
+      <div className="list">
+        {data.parts.map((p) => (
+          <div key={p.key} className="list-row">
+            <span aria-hidden>{p.ready ? '✅' : '⬜'}</span>
+            <div className="grow">
+              <strong>{p.name}</strong>
+              <div className="muted small">{p.detail}</div>
+              {!p.ready && p.next_step &&
+                <div className="small">Langkah berikutnya: {p.next_step}</div>}
+            </div>
+            <span className={`mode-badge ${p.ready ? 'local' : 'media'}`}>
+              {p.ready ? 'siap' : 'belum'}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Edit gambar cepat di browser (tanpa mesin, bukan AI) ---------- */
+
+const IMAGE_SIZES: Record<string, [number, number] | null> = {
+  asli: null,
+  persegi: [1080, 1080],
+  vertikal: [1080, 1920],
+  thumbnail: [1280, 720],
+};
+const IMAGE_FILTERS: Record<string, string> = {
+  asli: 'none',
+  hidup: 'saturate(1.35) contrast(1.08)',
+  hangat: 'sepia(0.35) saturate(1.2)',
+  hitamputih: 'grayscale(1) contrast(1.05)',
+};
+
+export function BrowserImageStudio() {
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [size, setSize] = useState('persegi');
+  const [filter, setFilter] = useState('asli');
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const pick = (file: File | null) => {
+    setError('');
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('File itu bukan gambar. Pilih gambar JPG, PNG, atau WebP.');
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setError('Gambarnya lebih dari 20 MB. Kecilkan dulu, misalnya lewat Media Lab.');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => setImg(image);
+    image.onerror = () => setError('Gambar tidak bisa dibaca browser ini.');
+    image.src = url;
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !img) return;
+    const target = IMAGE_SIZES[size];
+    const w = target ? target[0] : Math.min(img.naturalWidth, 1920);
+    const h = target ? target[1]
+      : Math.round(img.naturalHeight * (w / img.naturalWidth));
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.filter = IMAGE_FILTERS[filter];
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    ctx.filter = 'none';
+    const caption = text.trim();
+    if (caption) {
+      const fontSize = Math.max(28, Math.round(w * 0.045));
+      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.textAlign = 'center';
+      const words = caption.split(/\s+/);
+      const lines: string[] = [];
+      let current = '';
+      for (const word of words) {
+        const trial = `${current} ${word}`.trim();
+        if (ctx.measureText(trial).width <= w * 0.86) current = trial;
+        else { lines.push(current); current = word; }
+      }
+      if (current) lines.push(current);
+      const shown = lines.slice(0, 4);
+      const lineH = fontSize * 1.3;
+      const bandH = lineH * shown.length + fontSize;
+      ctx.fillStyle = 'rgba(10,10,16,0.72)';
+      ctx.fillRect(w * 0.04, h - bandH - h * 0.04, w * 0.92, bandH);
+      ctx.fillStyle = '#ffffff';
+      shown.forEach((line, i) => {
+        ctx.fillText(line, w / 2,
+          h - bandH - h * 0.04 + fontSize * 0.9 + i * lineH);
+      });
+    }
+  }, [img, size, filter, text]);
+
+  const download = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ace-gambar.png';
+      a.click();
+      URL.revokeObjectURL(url);
+    }, 'image/png');
+  };
+
+  return (
+    <div className="panel">
+      <h3>Edit Gambar Cepat — langsung di browser</h3>
+      <p className="muted">Ubah ukuran, beri sentuhan warna, dan tambah teks
+        pada gambarmu <strong>tanpa mesin aplikasi dan tanpa AI</strong> —
+        gambar tidak pernah meninggalkan browser ini. Cocok saat kamu baru
+        membuka alamat webnya.</p>
+      {error && <p className="error">{error}</p>}
+      <label className="field"><span>Gambar milikmu</span>
+        <input type="file" accept="image/*"
+               onChange={(e) => pick(e.target.files?.[0] ?? null)} /></label>
+      <div className="actions wrap">
+        <label className="field grow"><span>Ukuran hasil</span>
+          <select value={size} onChange={(e) => setSize(e.target.value)}>
+            <option value="persegi">Persegi 1080×1080 (feed)</option>
+            <option value="vertikal">Vertikal 1080×1920 (story/reels)</option>
+            <option value="thumbnail">Thumbnail 1280×720 (YouTube)</option>
+            <option value="asli">Ukuran asli</option>
+          </select></label>
+        <label className="field grow"><span>Sentuhan warna (bukan AI)</span>
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="asli">Asli</option>
+            <option value="hidup">Lebih hidup</option>
+            <option value="hangat">Hangat</option>
+            <option value="hitamputih">Hitam-putih</option>
+          </select></label>
+      </div>
+      <label className="field"><span>Teks di gambar (boleh kosong)</span>
+        <input value={text} onChange={(e) => setText(e.target.value)}
+               placeholder="Mis. Promo minggu ini — cek syaratnya ya" /></label>
+      {img && (
+        <>
+          <canvas ref={canvasRef}
+                  style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 12 }} />
+          <div className="actions">
+            <button className="btn primary" onClick={download}>
+              Unduh Gambar PNG</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Alur terpandu: Video Pendek dari naskah & gambarmu ---------- */
+
+export function splitScenesPreview(script: string): string[] {
+  const text = script.trim();
+  if (!text) return [];
+  let lines = text.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+  if (lines.length === 1) {
+    lines = lines[0].split(/(?<=[.!?…])\s+/).map((s) => s.trim()).filter(Boolean);
+  }
+  const scenes: string[] = [];
+  for (const line of lines) {
+    if (scenes.length && scenes[scenes.length - 1].split(/\s+/).length < 4) {
+      scenes[scenes.length - 1] += ` ${line}`;
+    } else scenes.push(line);
+  }
+  return scenes.slice(0, 12);
+}
+
+const sceneSeconds = (scene: string) =>
+  Math.max(2.5, Math.min(8, scene.split(/\s+/).length / 2.2 + 0.8));
+
+/**
+ * Turn a script tool's real output into plain scene lines for the
+ * short-video flow. Rule-based cleanup only (not AI): markdown marks are
+ * stripped, headings become the title, table rows keep their narration /
+ * on-screen-text column, and stage directions (visual, transition,
+ * duration) are dropped. The words themselves are never rewritten.
+ */
+export function extractScriptForShortVideo(
+  output: string,
+): { title: string; script: string } {
+  const clean = (s: string) => s
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[(.*?)\]\(.*?\)/g, '$1')
+    .trim();
+  let title = '';
+  const lines: string[] = [];
+  let tableNarrationCol = -1;
+  for (const raw of output.split(/\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('```')) continue;
+    const heading = line.match(/^#{1,6}\s+(.*)$/);
+    if (heading) {
+      if (!title) title = clean(heading[1]).slice(0, 60);
+      continue;
+    }
+    if (line.startsWith('|')) {
+      const cells = line.split('|').slice(1, -1).map((c) => clean(c));
+      if (cells.every((c) => /^:?-{2,}:?$/.test(c))) continue;
+      const headerIdx = cells.findIndex((c) =>
+        /narasi|teks di layar|dialog|suara|voice/i.test(c));
+      if (headerIdx >= 0 && cells.some((c) =>
+        /detik|visual|adegan|scene/i.test(c))) {
+        tableNarrationCol = headerIdx;
+        continue;
+      }
+      const picked = tableNarrationCol >= 0 && cells[tableNarrationCol]
+        ? cells[tableNarrationCol]
+        : cells.reduce((a, b) => (b.length > a.length ? b : a), '');
+      if (picked && !/^\d+([.:]\d+)?\s*(detik|s)?$/i.test(picked)) {
+        lines.push(picked);
+      }
+      continue;
+    }
+    let text = clean(line.replace(/^[-*+]\s+/, '')
+      .replace(/^\d+[.)]\s+/, '').replace(/^>\s?/, ''));
+    // Drop stage directions; keep the spoken/on-screen words.
+    if (/^(visual|arahan visual|transisi|durasi|musik|suasana|catatan)\s*:/i
+      .test(text)) continue;
+    text = text.replace(
+      /^(narasi|teks di layar|dialog|suara|voice ?over|naskah)\s*:\s*/i, '');
+    if (text) lines.push(text);
+  }
+  return { title, script: lines.join('\n').slice(0, 5000) };
+}
+
+export interface MusicChoice {
+  style: string; tempo: string; volume: number; seed: number;
+}
+
+const MUSIC_STYLES: Record<string, { label: string; bpm: number }> = {
+  pop: { label: 'Pop ceria', bpm: 112 },
+  lofi: { label: 'Lo-fi santai', bpm: 76 },
+  cinematic: { label: 'Sinematik', bpm: 84 },
+  energetic: { label: 'Enerjik', bpm: 132 },
+};
+const MUSIC_TEMPOS: Record<string, number> = {
+  pelan: 0.85, sedang: 1.0, cepat: 1.15,
+};
+
+interface Recipe {
+  title: string; script: string; aspect: string;
+  music?: MusicChoice | null;
+}
+
+export function ShortVideoPage({ goToTool, initialScript = '',
+  initialTitle = '', fromToolName = '' }: {
+  goToTool: (id: string) => void;
+  initialScript?: string; initialTitle?: string; fromToolName?: string;
+}) {
+  const [title, setTitle] = useState(initialTitle);
+  const [script, setScript] = useState(initialScript);
+  const [aspect, setAspect] = useState('9:16');
+  const [images, setImages] = useState<File[]>([]);
+  const [audio, setAudio] = useState<File | null>(null);
+  const [musicStyle, setMusicStyle] = useState('none');
+  const [musicTempo, setMusicTempo] = useState('sedang');
+  const [musicVolume, setMusicVolume] = useState(25);
+  const [musicSeed, setMusicSeed] = useState(42);
+  const [musicPreviewUrl, setMusicPreviewUrl] = useState('');
+  const [musicBusy, setMusicBusy] = useState(false);
+  const [checks, setChecks] = useState([false, false, false]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [resultUrl, setResultUrl] = useState('');
+  const [saved, setSaved] = useState('');
+  const scenes = splitScenesPreview(script);
+  const totalSeconds = scenes.reduce((sum, s) => sum + sceneSeconds(s), 0);
+  const ready = images.length > 0 && scenes.length > 0 && checks.every(Boolean);
+
+  const render = async () => {
+    setBusy(true); setError(''); setSaved('');
+    try {
+      const form = new FormData();
+      images.forEach((f) => form.append('files', f));
+      form.append('script', script);
+      form.append('aspect', aspect);
+      form.append('title', title);
+      if (audio) form.append('audio', audio);
+      if (musicStyle !== 'none') {
+        form.append('music_style', musicStyle);
+        form.append('music_tempo', musicTempo);
+        form.append('music_volume', String(musicVolume));
+        form.append('music_seed', String(musicSeed));
+      }
+      const resp = await fetch(apiUrl('/api/media/short-video'), {
+        method: 'POST', body: form, headers: authHeaders(),
+      });
+      if (!resp.ok) throw new Error(await errorText(resp,
+        'Video gagal dibuat. Pastikan mesin aplikasi menyala, lalu coba lagi.'));
+      const blob = await resp.blob();
+      if (resultUrl) URL.revokeObjectURL(resultUrl);
+      setResultUrl(URL.createObjectURL(blob));
+    } catch (e) {
+      setError(e instanceof Error ? e.message
+        : 'Mesin aplikasi belum menyala, jadi video belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.');
+    } finally { setBusy(false); }
+  };
+
+  const saveProject = async () => {
+    try {
+      await api('/api/projects', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: title.trim() || 'Video pendek tanpa judul',
+          studio: 'creator', tool_id: '',
+          content: script, inputs: {}, tags: ['video-pendek'],
+        }),
+      });
+      setSaved('Naskah tersimpan di Proyek Saya.');
+    } catch {
+      setSaved('Belum bisa menyimpan — mesin aplikasi belum menyala.');
+    }
+  };
+
+  const previewMusic = async () => {
+    if (musicStyle === 'none') return;
+    setMusicBusy(true); setError('');
+    try {
+      const bpm = Math.round(MUSIC_STYLES[musicStyle].bpm
+        * MUSIC_TEMPOS[musicTempo]);
+      const resp = await fetch(apiUrl('/api/media/generate-music'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ style: musicStyle, bpm, bars: 4,
+                               seed: musicSeed }),
+      });
+      if (!resp.ok) throw new Error(await errorText(resp,
+        'Contoh musik gagal dibuat. Pastikan mesin aplikasi menyala.'));
+      const blob = await resp.blob();
+      if (musicPreviewUrl) URL.revokeObjectURL(musicPreviewUrl);
+      setMusicPreviewUrl(URL.createObjectURL(blob));
+    } catch (e) {
+      setError(e instanceof Error ? e.message
+        : 'Mesin aplikasi belum menyala, jadi musik belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.');
+    } finally { setMusicBusy(false); }
+  };
+
+  const exportRecipe = () => {
+    const recipe: Recipe = {
+      title, script, aspect,
+      music: musicStyle === 'none' ? null : {
+        style: musicStyle, tempo: musicTempo,
+        volume: musicVolume, seed: musicSeed,
+      },
+    };
+    const url = URL.createObjectURL(new Blob(
+      [JSON.stringify(recipe, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'resep-video-pendek.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importRecipe = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as Partial<Recipe>;
+      if (typeof parsed.script !== 'string' || !parsed.script.trim()) {
+        throw new Error('isi naskah tidak ditemukan');
+      }
+      setTitle(typeof parsed.title === 'string' ? parsed.title.slice(0, 80) : '');
+      setScript(parsed.script.slice(0, 5000));
+      setAspect(['9:16', '1:1', '16:9'].includes(parsed.aspect ?? '')
+        ? (parsed.aspect as string) : '9:16');
+      // Recipes from before background music existed have no music
+      // field — they open with "tanpa musik", exactly as they were.
+      const m = parsed.music;
+      if (m && MUSIC_STYLES[m.style] && MUSIC_TEMPOS[m.tempo]) {
+        setMusicStyle(m.style);
+        setMusicTempo(m.tempo);
+        setMusicVolume(Math.max(0, Math.min(80,
+          Number.isFinite(m.volume) ? m.volume : 25)));
+        setMusicSeed(Number.isFinite(m.seed) ? m.seed : 42);
+      } else {
+        setMusicStyle('none');
+      }
+      setError('');
+    } catch {
+      setError('File resep itu tidak terbaca. Pakai file resep yang diunduh dari halaman ini.');
+    }
+  };
+
+  const checkLabels = [
+    'Saya sudah membaca naskahnya — tidak ada harga, spesifikasi, atau janji yang saya karang.',
+    'Gambar dan suara yang saya pakai adalah milik saya atau saya berizin memakainya (musik latar dibuat di perangkat ini, jadi aman dipakai).',
+    'Saya paham teks di video persis seperti naskah saya (dibagi per adegan dengan aturan tetap, bukan AI).',
+  ];
+
+  return (
+    <section>
+      <h1 className="page-title">Video Pendek dari Naskah &amp; Gambarmu</h1>
+      <p className="muted">Satu alur terpandu: tulis naskah, pilih gambarmu,
+        beri musik latar bila mau, periksa, lalu buat videonya — semua di
+        perangkat ini, Rp0, tanpa footage stok dan tanpa suara buatan.
+        Belum punya naskah?{' '}
+        <button className="link-btn inline"
+                onClick={() => goToTool('creator-video-script-generator')}>
+          Buat dulu dengan tool naskah video</button>, lalu klik tombol
+        “Kirim ke Video Pendek” di hasilnya — naskahnya langsung terisi
+        di sini, tanpa salin-tempel.</p>
+      {fromToolName && initialScript && (
+        <div className="banner ok">Naskah dari {fromToolName} sudah terisi
+          di Langkah 1. Periksa dan ubah seperlunya — kata-katanya persis
+          hasil tool itu, hanya tanda formatnya yang dibersihkan.</div>
+      )}
+      {error && <div className="banner warn">{error}</div>}
+
+      <div className="panel">
+        <h3>Langkah 1 — Naskah</h3>
+        <label className="field"><span>Judul video (tampil di adegan pertama, boleh kosong)</span>
+          <input value={title} onChange={(e) => setTitle(e.target.value)}
+                 placeholder="Mis. 3 Kesalahan Pemula" /></label>
+        <label className="field"><span>Naskah — satu kalimat per baris, tiap baris jadi satu adegan</span>
+          <textarea rows={6} value={script}
+                    onChange={(e) => setScript(e.target.value)}
+                    placeholder={'Halo, ini video pertamaku.\nHari ini kita bahas tiga hal sederhana.\nSimpan video ini supaya tidak lupa.'} /></label>
+        {scenes.length > 0 && (
+          <>
+            <p className="muted small">{scenes.length} adegan · perkiraan
+              durasi ±{totalSeconds.toFixed(0)} detik (aturan tetap dari
+              jumlah kata, bukan AI):</p>
+            <ol className="steps">
+              {scenes.map((s, i) => (
+                <li key={i}><span className="mode-badge local">
+                  ±{sceneSeconds(s).toFixed(1)} dtk</span> {s}</li>
+              ))}
+            </ol>
+          </>
+        )}
+        <div className="actions wrap">
+          <button className="btn small" disabled={!script.trim()}
+                  onClick={exportRecipe}>Unduh Resep (JSON)</button>
+          <label className="btn small file-btn">Buka Resep
+            <input type="file" accept="application/json" hidden
+                   onChange={(e) => importRecipe(e.target.files?.[0] ?? null)} />
+          </label>
+          <button className="btn small" disabled={!script.trim()}
+                  onClick={saveProject}>Simpan Naskah ke Proyek Saya</button>
+        </div>
+        {saved && <p className="muted small">{saved}</p>}
+      </div>
+
+      <div className="panel">
+        <h3>Langkah 2 — Gambar, suara &amp; musik latar</h3>
+        <label className="field"><span>Gambar (1-12; kalau adegan lebih banyak, gambar dipakai bergiliran)</span>
+          <input type="file" accept="image/*" multiple
+                 onChange={(e) => setImages(
+                   Array.from(e.target.files ?? []).slice(0, 12))} /></label>
+        {images.length > 0 &&
+          <p className="muted small">{images.length} gambar dipilih: {images.map((f) => f.name).join(', ')}</p>}
+        <label className="field"><span>Suara utamamu / rekamanmu (boleh kosong)</span>
+          <input type="file" accept="audio/*"
+                 onChange={(e) => setAudio(e.target.files?.[0] ?? null)} /></label>
+        <div className="actions wrap">
+          <label className="field grow"><span>Musik latar — dibuat di perangkat ini (aturan musik, bukan AI)</span>
+            <select value={musicStyle}
+                    onChange={(e) => setMusicStyle(e.target.value)}>
+              <option value="none">Tanpa musik latar</option>
+              {Object.entries(MUSIC_STYLES).map(([id, s]) => (
+                <option key={id} value={id}>{s.label}</option>
+              ))}
+            </select></label>
+          <label className="field grow"><span>Tempo musik</span>
+            <select value={musicTempo} disabled={musicStyle === 'none'}
+                    onChange={(e) => setMusicTempo(e.target.value)}>
+              <option value="pelan">Pelan</option>
+              <option value="sedang">Sedang</option>
+              <option value="cepat">Cepat</option>
+            </select></label>
+        </div>
+        {musicStyle !== 'none' && (
+          <>
+            <label className="field">
+              <span>Volume musik latar: {musicVolume}% — otomatis lebih
+                pelan lagi saat suara utamamu terdengar</span>
+              <input type="range" min={0} max={80} step={5}
+                     value={musicVolume}
+                     onChange={(e) => setMusicVolume(Number(e.target.value))} />
+            </label>
+            <div className="actions wrap">
+              <button className="btn small" disabled={musicBusy}
+                      onClick={previewMusic}>
+                {musicBusy ? 'Sedang membuat contoh…'
+                  : 'Dengarkan Contoh Musiknya'}</button>
+              <button className="btn small"
+                      onClick={() => setMusicSeed(musicSeed + 1)}>
+                Ganti Variasi Musik</button>
+            </div>
+            {musicPreviewUrl && (
+              <audio controls src={musicPreviewUrl}
+                     style={{ width: '100%', marginTop: 8 }} />
+            )}
+            <p className="muted small">Musiknya dirangkai dari aturan teori
+              musik di perangkat ini — bukan AI, tanpa unduhan, dan aman
+              dipakai untuk videomu. Di video akhir, musik menyesuaikan
+              durasi dan memudar halus di akhir.</p>
+          </>
+        )}
+        <label className="field"><span>Ukuran video</span>
+          <select value={aspect} onChange={(e) => setAspect(e.target.value)}>
+            <option value="9:16">Vertikal 9:16 — Shorts / Reels / TikTok</option>
+            <option value="1:1">Persegi 1:1 — feed</option>
+            <option value="16:9">Landscape 16:9 — YouTube</option>
+          </select></label>
+      </div>
+
+      <div className="panel">
+        <h3>Langkah 3 — Periksa dulu, baru buat</h3>
+        <p className="muted small">Pemeriksaan singkat sebelum video dibuat,
+          supaya tidak ada yang terlanjur salah:</p>
+        {checkLabels.map((label, i) => (
+          <label key={i} className="field" style={{ display: 'flex', gap: 10 }}>
+            <input type="checkbox" checked={checks[i]}
+                   onChange={(e) => setChecks(
+                     checks.map((c, j) => (j === i ? e.target.checked : c)))} />
+            <span>{label}</span>
+          </label>
+        ))}
+        <div className="actions">
+          <button className="btn primary" disabled={!ready || busy}
+                  onClick={render}>
+            {busy ? 'Sedang membuat video…' : 'Buat Videonya'}</button>
+          {!ready && <span className="muted small">
+            Isi naskah, pilih gambar, dan centang tiga pemeriksaan di atas.</span>}
+        </div>
+        {resultUrl && (
+          <>
+            <video src={resultUrl} controls
+                   style={{ maxWidth: '100%', maxHeight: 480, borderRadius: 12, marginTop: 14 }} />
+            <div className="actions">
+              <a className="btn primary" href={resultUrl}
+                 download="ace-video-pendek.mp4">Unduh Video</a>
+              <span className="muted small">Sebelum posting, periksa hasilnya
+                di Media Lab → “Periksa Hasil Sebelum Posting”.</span>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Antrean banyak file (satu antrean, berurutan) ---------- */
+
+interface QueueItem {
+  name: string; status: 'menunggu' | 'proses' | 'selesai' | 'gagal' | 'dibatalkan';
+  url?: string; downloadName?: string; message?: string;
+}
+
+export function BatchQueue({ operation, operationLabel }: {
+  operation: string; operationLabel: string;
+}) {
+  const [items, setItems] = useState<QueueItem[]>([]);
+  const [running, setRunning] = useState(false);
+  const cancelRef = useRef(false);
+
+  const run = async (files: File[]) => {
+    if (!files.length || running) return;
+    cancelRef.current = false;
+    setRunning(true);
+    const queue: QueueItem[] = files.map((f) => ({
+      name: f.name, status: 'menunggu',
+    }));
+    setItems([...queue]);
+    for (let i = 0; i < files.length; i += 1) {
+      if (cancelRef.current) {
+        queue[i] = { ...queue[i], status: 'dibatalkan' };
+        setItems([...queue]);
+        continue;
+      }
+      queue[i] = { ...queue[i], status: 'proses' };
+      setItems([...queue]);
+      try {
+        const form = new FormData();
+        form.append('file', files[i]);
+        form.append('operation', operation);
+        const resp = await fetch(apiUrl('/api/media/convert'), {
+          method: 'POST', body: form, headers: authHeaders(),
+        });
+        if (!resp.ok) throw new Error(await errorText(resp, 'Gagal diproses.'));
+        const blob = await resp.blob();
+        const ext = blob.type.split('/')[1] ?? 'bin';
+        queue[i] = {
+          ...queue[i], status: 'selesai',
+          url: URL.createObjectURL(blob),
+          downloadName: `ace-${operation}-${i + 1}.${ext}`,
+        };
+      } catch (e) {
+        queue[i] = {
+          ...queue[i], status: 'gagal',
+          message: e instanceof Error ? e.message : 'Gagal diproses.',
+        };
+      }
+      setItems([...queue]);
+    }
+    setRunning(false);
+  };
+
+  return (
+    <div className="panel">
+      <h3>Antrean Banyak File</h3>
+      <p className="muted">Punya banyak file dengan kebutuhan yang sama?
+        Pilih semuanya sekaligus — antrean mengerjakannya satu per satu
+        memakai operasi terpilih di atas (<strong>{operationLabel}</strong>),
+        jadi perangkat tidak keberatan. Kamu bisa membatalkan sisanya
+        kapan pun; yang sudah selesai tetap bisa diunduh.</p>
+      <div className="actions wrap">
+        <label className="btn file-btn">Pilih Banyak File &amp; Masukkan Antrean
+          <input type="file" accept="video/*,audio/*,image/*" multiple hidden
+                 disabled={running}
+                 onChange={(e) => run(Array.from(e.target.files ?? []).slice(0, 30))} />
+        </label>
+        {running && (
+          <button className="btn" onClick={() => { cancelRef.current = true; }}>
+            Batalkan Sisanya</button>
+        )}
+      </div>
+      {items.length > 0 && (
+        <div className="list">
+          {items.map((item, i) => (
+            <div key={i} className="list-row">
+              <div className="grow"><strong>{item.name}</strong>
+                {item.message &&
+                  <div className="muted small">{item.message}</div>}</div>
+              <span className={`mode-badge ${item.status === 'selesai' ? 'local' : 'media'}`}>
+                {item.status}</span>
+              {item.url && (
+                <a className="btn small" href={item.url}
+                   download={item.downloadName}>Unduh</a>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Periksa hasil sebelum posting ---------- */
+
+interface ReviewCheck { name: string; status: string; detail: string; saran: string }
+interface Review {
+  method: string; summary: string; checks: ReviewCheck[];
+}
+
+export function ReviewPanel({ file }: { file: File | null }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [review, setReview] = useState<Review | null>(null);
+
+  const run = async () => {
+    if (!file) return;
+    setBusy(true); setError(''); setReview(null);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const resp = await fetch(apiUrl('/api/media/review'), {
+        method: 'POST', body: form, headers: authHeaders(),
+      });
+      if (!resp.ok) throw new Error(await errorText(resp, 'Pemeriksaan gagal.'));
+      setReview(await resp.json() as Review);
+    } catch (e) {
+      setError(e instanceof Error ? e.message
+        : 'Mesin aplikasi belum menyala, jadi file belum bisa diperiksa.');
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="panel">
+      <h3>Periksa Hasil Sebelum Posting</h3>
+      <p className="muted">Pilih file hasilmu di panel paling atas, lalu
+        periksa di sini: durasi, ukuran gambar, level suara, jeda hening,
+        dan bagian hitam — diukur dari file aslinya dengan aturan tetap
+        (<strong>bukan AI</strong>), lengkap dengan saran perbaikannya.</p>
+      {error && <p className="error">{error}</p>}
+      <button className="btn primary" disabled={busy || !file} onClick={run}>
+        {busy ? 'Sedang memeriksa…' : 'Periksa File Terpilih'}</button>
+      {!file && <span className="muted small"> Pilih file dulu di panel atas.</span>}
+      {review && (
+        <>
+          <p><strong>{review.summary}</strong>{' '}
+            <span className="muted small">({review.method})</span></p>
+          <div className="list">
+            {review.checks.map((c) => (
+              <div key={c.name} className="list-row">
+                <span aria-hidden>{c.status === 'ok' ? '✅' : c.status === 'warn' ? '⚠️' : 'ℹ️'}</span>
+                <div className="grow"><strong>{c.name}</strong>
+                  <div className="muted small">{c.detail}</div>
+                  {c.saran && <div className="small">Saran: {c.saran}</div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

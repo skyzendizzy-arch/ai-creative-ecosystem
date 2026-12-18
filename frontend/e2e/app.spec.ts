@@ -73,3 +73,148 @@ test('ctrl+k focuses search', async ({ page }) => {
   await page.keyboard.up('Control');
   await expect(page.locator('#ace-search')).toBeFocused();
 });
+
+test('empty states give a next step', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Riwayat/ }).click();
+  await page.getByPlaceholder(/Cari riwayat/).fill('zzzqqq');
+  await expect(page.getByText(/Tidak ada riwayat yang cocok|Belum ada riwayat/)).toBeVisible();
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  await expect(page.getByText('Menampilkan 92 dari 92 tools')).toBeVisible();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('zzzqqq');
+  await expect(page.getByText('Tidak ada tool yang cocok')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Tampilkan semua studio/ })).toBeVisible();
+});
+
+test('dashboard shows device readiness and browser image studio', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Kesiapan perangkatmu')).toBeVisible();
+  await expect(page.getByText(/bagian siap/)).toBeVisible();
+  await expect(page.getByText('Edit Gambar Cepat — langsung di browser')).toBeVisible();
+});
+
+test('short video flow previews scenes and gates rendering on checklist', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await expect(page.getByText('Langkah 1 — Naskah')).toBeVisible();
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Halo, ini video pertamaku.\nDibuat dari naskah dan gambarku sendiri.');
+  await expect(page.getByText(/2 adegan/)).toBeVisible();
+  const render = page.getByRole('button', { name: /Buat Videonya/ });
+  await expect(render).toBeDisabled();
+  const boxes = page.locator('input[type="checkbox"]');
+  await expect(boxes).toHaveCount(3);
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  // Still disabled until an image is chosen — the gate is honest.
+  await expect(render).toBeDisabled();
+});
+
+test('media lab shows batch queue and pre-publish review', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).click();
+  await expect(page.getByText('Antrean Banyak File')).toBeVisible();
+  await expect(page.getByText('Periksa Hasil Sebelum Posting')).toBeVisible();
+});
+
+test('script tool result sends to short video with music choices', async ({ page }) => {
+  // Stand-in for a real local-model result (the render itself is covered
+  // by backend tests): markdown table script with stage directions.
+  await page.route('**/api/skills/skill-creator-video-script-generator/execute',
+    async (route) => {
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          output: [
+            '# Kopi Rumahan untuk Pemula',
+            '',
+            '| Detik | Visual | Narasi |',
+            '| --- | --- | --- |',
+            '| 0-3 | Close-up cangkir | **Halo, ini kopi rumahan pertamaku.** |',
+            '| 3-8 | Tuang air perlahan | Tuang airnya pelan-pelan saja, tidak perlu alat mahal. |',
+            '',
+            'Visual: logo muncul di akhir',
+          ].join('\n'),
+          provider: 'ollama', model: 'qwen-test',
+        }),
+      });
+    });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('Video Script');
+  await page.getByText('AI Video Script Generator').first().click();
+  await page.locator('textarea').first()
+    .fill('Video 30 detik tentang kopi rumahan untuk pemula');
+  await page.getByRole('button', { name: /Buat Hasilnya/ }).first().click();
+  const send = page.getByRole('button', { name: /Kirim ke Video Pendek/ });
+  await expect(send).toBeVisible();
+  await send.click();
+  await expect(page.getByText(/sudah terisi di Langkah 1/)).toBeVisible();
+  const scriptBox = page.getByPlaceholder(/Halo, ini video pertamaku/);
+  await expect(scriptBox).toHaveValue(/Halo, ini kopi rumahan pertamaku\./);
+  await expect(scriptBox).toHaveValue(/Tuang airnya pelan-pelan/);
+  await expect(scriptBox).not.toHaveValue(/Close-up|Visual/);
+  await expect(page.getByText(/2 adegan/)).toBeVisible();
+  // Music choices: pick a mood, preview the locally generated track.
+  await page.getByLabel(/Musik latar/).selectOption('lofi');
+  await expect(page.getByText(/Volume musik latar: 25%/)).toBeVisible();
+  await page.getByRole('button', { name: /Dengarkan Contoh Musiknya/ }).click();
+  await expect(page.locator('audio')).toBeVisible({ timeout: 30_000 });
+});
+
+test('prompt-only script result offers no send button', async ({ page }) => {
+  await page.route('**/api/skills/skill-creator-video-script-generator/execute',
+    async (route) => {
+      await route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          detail: {
+            detail: 'Model AI lokal belum terpasang.',
+            rendered_prompt: { system: 'sistem', user: 'pengguna' },
+          },
+        }),
+      });
+    });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('Video Script');
+  await page.getByText('AI Video Script Generator').first().click();
+  await page.locator('textarea').first().fill('Video tentang kopi rumahan');
+  await page.getByRole('button', { name: /Buat Hasilnya/ }).first().click();
+  await expect(page.getByText(/baru prompt panduannya, belum naskah jadi/))
+    .toBeVisible();
+  await expect(page.getByRole('button', { name: /Kirim ke Video Pendek/ }))
+    .toHaveCount(0);
+});
+
+test('old short-video recipe without music still opens', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  const oldRecipe = JSON.stringify({
+    title: 'Resep Lama',
+    script: 'Baris pertama resep lama.\nBaris kedua resep lama.',
+    aspect: '9:16',
+  });
+  await page.locator('input[accept="application/json"]').setInputFiles({
+    name: 'resep-video-pendek.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(oldRecipe),
+  });
+  await expect(page.getByPlaceholder(/Halo, ini video pertamaku/))
+    .toHaveValue(/Baris pertama resep lama/);
+  await expect(page.getByLabel(/Musik latar/)).toHaveValue('none');
+  // A new recipe carries its music choice back in.
+  const newRecipe = JSON.stringify({
+    title: 'Resep Baru',
+    script: 'Baris pertama resep baru.\nBaris kedua resep baru.',
+    aspect: '1:1',
+    music: { style: 'pop', tempo: 'cepat', volume: 40, seed: 9 },
+  });
+  await page.locator('input[accept="application/json"]').setInputFiles({
+    name: 'resep-video-pendek.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(newRecipe),
+  });
+  await expect(page.getByLabel(/Musik latar/)).toHaveValue('pop');
+  await expect(page.getByText(/Volume musik latar: 40%/)).toBeVisible();
+});
