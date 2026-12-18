@@ -5,6 +5,11 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.5.0] - 2026-12-18
+
+### Added
+- Pintasan keyboard Ctrl+K untuk fokus pencarian. 9 tes E2E lulus.
+
 ## [4.4.0] - 2026-12-18
 
 ### Added

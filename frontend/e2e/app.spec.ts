@@ -64,3 +64,12 @@ test('favorite tool appears on home', async ({ page }) => {
   await page.getByRole('button', { name: /Beranda/ }).click();
   await expect(page.getByText('Tool favoritku')).toBeVisible();
 });
+
+test('ctrl+k focuses search', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('body').click();
+  await page.keyboard.down('Control');
+  await page.keyboard.press('k');
+  await page.keyboard.up('Control');
+  await expect(page.locator('#ace-search')).toBeFocused();
+});

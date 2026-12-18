@@ -97,6 +97,17 @@ export default function App() {
     api('/api/health').then(() => setBackend('online')).catch(() => setBackend('offline'));
   }, [view]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('ace-search')?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const go = (v: View) => {
     if (v.kind === 'tool') {
       try {
@@ -165,7 +176,7 @@ export default function App() {
                   aria-label="Buka menu">☰</button>
           <div className="search">
             <span>⌕</span>
-            <input value={query} placeholder={t('searchTools')}
+            <input id="ace-search" value={query} placeholder={`${t('searchTools')} (Ctrl+K)`}
                    onChange={(e) => { setQuery(e.target.value); if (view.kind !== 'explore') go({ kind: 'explore' }); }} />
           </div>
           <button className="icon-btn" aria-label="Ganti tema"
@@ -2227,7 +2238,7 @@ function DocsPage() {
     ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 9 template siap pakai (termasuk 4 runbook tim).'],
     ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, autosave, tag/pengelompokan, pencarian, history, ekspor MD/TXT/JSON/DOCX/PDF.'],
     ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal + editor instruksi berversi.'],
-    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 8 tes E2E Playwright + smoke test lulus.'],
+    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 9 tes E2E Playwright + smoke test lulus.'],
     ['Phase 9 — Release', 'Berjalan (v1.6.0)', 'Repo GitHub publik, peluncur satu klik, installer desktop, mode web, panduan pengguna & deployment.'],
   ];
   return (
