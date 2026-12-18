@@ -28,7 +28,7 @@ from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.8.0",
+app = FastAPI(title="AI Creative Ecosystem", version="5.9.0",
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -197,7 +197,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.8.0",
+            {"app": "ai-creative-ecosystem", "version": "5.9.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -1307,11 +1307,15 @@ async def media_short_video(files: list[UploadFile] = File(...),
                             music_style: str = Form(""),
                             music_tempo: str = Form("sedang"),
                             music_volume: int = Form(25),
-                            music_seed: int = Form(42)):
+                            music_seed: int = Form(42),
+                            captions_json: str = Form("")):
     """Guided short video from the user's own images + script (local).
 
     Scene splitting and timing are rule-based, not AI; the text shown is
-    exactly what the user wrote. Optional audio is the user's own
+    exactly what the user wrote. Optional ``captions_json`` is a JSON
+    list with the on-screen caption per scene, as edited by the user
+    (empty string entry = no caption on that scene); without it the
+    script lines themselves are shown. Optional audio is the user's own
     voiceover file. Optional background music is generated on-device by
     the procedural music generator (rule-based, not AI), at the chosen
     volume and ducked under the voice. Nothing is fetched or paid for.
@@ -1336,8 +1340,21 @@ async def media_short_video(files: list[UploadFile] = File(...),
         if music_style.strip() and music_style.strip() != "none":
             music = {"style": music_style.strip(), "tempo": music_tempo,
                      "volume": music_volume, "seed": music_seed}
+        captions = None
+        if captions_json.strip():
+            try:
+                parsed = json.loads(captions_json)
+            except ValueError:
+                parsed = None
+            if not isinstance(parsed, list) or not all(
+                    isinstance(c, str) for c in parsed):
+                raise HTTPException(
+                    422, "Teks caption per adegan tidak terbaca. "
+                         "Periksa lagi captionnya, lalu coba lagi.")
+            captions = parsed
         result = guided.short_video(image_paths[:12], script, aspect, title,
-                                    audio_path, music=music)
+                                    audio_path, music=music,
+                                    captions=captions)
     except media.MediaError as exc:
         raise HTTPException(422, str(exc))
     finally:
@@ -1345,6 +1362,7 @@ async def media_short_video(files: list[UploadFile] = File(...),
             path.unlink(missing_ok=True)
     dst = result["path"]
     headers = {"X-Scene-Count": str(len(result["scenes"])),
+               "X-Caption-Count": str(len(result.get("captions") or [])),
                "X-Duration-Seconds": str(result["duration_seconds"]),
                "X-Background-Music": (result["music"]["style"]
                                       if result.get("music") else "none")}

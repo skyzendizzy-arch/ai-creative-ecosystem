@@ -313,6 +313,7 @@ const MUSIC_TEMPOS: Record<string, number> = {
 interface Recipe {
   title: string; script: string; aspect: string;
   music?: MusicChoice | null;
+  captions?: string[];
 }
 
 export function ShortVideoPage({ goToTool, initialScript = '',
@@ -335,8 +336,17 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [resultUrl, setResultUrl] = useState('');
+  const [resultBlob, setResultBlob] = useState<Blob | null>(null);
+  const [review, setReview] = useState<Review | null>(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [captionEdits, setCaptionEdits] = useState<Record<number, string>>({});
   const [saved, setSaved] = useState('');
   const scenes = splitScenesPreview(script);
+  // On-screen caption per scene: the script line, unless the user
+  // edited it. Editing a caption never changes the script or timing.
+  const captions = scenes.map((scene, i) => captionEdits[i] ?? scene);
+  const captionsEdited = scenes.some(
+    (scene, i) => captionEdits[i] !== undefined && captionEdits[i] !== scene);
   const totalSeconds = scenes.reduce((sum, s) => sum + sceneSeconds(s), 0);
   const ready = images.length > 0 && scenes.length > 0 && checks.every(Boolean);
 
@@ -346,6 +356,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       const form = new FormData();
       images.forEach((f) => form.append('files', f));
       form.append('script', script);
+      form.append('captions_json', JSON.stringify(captions));
       form.append('aspect', aspect);
       form.append('title', title);
       if (audio) form.append('audio', audio);
@@ -363,10 +374,30 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       const blob = await resp.blob();
       if (resultUrl) URL.revokeObjectURL(resultUrl);
       setResultUrl(URL.createObjectURL(blob));
+      setResultBlob(blob);
+      setReview(null);
     } catch (e) {
       setError(e instanceof Error ? e.message
         : 'Mesin aplikasi belum menyala, jadi video belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.');
     } finally { setBusy(false); }
+  };
+
+  const reviewResult = async () => {
+    if (!resultBlob) return;
+    setReviewBusy(true); setError('');
+    try {
+      const form = new FormData();
+      form.append('file', resultBlob, 'ace-video-pendek.mp4');
+      const resp = await fetch(apiUrl('/api/media/review'), {
+        method: 'POST', body: form, headers: authHeaders(),
+      });
+      if (!resp.ok) throw new Error(await errorText(resp,
+        'Pemeriksaan gagal. Pastikan mesin aplikasi menyala, lalu coba lagi.'));
+      setReview(await resp.json() as Review);
+    } catch (e) {
+      setError(e instanceof Error ? e.message
+        : 'Mesin aplikasi belum menyala, jadi hasil belum bisa diperiksa.');
+    } finally { setReviewBusy(false); }
   };
 
   const saveProject = async () => {
@@ -410,7 +441,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
 
   const exportRecipe = () => {
     const recipe: Recipe = {
-      title, script, aspect,
+      title, script, aspect, captions,
       music: musicStyle === 'none' ? null : {
         style: musicStyle, tempo: musicTempo,
         volume: musicVolume, seed: musicSeed,
@@ -434,6 +465,18 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       }
       setTitle(typeof parsed.title === 'string' ? parsed.title.slice(0, 80) : '');
       setScript(parsed.script.slice(0, 5000));
+      // Recipes from before editable captions have no captions field —
+      // they open with captions exactly as the script lines.
+      if (Array.isArray(parsed.captions)
+          && parsed.captions.every((c) => typeof c === 'string')) {
+        const edits: Record<number, string> = {};
+        parsed.captions.slice(0, 12).forEach((c, i) => {
+          edits[i] = c.slice(0, 280);
+        });
+        setCaptionEdits(edits);
+      } else {
+        setCaptionEdits({});
+      }
       setAspect(['9:16', '1:1', '16:9'].includes(parsed.aspect ?? '')
         ? (parsed.aspect as string) : '9:16');
       // Recipes from before background music existed have no music
@@ -457,7 +500,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const checkLabels = [
     'Saya sudah membaca naskahnya — tidak ada harga, spesifikasi, atau janji yang saya karang.',
     'Gambar dan suara yang saya pakai adalah milik saya atau saya berizin memakainya (musik latar dibuat di perangkat ini, jadi aman dipakai).',
-    'Saya paham teks di video persis seperti naskah saya (dibagi per adegan dengan aturan tetap, bukan AI).',
+    'Saya paham teks caption di video persis seperti yang saya periksa di Langkah 1 (dibagi per adegan dengan aturan tetap, bukan AI).',
   ];
 
   return (
@@ -492,13 +535,32 @@ export function ShortVideoPage({ goToTool, initialScript = '',
           <>
             <p className="muted small">{scenes.length} adegan · perkiraan
               durasi ±{totalSeconds.toFixed(0)} detik (aturan tetap dari
-              jumlah kata, bukan AI):</p>
+              jumlah kata, bukan AI). Teks caption tiap adegan bisa kamu
+              ubah di bawah — teks itulah yang tampil di video, tanpa
+              mengubah naskah dan durasinya. Kosongkan bila adegan itu
+              tidak mau ada teksnya.</p>
             <ol className="steps">
               {scenes.map((s, i) => (
-                <li key={i}><span className="mode-badge local">
-                  ±{sceneSeconds(s).toFixed(1)} dtk</span> {s}</li>
+                <li key={i}>
+                  <span className="mode-badge local">
+                    ±{sceneSeconds(s).toFixed(1)} dtk</span>
+                  <label className="field"
+                         style={{ marginTop: 6, width: 'min(640px, 100%)' }}>
+                    <span>Teks caption adegan {i + 1}</span>
+                    <input value={captions[i]} maxLength={280}
+                           onChange={(e) => setCaptionEdits(
+                             { ...captionEdits, [i]: e.target.value })} />
+                  </label>
+                </li>
               ))}
             </ol>
+            {captionsEdited && (
+              <div className="actions">
+                <button className="btn small"
+                        onClick={() => setCaptionEdits({})}>
+                  Kembalikan Caption seperti Naskah</button>
+              </div>
+            )}
           </>
         )}
         <div className="actions wrap">
@@ -601,12 +663,17 @@ export function ShortVideoPage({ goToTool, initialScript = '',
           <>
             <video src={resultUrl} controls
                    style={{ maxWidth: '100%', maxHeight: 480, borderRadius: 12, marginTop: 14 }} />
-            <div className="actions">
+            <div className="actions wrap">
               <a className="btn primary" href={resultUrl}
                  download="ace-video-pendek.mp4">Unduh Video</a>
-              <span className="muted small">Sebelum posting, periksa hasilnya
-                di Media Lab → “Periksa Hasil Sebelum Posting”.</span>
+              <button className="btn" disabled={reviewBusy}
+                      onClick={reviewResult}>
+                {reviewBusy ? 'Sedang memeriksa…' : 'Periksa Hasilnya'}</button>
+              <span className="muted small">Periksa durasi, ukuran, level
+                suara, jeda hening, dan bagian hitam sebelum posting —
+                diukur dari file hasilmu, aturan tetap (bukan AI).</span>
             </div>
+            {review && <ReviewResult review={review} />}
           </>
         )}
       </div>
@@ -717,6 +784,26 @@ interface Review {
   method: string; summary: string; checks: ReviewCheck[];
 }
 
+export function ReviewResult({ review }: { review: Review }) {
+  return (
+    <>
+      <p><strong>{review.summary}</strong>{' '}
+        <span className="muted small">({review.method})</span></p>
+      <div className="list">
+        {review.checks.map((c) => (
+          <div key={c.name} className="list-row">
+            <span aria-hidden>{c.status === 'ok' ? '✅' : c.status === 'warn' ? '⚠️' : 'ℹ️'}</span>
+            <div className="grow"><strong>{c.name}</strong>
+              <div className="muted small">{c.detail}</div>
+              {c.saran && <div className="small">Saran: {c.saran}</div>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function ReviewPanel({ file }: { file: File | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -750,23 +837,7 @@ export function ReviewPanel({ file }: { file: File | null }) {
       <button className="btn primary" disabled={busy || !file} onClick={run}>
         {busy ? 'Sedang memeriksa…' : 'Periksa File Terpilih'}</button>
       {!file && <span className="muted small"> Pilih file dulu di panel atas.</span>}
-      {review && (
-        <>
-          <p><strong>{review.summary}</strong>{' '}
-            <span className="muted small">({review.method})</span></p>
-          <div className="list">
-            {review.checks.map((c) => (
-              <div key={c.name} className="list-row">
-                <span aria-hidden>{c.status === 'ok' ? '✅' : c.status === 'warn' ? '⚠️' : 'ℹ️'}</span>
-                <div className="grow"><strong>{c.name}</strong>
-                  <div className="muted small">{c.detail}</div>
-                  {c.saran && <div className="small">Saran: {c.saran}</div>}
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+      {review && <ReviewResult review={review} />}
     </div>
   );
 }

@@ -1137,6 +1137,53 @@ def test_short_video_background_music(tmp_path):
         assert bad.status_code == 422, (data, bad.text)
 
 
+def test_short_video_editable_captions(tmp_path):
+    import json as json_module
+    import shutil
+    if not shutil.which("ffmpeg"):
+        return
+    from PIL import Image
+    from app import guided
+    img = tmp_path / "foto.jpg"
+    Image.new("RGB", (640, 800), (200, 210, 220)).save(img)
+    script = ("Kalimat naskah pertama yang panjang.\n"
+              "Kalimat naskah kedua yang panjang.")
+    # Edited captions are what gets drawn: scene 1 shows the edited
+    # text (dark caption band), scene 2 was cleared (no band).
+    result = guided.short_video(
+        [img], script, "9:16", "",
+        captions=["Caption ubahan saya", ""])
+    assert result["captions"] == ["Caption ubahan saya", ""]
+    assert result["scenes"][0].startswith("Kalimat naskah pertama")
+    result["path"].unlink(missing_ok=True)
+    with_caption = guided._scene_image(img, "Caption ubahan saya", "",
+                                       540, 960)
+    without_caption = guided._scene_image(img, "", "", 540, 960)
+    band_y = int(960 * 0.88)
+    assert Image.open(with_caption).getpixel((270, band_y))[0] < 80
+    assert Image.open(without_caption).getpixel((270, band_y))[0] > 150
+    with_caption.unlink(missing_ok=True)
+    without_caption.unlink(missing_ok=True)
+    # Endpoint accepts captions_json and reports the caption count.
+    with open(img, "rb") as f:
+        resp = client.post(
+            "/api/media/short-video",
+            files=[("files", ("foto.jpg", f, "image/jpeg"))],
+            data={"script": script,
+                  "captions_json": json_module.dumps(
+                      ["Caption ubahan saya", ""])})
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["x-caption-count"] == "2"
+    # Wrong caption count / unreadable captions are rejected plainly.
+    for captions_json in ('["hanya satu"]', 'bukan json', '[1, 2]'):
+        with open(img, "rb") as f:
+            bad = client.post(
+                "/api/media/short-video",
+                files=[("files", ("foto.jpg", f, "image/jpeg"))],
+                data={"script": script, "captions_json": captions_json})
+        assert bad.status_code == 422, (captions_json, bad.text)
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

@@ -98,29 +98,31 @@ def _scene_image(src: Path, text: str, title: str, width: int,
     margin = round(width * 0.07)
     font_size = max(34, round(width * 0.052))
     font = _font(font_size)
-    # Wrap the scene text to the safe width.
-    lines, current = [], ""
-    for word in text.split():
-        trial = f"{current} {word}".strip()
-        if draw.textlength(trial, font=font) <= width - 2 * margin:
-            current = trial
-        else:
+    # Caption band; skipped entirely when the user cleared this
+    # scene's caption (the title below still shows on scene one).
+    if text.strip():
+        lines, current = [], ""
+        for word in text.split():
+            trial = f"{current} {word}".strip()
+            if draw.textlength(trial, font=font) <= width - 2 * margin:
+                current = trial
+            else:
+                lines.append(current)
+                current = word
+        if current:
             lines.append(current)
-            current = word
-    if current:
-        lines.append(current)
-    lines = lines[:6]
-    line_h = round(font_size * 1.3)
-    band_h = line_h * len(lines) + round(font_size * 1.2)
-    band_top = height - band_h - round(height * 0.06)
-    draw.rounded_rectangle(
-        [margin // 2, band_top, width - margin // 2, band_top + band_h],
-        radius=28, fill=(10, 10, 16, 178))
-    y = band_top + round(font_size * 0.6)
-    for line in lines:
-        draw.text((width / 2, y + line_h / 2), line, font=font,
-                  fill=(255, 255, 255), anchor="mm")
-        y += line_h
+        lines = lines[:6]
+        line_h = round(font_size * 1.3)
+        band_h = line_h * len(lines) + round(font_size * 1.2)
+        band_top = height - band_h - round(height * 0.06)
+        draw.rounded_rectangle(
+            [margin // 2, band_top, width - margin // 2, band_top + band_h],
+            radius=28, fill=(10, 10, 16, 178))
+        y = band_top + round(font_size * 0.6)
+        for line in lines:
+            draw.text((width / 2, y + line_h / 2), line, font=font,
+                      fill=(255, 255, 255), anchor="mm")
+            y += line_h
     if title.strip():
         title_font = _font(max(30, round(width * 0.045)))
         title_text = title.strip()[:60]
@@ -177,7 +179,8 @@ def _background_music(music: dict, total_seconds: float) -> tuple[Path, dict]:
 
 def short_video(images: list[Path], script: str, aspect: str = "9:16",
                 title: str = "", audio: Path | None = None,
-                music: dict | None = None) -> dict:
+                music: dict | None = None,
+                captions: list[str] | None = None) -> dict:
     """Assemble a short video from the user's own images + script.
 
     Returns {"path": Path, "scenes": [...], "duration_seconds": float}.
@@ -186,6 +189,9 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
     ``music`` adds a locally generated procedural backing track (not AI)
     at the chosen volume, automatically ducked under the user's voice.
     Without either, the video is silent and says so in the UI.
+    Optional ``captions`` is the on-screen text per scene, exactly as
+    the user edited it (one entry per scene; an empty entry shows no
+    caption band on that scene). Scene timing still follows the script.
     """
     if not media.ffmpeg_available():
         raise media.MediaError(
@@ -200,6 +206,19 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
         raise media.MediaError(
             "Naskahnya masih kosong. Tulis dulu kalimat yang mau tampil, "
             "satu kalimat per baris.")
+    if captions is None:
+        shown_captions = list(scenes)
+    else:
+        if len(captions) != len(scenes):
+            raise media.MediaError(
+                "Jumlah teks caption harus sama dengan jumlah adegan. "
+                "Periksa lagi caption tiap adegan, lalu coba lagi.")
+        shown_captions = []
+        for caption in captions:
+            if not isinstance(caption, str) or len(caption) > 280:
+                raise media.MediaError(
+                    "Teks caption tiap adegan maksimal 280 huruf.")
+            shown_captions.append(caption.strip())
     width, height = ASPECTS[aspect]
     durations = [scene_seconds(s) for s in scenes]
     total = round(sum(durations), 2)
@@ -211,10 +230,10 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
     try:
         if music:
             music_path, music_meta = _background_music(music, total)
-        for i, scene in enumerate(scenes):
+        for i, caption in enumerate(shown_captions):
             try:
                 scene_files.append(_scene_image(
-                    images[i % len(images)], scene,
+                    images[i % len(images)], caption,
                     title if i == 0 else "", width, height))
             except Exception:
                 raise media.MediaError(
@@ -266,7 +285,7 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
             raise media.MediaError(
                 "Video gagal dibuat. Periksa gambar dan file suaranya, "
                 "lalu coba lagi.")
-        return {"path": dst, "scenes": scenes,
+        return {"path": dst, "scenes": scenes, "captions": shown_captions,
                 "durations": durations, "duration_seconds": total,
                 "aspect": aspect, "has_audio": audio is not None,
                 "music": music_meta}

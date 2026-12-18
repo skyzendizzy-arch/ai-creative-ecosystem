@@ -209,6 +209,7 @@ test('old short-video recipe without music still opens', async ({ page }) => {
     script: 'Baris pertama resep baru.\nBaris kedua resep baru.',
     aspect: '1:1',
     music: { style: 'pop', tempo: 'cepat', volume: 40, seed: 9 },
+    captions: ['Caption dari resep baru', ''],
   });
   await page.locator('input[accept="application/json"]').setInputFiles({
     name: 'resep-video-pendek.json',
@@ -217,4 +218,36 @@ test('old short-video recipe without music still opens', async ({ page }) => {
   });
   await expect(page.getByLabel(/Musik latar/)).toHaveValue('pop');
   await expect(page.getByText(/Volume musik latar: 40%/)).toBeVisible();
+  await expect(page.getByLabel(/Teks caption adegan 1/))
+    .toHaveValue('Caption dari resep baru');
+  await expect(page.getByLabel(/Teks caption adegan 2/)).toHaveValue('');
+});
+
+test('short video editable captions, render, then review in place', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Halo, ini video pertamaku.\nDibuat dari naskah dan gambarku sendiri.');
+  const caption1 = page.getByLabel(/Teks caption adegan 1/);
+  await expect(caption1).toHaveValue('Halo, ini video pertamaku.');
+  await caption1.fill('Caption ubahan saya');
+  await expect(page.getByRole('button',
+    { name: /Kembalikan Caption seperti Naskah/ })).toBeVisible();
+  // 1x1 PNG stand-in for the user's own image.
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  await page.locator('input[accept="image/*"]').first().setInputFiles({
+    name: 'foto.png', mimeType: 'image/png', buffer: png,
+  });
+  const boxes = page.locator('input[type="checkbox"]');
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByRole('link', { name: /Unduh Video/ }))
+    .toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button', { name: /Periksa Hasilnya/ }).click();
+  await expect(page.getByText(/Siap posting|hal yang sebaiknya dicek/))
+    .toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Durasi', { exact: true })).toBeVisible();
+  await expect(page.getByText(/bukan AI/).last()).toBeVisible();
 });

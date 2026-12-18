@@ -22,17 +22,22 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 > languages. Quick start: run `mulai.bat` (Windows) or `./mulai.sh`
 > (macOS/Linux), then open the app in your browser.
 
-> Status: **v5.8.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
+> Status: **v5.9.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
 > workflow berurutan/paralel/manual + antrean terjadwal, autentikasi
 > multi-pengguna opsional, installer desktop, mode web statis, cadangan data.
-> Terverifikasi **69 tes backend + 16 tes E2E Playwright**.
+> Terverifikasi **70 tes backend + 17 tes E2E Playwright**.
 >
 > Sudah nyata: transkripsi/subtitle Whisper, auto-clipper, caption burn-in,
 > smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, generator
 > musik prosedural, normalisasi loudness, GIF/contact sheet, watermark,
 > potong/gabung video, audiogram, slideshow, musik latar, denoise,
 > color grade, picture-in-picture, filter gambar, QR affiliate, PDF
-> Assistant, ekspor DOCX/PDF. Baru di v5.8.0: hasil tool naskah bisa
+> Assistant, ekspor DOCX/PDF. Baru di v5.9.0: teks caption tiap adegan
+> Video Pendek bisa diubah sebelum render (teks itulah yang tampil;
+> dikosongkan berarti tanpa teks), dan hasil render bisa langsung
+> diperiksa di halaman yang sama lewat tombol "Periksa Hasilnya"
+> (durasi, ukuran, level suara, jeda hening, bagian hitam — aturan
+> tetap, bukan AI). Resep lama tetap bisa dibuka. Di v5.8.0: hasil tool naskah bisa
 > dikirim satu klik ke alur Video Pendek (tanpa salin-tempel), dan
 > Video Pendek punya musik latar dari generator musik lokal (suasana,
 > tempo, volume yang otomatis mengecil di bawah suara utama, pratinjau;

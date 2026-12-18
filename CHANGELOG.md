@@ -5,6 +5,21 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.9.0] - 2026-12-19
+
+### Added
+- Teks caption tiap adegan di alur Video Pendek kini bisa diubah
+  sebelum render: teks ubahan itulah yang tampil di video hasil,
+  tanpa mengubah naskah dan durasi adegan. Caption yang dikosongkan
+  berarti adegan itu tampil tanpa teks. Ada tombol mengembalikan
+  caption seperti naskah, dan resep JSON kini menyimpan caption;
+  resep lama tanpa caption tetap bisa dibuka apa adanya.
+- Tombol "Periksa Hasilnya" langsung di halaman Video Pendek setelah
+  render selesai, memakai pemeriksaan yang sama dengan Media Lab
+  (durasi, ukuran gambar, level suara, jeda hening, bagian hitam +
+  saran perbaikan; aturan tetap, dilabeli bukan AI) — tidak perlu
+  pindah halaman sebelum posting.
+
 ## [5.8.0] - 2026-12-19
 
 ### Added
