@@ -5,6 +5,11 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.3.0] - 2026-12-18
+
+### Changed
+- Gulir halus + warna sorotan teks seaksen. Status dokumen v5.3.0.
+
 ## [5.2.0] - 2026-12-18
 
 ### Changed
