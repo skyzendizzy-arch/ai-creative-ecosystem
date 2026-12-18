@@ -2,25 +2,25 @@
    CSS variables only — no runtime CSS framework, keeping the bundle light
    for low-end devices (see docs/PLANNING.md for the rationale). */
 :root {
-  --radius: 14px;
+  --radius: 18px;
   --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 html[data-theme="dark"] {
-  --bg: #0b0e17; --bg-soft: #11162a; --surface: #161c33; --surface-2: #1c2442;
-  --text: #eef1ff; --muted: #9aa5c7; --border: #262f52;
-  --accent: #8b5cf6; --accent-2: #06b6d4; --ok: #10b981; --warn: #f59e0b; --danger: #f87171;
+  --bg: #0a0a12; --bg-soft: #10101c; --surface: #151522; --surface-2: #1c1c2e;
+  --text: #f4f2ff; --muted: #a7a3c2; --border: #26263c;
+  --accent: #a78bfa; --accent-2: #67e8f9; --ok: #10b981; --warn: #f59e0b; --danger: #f87171;
   --shadow: 0 12px 32px rgba(0, 0, 0, .35);
 }
 html[data-theme="light"] {
-  --bg: #f6f7fc; --bg-soft: #eef0fa; --surface: #ffffff; --surface-2: #f0f2fb;
-  --text: #141a30; --muted: #5b6484; --border: #dde1f2;
-  --accent: #7c3aed; --accent-2: #0891b2; --ok: #059669; --warn: #d97706; --danger: #dc2626;
+  --bg: #faf9fc; --bg-soft: #f2f0f8; --surface: #ffffff; --surface-2: #f4f2fa;
+  --text: #1b1830; --muted: #5e5a78; --border: #e6e2f2;
+  --accent: #7c5cf0; --accent-2: #0e9bb5; --ok: #059669; --warn: #d97706; --danger: #dc2626;
   --shadow: 0 12px 32px rgba(30, 35, 80, .10);
 }
 * { box-sizing: border-box; }
 body {
   margin: 0; font-family: var(--font); background: var(--bg); color: var(--text);
-  line-height: 1.55;
+  line-height: 1.6; -webkit-font-smoothing: antialiased;
 }
 a { color: var(--accent-2); }
 code { background: var(--surface-2); padding: .1em .4em; border-radius: 6px; font-size: .92em; }
@@ -64,7 +64,7 @@ nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .main { flex: 1; min-width: 0; padding: 0 32px 64px; max-width: 1280px; margin: 0 auto; width: 100%; }
 .topbar {
   display: flex; gap: 12px; align-items: center; padding: 16px 0;
-  position: sticky; top: 0; background: var(--bg); z-index: 5;
+  position: sticky; top: 0; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); z-index: 5;
 }
 .search {
   flex: 1; display: flex; gap: 8px; align-items: center;
@@ -78,7 +78,7 @@ nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 }
 .menu-btn { display: none; }
 
-.hero { padding: 40px 0 8px; }
+.hero { padding: 56px 0 8px; }
 .hero h1 { font-size: clamp(30px, 4.6vw, 52px); line-height: 1.12; margin: 0 0 16px; letter-spacing: -.02em; }
 .grad { background: linear-gradient(90deg, var(--accent), var(--accent-2));
         -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -90,7 +90,7 @@ nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .stat-row span { color: var(--muted); font-size: 13px; }
 
 .page-title { font-size: 32px; margin: 18px 0 6px; letter-spacing: -.01em; }
-.section-title { margin: 36px 0 12px; font-size: 22px; }
+.section-title { margin: 44px 0 14px; font-size: 22px; letter-spacing: -.01em; }
 .muted { color: var(--muted); } .small { font-size: 13px; }
 .danger { color: var(--danger); }
 .grow { flex: 1; min-width: 0; }
@@ -123,7 +123,7 @@ nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .studio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
 .studio-card, .tool-card {
   text-align: left; background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 20px; cursor: pointer; color: var(--text);
+  border-radius: var(--radius); padding: 24px; cursor: pointer; color: var(--text);
   transition: transform .15s ease, border-color .15s ease;
 }
 .studio-card:hover, .tool-card:hover { transform: translateY(-2px); border-color: var(--accent, var(--accent)); box-shadow: var(--shadow); }
