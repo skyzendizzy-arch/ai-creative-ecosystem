@@ -36,7 +36,8 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 > ditandai jujur — tidak ada tombol palsu, tidak ada hasil AI karangan.
 > Lihat [docs/PLANNING.md](docs/PLANNING.md),
 > [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), dan
-> [docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md).
+> [docs/PANDUAN_PENGGUNA.md](docs/PANDUAN_PENGGUNA.md), dan
+> [docs/ROSTER.md](docs/ROSTER.md) (92 AI Skill per studio).
 
 ## Prinsip
 
