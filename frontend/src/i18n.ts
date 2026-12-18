@@ -568,3 +568,50 @@ const OP_LABELS: Partial<Record<Lang, Record<string, string>>> = {
 export function opLabel(value: string, fallback: string): string {
   return OP_LABELS[currentLang()]?.[value] ?? fallback;
 }
+
+// Tagline studio per bahasa (fallback: tagline katalog Indonesia).
+const STUDIO_TAGLINES: Partial<Record<Lang, Record<string, string>>> = {
+  en: {
+    creator: 'Ideas, scripts, hooks, and content calendars for every platform.',
+    clipper: 'Turn long videos into vertical clips, processed locally with FFmpeg.',
+    affiliate: 'Honest affiliate copywriting based on product facts, ready to convert.',
+    music: 'Songwriting, music theory, and open-source audio processing.',
+    design: 'Brand identity, palettes, typography, and editable visual assets.',
+    writing: 'Documents, summaries, translation, and work planning with local AI.',
+  },
+  ja: {
+    creator: '全プラットフォーム向けのアイデア、台本、フック、コンテンツカレンダー。',
+    clipper: '長い動画を縦型クリップに。FFmpegでローカル処理。',
+    affiliate: '製品事実に基づく正直なアフィリエイト文章。',
+    music: '作詞作曲、音楽理論、オープンソース音声処理。',
+    design: 'ブランド、カラー、タイポグラフィ、編集可能な素材。',
+    writing: '文書、要約、翻訳、仕事の計画をローカルAIで。',
+  },
+  zh: {
+    creator: '适用于所有平台的创意、脚本、钩子和内容日历。',
+    clipper: '把长视频变成竖屏短片，本地 FFmpeg 处理。',
+    affiliate: '基于产品事实的诚实联盟文案。',
+    music: '词曲创作、乐理与开源音频处理。',
+    design: '品牌识别、配色、字体与可编辑视觉素材。',
+    writing: '用本地AI处理文档、摘要、翻译与工作计划。',
+  },
+  fil: {
+    creator: 'Ideya, script, hook, at content calendar para sa lahat ng platform.',
+    clipper: 'Gawing vertical clips ang mahahabang video, lokal na proseso.',
+    affiliate: 'Tapat na affiliate copywriting batay sa facts ng produkto.',
+    music: 'Songwriting, teorya ng musika, at open-source audio.',
+    design: 'Brand identity, paleta, tipograpiya, at editable assets.',
+    writing: 'Dokumento, buod, salin, at pagpaplano gamit ang local AI.',
+  },
+  th: {
+    creator: 'ไอเดีย สคริปต์ ฮุก และปฏิทินคอนเทนต์สำหรับทุกแพลตฟอร์ม',
+    clipper: 'เปลี่ยนวิดีโอยาวเป็นคลิปแนวตั้ง ประมวลผลในเครื่อง',
+    affiliate: 'เขียนขายแอฟฟิลิเอตอย่างซื่อสัตย์ตามข้อเท็จจริงสินค้า',
+    music: 'แต่งเพลง ทฤษฎีดนตรี และประมวลผลเสียงโอเพนซอร์ส',
+    design: 'อัตลักษณ์แบรนด์ พาเลตต์ ตัวอักษร และงานภาพที่แก้ไขได้',
+    writing: 'เอกสาร สรุป แปลภาษา และวางแผนงานด้วย AI ในเครื่อง',
+  },
+};
+export function studioTagline(id: string, fallback: string): string {
+  return STUDIO_TAGLINES[currentLang()]?.[id] ?? fallback;
+}

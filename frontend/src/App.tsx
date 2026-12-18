@@ -5,7 +5,7 @@ import {
   type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
 } from './api';
 import { Markdown } from './markdown';
-import { t, LANGUAGES, currentLang, opLabel } from './i18n';
+import { t, LANGUAGES, currentLang, opLabel, studioTagline } from './i18n';
 
 const studios = catalogData.studios as Studio[];
 const tools = catalogData.tools as unknown as Tool[];
@@ -368,7 +368,7 @@ function Dashboard({ go }: { go: Go }) {
                   style={{ '--accent': s.color } as React.CSSProperties}>
             <span className="studio-icon">{s.icon}</span>
             <h3>{s.name}</h3>
-            <p>{s.tagline}</p>
+            <p>{studioTagline(s.id, s.tagline)}</p>
             <span className="muted">{tools.filter((t) => t.studio === s.id).length} tools →</span>
           </button>
         ))}
@@ -424,7 +424,7 @@ function StudioPage({ go, studioId }: { go: Go; studioId: string }) {
     <section>
       <div className="studio-head" style={{ '--accent': studio.color } as React.CSSProperties}>
         <span className="studio-icon big">{studio.icon}</span>
-        <div><h1 className="page-title">{studio.name}</h1><p className="muted">{studio.tagline}</p></div>
+        <div><h1 className="page-title">{studio.name}</h1><p className="muted">{studioTagline(studio.id, studio.tagline)}</p></div>
       </div>
       <div className="tool-grid">{studioTools.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>
     </section>
