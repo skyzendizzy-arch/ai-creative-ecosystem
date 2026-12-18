@@ -1067,3 +1067,26 @@ const CHIP_LABELS: Partial<Record<Lang, Record<string, string>>> = {
 export function chipLabel(id: string, fallback: string): string {
   return CHIP_LABELS[currentLang()]?.[id] ?? fallback;
 }
+
+// Pintasan "paling sering dibutuhkan" per bahasa.
+const SHORTCUT_LABELS: Partial<Record<Lang, Record<string, string>>> = {
+  en: { hook: '🪝 Video opening hook', caption: '💬 Post caption', hashtag: '#️⃣ Hashtags', subtitle: '🎞️ Auto subtitles', logo: '🎨 Logo concept', palette: '🌈 Color palette' },
+  ja: { hook: '🪝 動画の冒頭フック', caption: '💬 投稿キャプション', hashtag: '#️⃣ ハッシュタグ', subtitle: '🎞️ 自動字幕', logo: '🎨 ロゴ案', palette: '🌈 カラーパレット' },
+  zh: { hook: '🪝 视频开头钩子', caption: '💬 帖子文案', hashtag: '#️⃣ 标签', subtitle: '🎞️ 自动字幕', logo: '🎨 标志概念', palette: '🌈 配色' },
+  fil: { hook: '🪝 Hook sa simula ng video', caption: '💬 Caption ng post', hashtag: '#️⃣ Hashtag', subtitle: '🎞️ Awtomatikong subtitle', logo: '🎨 Konsepto ng logo', palette: '🌈 Paleta ng kulay' },
+  th: { hook: '🪝 ฮุกเปิดวิดีโอ', caption: '💬 แคปชั่นโพสต์', hashtag: '#️⃣ แฮชแท็ก', subtitle: '🎞️ ซับไตเติลอัตโนมัติ', logo: '🎨 แนวคิดโลโก้', palette: '🌈 พาเลตต์สี' },
+  vi: { hook: '🪝 Hook mở đầu video', caption: '💬 Chú thích bài đăng', hashtag: '#️⃣ Hashtag', subtitle: '🎞️ Phụ đề tự động', logo: '🎨 Ý tưởng logo', palette: '🌈 Bảng màu' },
+  ko: { hook: '🪝 동영상 오프닝 훅', caption: '💬 게시물 캡션', hashtag: '#️⃣ 해시태그', subtitle: '🎞️ 자동 자막', logo: '🎨 로고 콘셉트', palette: '🌈 컬러 팔레트' },
+  ms: { hook: '🪝 Hook pembuka video', caption: '💬 Kapsyen siaran', hashtag: '#️⃣ Hashtag', subtitle: '🎞️ Sari kata automatik', logo: '🎨 Konsep logo', palette: '🌈 Palet warna' },
+  es: { hook: '🪝 Gancho de apertura', caption: '💬 Texto de publicación', hashtag: '#️⃣ Hashtags', subtitle: '🎞️ Subtítulos automáticos', logo: '🎨 Concepto de logo', palette: '🌈 Paleta de colores' },
+  hi: { hook: '🪝 वीडियो ओपनिंग हुक', caption: '💬 पोस्ट कैप्शन', hashtag: '#️⃣ हैशटैग', subtitle: '🎞️ ऑटो सबटाइटल', logo: '🎨 लोगो कॉन्सेप्ट', palette: '🌈 रंग पैलेट' },
+  ar: { hook: '🪝 خطاف بداية الفيديو', caption: '💬 تعليق المنشور', hashtag: '#️⃣ الوسوم', subtitle: '🎞️ ترجمة تلقائية', logo: '🎨 فكرة شعار', palette: '🌈 لوحة الألوان' },
+  ur: { hook: '🪝 ویڈیو اوپننگ ہک', caption: '💬 پوسٹ کیپشن', hashtag: '#️⃣ ہیش ٹیگ', subtitle: '🎞️ خودکار سب ٹائٹل', logo: '🎨 لوگو تصور', palette: '🌈 رنگ پیلیٹ' },
+  bn: { hook: '🪝 ভিডিও ওপেনিং হুক', caption: '💬 পোস্ট ক্যাপশন', hashtag: '#️⃣ হ্যাশট্যাগ', subtitle: '🎞️ অটো সাবটাইটেল', logo: '🎨 লোগো ধারণা', palette: '🌈 রঙের প্যালেট' },
+  my: { hook: '🪝 ဗီဒီယို အဖွင့် ဟွတ်', caption: '💬 ပို့စ် စာတန်း', hashtag: '#️⃣ ဟက်ရှ်တက်', subtitle: '🎞️ အလိုအလျောက် စာတန်းထိုး', logo: '🎨 လိုဂို အကြံအစည်', palette: '🌈 အရောင် ပက်လက်' },
+  km: { hook: '🪝 ទំពក់បើកវីដេអូ', caption: '💬 ចំណងជើងការបង្ហោះ', hashtag: '#️⃣ ហាសថេក', subtitle: '🎞️ ចំណងជើងរងស្វ័យប្រវត្តិ', logo: '🎨 គំនិតឡូហ្គោ', palette: '🌈 ក្ដារពណ៌' },
+  lo: { hook: '🪝 ຮຸກເປີດວິດີໂອ', caption: '💬 ຄຳບັນຍາຍໂພສ', hashtag: '#️⃣ ແຮສແທັກ', subtitle: '🎞️ ຄຳບັນຍາຍອັດຕະໂນມັດ', logo: '🎨 ແນວຄິດໂລໂກ້', palette: '🌈 ພາເລດສີ' },
+};
+export function shortcutLabel(id: string, fallback: string): string {
+  return SHORTCUT_LABELS[currentLang()]?.[id] ?? fallback;
+}

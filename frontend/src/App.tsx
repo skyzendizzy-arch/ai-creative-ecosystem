@@ -5,7 +5,7 @@ import {
   type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
 } from './api';
 import { Markdown } from './markdown';
-import { t, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel } from './i18n';
+import { t, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel } from './i18n';
 
 const studios = catalogData.studios as Studio[];
 const tools = catalogData.tools as unknown as Tool[];
@@ -335,12 +335,12 @@ function Dashboard({ go }: { go: Go }) {
       <h2 className="section-title">{t('mostNeeded')}</h2>
       <div className="filters">
         {([
-          ['creator-hook-generator', '🪝 Hook pembuka video'],
-          ['creator-caption-generator', '💬 Caption posting'],
-          ['creator-hashtag-generator', '#️⃣ Hashtag'],
-          ['clipper-subtitle-generator', '🎞️ Subtitle otomatis'],
-          ['design-logo-concept-generator', '🎨 Konsep logo'],
-          ['design-color-palette-generator', '🌈 Palet warna'],
+          ['creator-hook-generator', shortcutLabel('hook', '🪝 Hook pembuka video')],
+          ['creator-caption-generator', shortcutLabel('caption', '💬 Caption posting')],
+          ['creator-hashtag-generator', shortcutLabel('hashtag', '#️⃣ Hashtag')],
+          ['clipper-subtitle-generator', shortcutLabel('subtitle', '🎞️ Subtitle otomatis')],
+          ['design-logo-concept-generator', shortcutLabel('logo', '🎨 Konsep logo')],
+          ['design-color-palette-generator', shortcutLabel('palette', '🌈 Palet warna')],
         ] as [string, string][]).map(([id, label]) => (
           <button key={id} className="chip"
                   onClick={() => go({ kind: 'tool', id })}>{label}</button>))}

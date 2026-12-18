@@ -22,7 +22,7 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 > languages. Quick start: run `mulai.bat` (Windows) or `./mulai.sh`
 > (macOS/Linux), then open the app in your browser.
 
-> Status: **v3.3.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
+> Status: **v3.4.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
 > workflow berurutan/paralel/manual + antrean terjadwal, autentikasi
 > multi-pengguna opsional, installer desktop, mode web statis, cadangan data.
 > Terverifikasi **64 tes backend + 4 tes E2E Playwright**.
