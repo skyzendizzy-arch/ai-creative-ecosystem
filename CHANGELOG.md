@@ -5,6 +5,13 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.7.0] - 2026-12-18
+
+### Changed
+- Pesan "Backend offline — jalankan uvicorn" diganti bahasa awam
+  "Mesin aplikasi belum menyala" (17 bahasa) + panduan menyalakan
+  lewat file mulai. Masukan langsung dari Sky.
+
 ## [4.6.0] - 2026-12-18
 
 ### Added

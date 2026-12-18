@@ -188,9 +188,10 @@ export default function App() {
 
         {backend === 'offline' && (
           <div className="banner warn">
-            Backend belum berjalan. Dari folder proyek jalankan:
-            <code> cd backend && uvicorn app.main:app --port 8000</code> —
-            katalog tools tetap bisa dijelajahi, eksekusi butuh backend.
+            Mesin aplikasi belum menyala, jadi fitur AI dan pemrosesan
+            media belum bisa bekerja — tapi kamu tetap bisa menjelajahi
+            semua tools. Untuk menyalakannya: buka folder proyek di
+            komputermu, lalu klik dua kali file <strong>mulai</strong>.
           </div>
         )}
 
@@ -666,7 +667,7 @@ function SkillsPage({ go }: { go: Go }) {
   const load = useCallback(() => {
     api<{ skills: SkillSummary[] }>('/api/skills')
       .then((d) => setSkills(d.skills))
-      .catch(() => setError('Backend offline — daftar skill tidak bisa dimuat.'));
+      .catch(() => setError('Mesin aplikasi belum menyala — daftar instruksi tool tidak bisa dimuat. Nyalakan lewat file mulai di folder proyek.'));
   }, []);
   useEffect(load, [load]);
 
