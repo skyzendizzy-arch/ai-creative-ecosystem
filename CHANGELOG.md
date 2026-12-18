@@ -5,6 +5,13 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.6.0] - 2026-12-19
+
+### Changed
+- Audit bahasa awam lanjutan: sisa jargon "backend/server/API" di
+  halaman Model AI, Media Lab, Pengaturan, dan Panduan diganti
+  penjelasan awam + langkah berikutnya. 9 tes E2E lulus.
+
 ## [5.5.0] - 2026-12-19
 
 ### Changed

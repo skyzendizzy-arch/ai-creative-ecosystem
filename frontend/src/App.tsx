@@ -1191,7 +1191,7 @@ function ModelsPage() {
   };
   useEffect(() => {
     api<ModelInfo>('/api/models').then(setInfo)
-      .catch(() => setError('Aplikasi belum terhubung ke server lokal, jadi status model AI belum bisa diperiksa. Pastikan aplikasi berjalan, lalu muat ulang halaman ini.'));
+      .catch(() => setError('Mesin aplikasi belum menyala, jadi status otak AI belum bisa diperiksa. Nyalakan lewat file mulai di folder proyek, lalu muat ulang halaman ini.'));
   }, []);
   const copyCommand = async (command: string) => {
     try {
@@ -1260,7 +1260,7 @@ function ModelsPage() {
                 (OpenAI-compatible) bersifat opsional dan tidak pernah menjadi syarat fungsi inti:
                 {' '}{info.external.available ? `aktif (${info.external.models.join(', ')})` : 'nonaktif'}
                 {' '}— {info.external.note} Atur via environment variable <code>ACE_EXTERNAL_BASE_URL</code>,
-                <code> ACE_EXTERNAL_MODEL</code>, <code>ACE_EXTERNAL_API_KEY</code> di server.</p>
+                <code> ACE_EXTERNAL_MODEL</code>, <code>ACE_EXTERNAL_API_KEY</code> di mesin aplikasi.</p>
             </details>
           </div>
           <h2 className="section-title">Pilih ukuran model sesuai RAM perangkatmu</h2>
@@ -1911,7 +1911,7 @@ function MediaPage() {
           {whisper
             ? whisper.installed
               ? ` Model aktif: ${whisper.model} (terunduh sekali, lalu offline).`
-              : ' Belum terpasang di backend — jalankan: pip install -r requirements-media.txt'
+              : ' Bagian transkripsi belum terpasang di mesin aplikasi. Untuk memasangnya, buka folder proyek lalu jalankan perintah: pip install -r requirements-media.txt (panduan lengkap ada di README).'
             : ''}</p>
         <label className="field"><span>Bahasa ucapan</span>
           <select value={language} onChange={(e) => setLanguage(e.target.value)}>
@@ -2213,15 +2213,15 @@ function SettingsPage({ theme, setTheme }: {
             <li>FFmpeg: {system.ffmpeg ? 'terdeteksi' : 'tidak ditemukan'}</li>
             <li>Folder data: <code>{String(system.data_dir)}</code></li>
           </ul>
-        ) : <p className="muted">Backend offline.</p>}
+        ) : <p className="muted">Mesin aplikasi belum menyala, jadi info perangkat belum bisa ditampilkan. Nyalakan lewat file mulai di folder proyek.</p>}
         <p className="muted small">Pengaturan lanjutan untuk pengguna teknis ada di README.
-          Kunci API tidak pernah disimpan di halaman web ini.</p>
+          Kunci rahasia layanan luar tidak pernah disimpan di halaman web ini.</p>
       </div>
       <div className="panel">
         <h3>Prinsip proyek</h3>
         <ul>
           <li>Gratis dan terbuka: kode bisa dilihat, dipakai, dan dikembangkan siapa pun.</li>
-          <li>Datamu milikmu: semua diproses di perangkat ini, bukan di server orang lain.</li>
+          <li>Datamu milikmu: semua diproses di perangkat ini, bukan di komputer orang lain.</li>
           <li>Tidak ada biaya atau langganan wajib.</li>
           <li>Jujur: tidak ada tombol palsu, tidak ada hasil AI karangan.</li>
           <li>Aman: instruksi tool dari pihak lain tidak bisa menjalankan kode di perangkatmu.</li>
@@ -2233,14 +2233,14 @@ function SettingsPage({ theme, setTheme }: {
 
 function DocsPage() {
   const phases: [string, string, string][] = [
-    ['Phase 1 — Foundation', 'Selesai (v0.1.0)', 'UI, navigasi, katalog 92 tools, backend FastAPI, SQLite, konfigurasi.'],
+    ['Phase 1 — Foundation', 'Selesai (v0.1.0)', 'Tampilan, navigasi, katalog 92 tools, mesin aplikasi, penyimpanan data lokal, pengaturan.'],
     ['Phase 2 — Skill Engine', 'Inti selesai', 'Registrasi, validasi, enable/disable, impor/ekspor, eksekusi, prompt preview, editor instruksi + riwayat versi.'],
     ['Phase 3 — AI Model Engine', 'Inti selesai', 'Deteksi Ollama, pilihan model, rekomendasi RAM, provider eksternal opsional. Monitoring performa menyusul.'],
     ['Phase 4 — Core Creative Tools', 'Berjalan', 'Whisper transkripsi/subtitle, auto-clipper, caption burn-in, smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, vokal/instrumental klasik, PDF Assistant. AI stem & generasi media menyusul (lihat MODEL_EVALUATION).'],
     ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 9 template siap pakai (termasuk 4 runbook tim).'],
     ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, autosave, tag/pengelompokan, pencarian, history, ekspor MD/TXT/JSON/DOCX/PDF.'],
     ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal + editor instruksi berversi.'],
-    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 9 tes E2E Playwright + smoke test lulus.'],
+    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes mesin aplikasi + 9 tes alur pengguna otomatis + tes asap lulus.'],
     ['Phase 9 — Release', 'Berjalan (v1.6.0)', 'Repo GitHub publik, peluncur satu klik, installer desktop, mode web, panduan pengguna & deployment.'],
   ];
   return (
