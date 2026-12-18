@@ -47,3 +47,13 @@ palsu.
 - API key provider eksternal (opsional) hanya lewat environment
   variable server, tidak pernah masuk frontend.
 - Batasi ukuran unggahan via `ACE_MAX_UPLOAD_MB` sesuai kapasitas disk.
+
+## Alamat web resmi (GitHub Pages)
+
+Frontend statis diterbitkan di
+https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
+dari branch `gh-pages` (build `vite build --base=./` + `.nojekyll`).
+Di alamat web ini katalog dan antarmuka bisa dijelajahi; fungsi AI/media
+tetap membutuhkan backend lokal pengguna (atur alamatnya di Pengaturan).
+Untuk memperbarui: build ulang frontend dengan `--base=./`, lalu unggah
+isi `dist/` ke branch `gh-pages`.

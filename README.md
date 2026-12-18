@@ -3,6 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Repo publik: https://github.com/skyzendizzy-arch/ai-creative-ecosystem
+Alamat web: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
 
 Platform AI kreatif **open-source, local-first, dan tanpa biaya wajib** untuk content creator,
 video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan digital.
@@ -21,7 +22,7 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 > languages. Quick start: run `mulai.bat` (Windows) or `./mulai.sh`
 > (macOS/Linux), then open the app in your browser.
 
-> Status: **v2.7.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
+> Status: **v2.8.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
 > workflow berurutan/paralel/manual + antrean terjadwal, autentikasi
 > multi-pengguna opsional, installer desktop, mode web statis, cadangan data.
 > Terverifikasi **64 tes backend + 4 tes E2E Playwright**.
