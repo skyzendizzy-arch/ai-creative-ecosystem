@@ -1,0 +1,12 @@
+{
+  "name": "AI Creative Ecosystem",
+  "short_name": "AI Creative",
+  "description": "Platform AI kreatif open-source, local-first, 17 bahasa.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0f0f16",
+  "theme_color": "#7c5cff",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
