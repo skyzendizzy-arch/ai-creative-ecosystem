@@ -44,3 +44,13 @@ test('media lab opens with search', async ({ page }) => {
   await page.getByRole('button', { name: /Media Lab/ }).click();
   await expect(page.getByPlaceholder(/Ketik kata kunci/)).toBeVisible();
 });
+
+test('recently used tool appears on home', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
+  await page.getByText('Hashtag Generator').first().click();
+  await page.getByRole('button', { name: /Beranda/ }).click();
+  await expect(page.getByText('Tool terakhir dipakai')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Hashtag Generator/ }).first()).toBeVisible();
+});

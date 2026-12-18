@@ -97,7 +97,16 @@ export default function App() {
     api('/api/health').then(() => setBackend('online')).catch(() => setBackend('offline'));
   }, [view]);
 
-  const go = (v: View) => { setView(v); setSidebarOpen(false); window.scrollTo(0, 0); };
+  const go = (v: View) => {
+    if (v.kind === 'tool') {
+      try {
+        const prev = JSON.parse(localStorage.getItem('ace-recent-tools') ?? '[]') as string[];
+        const next = [v.id, ...prev.filter((id) => id !== v.id)].slice(0, 6);
+        localStorage.setItem('ace-recent-tools', JSON.stringify(next));
+      } catch { /* penyimpanan lokal tidak tersedia */ }
+    }
+    setView(v); setSidebarOpen(false); window.scrollTo(0, 0);
+  };
 
   const navItem = (label: string, icon: string, target: View, active: boolean) => (
     <button key={label} className={`nav-item ${active ? 'active' : ''}`} onClick={() => go(target)}>
@@ -286,6 +295,12 @@ function Dashboard({ go }: { go: Go }) {
     api<{ projects: Project[] }>('/api/projects')
       .then((d) => setRecent(d.projects.slice(0, 3))).catch(() => {});
   }, []);
+  const recentTools = (() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem('ace-recent-tools') ?? '[]') as string[];
+      return ids.map(toolOf).filter((tool): tool is Tool => Boolean(tool));
+    } catch { return []; }
+  })();
   const ollama = system?.ollama as { available?: boolean; models?: string[] } | undefined;
   const localTools = tools.filter((t) => t.execution_mode === 'local');
   return (
@@ -329,6 +344,17 @@ function Dashboard({ go }: { go: Go }) {
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'writing' })}>
           {chipLabel('writing', '✍️ Menulis & dokumen')}</button>
       </div>
+
+      {recentTools.length > 0 && (
+        <>
+          <h2 className="section-title">{t('recentTools')}</h2>
+          <div className="filters">
+            {recentTools.map((tool) => (
+              <button key={tool.id} className="chip"
+                      onClick={() => go({ kind: 'tool', id: tool.id })}>
+                {studioOf(tool.studio)?.icon} {tool.name}</button>))}
+          </div>
+        </>)}
 
       <h2 className="section-title">{t('mostNeeded')}</h2>
       <div className="filters">
@@ -2170,7 +2196,7 @@ function DocsPage() {
     ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 9 template siap pakai (termasuk 4 runbook tim).'],
     ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, autosave, tag/pengelompokan, pencarian, history, ekspor MD/TXT/JSON/DOCX/PDF.'],
     ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal + editor instruksi berversi.'],
-    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 6 tes E2E Playwright + smoke test lulus.'],
+    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 7 tes E2E Playwright + smoke test lulus.'],
     ['Phase 9 — Release', 'Berjalan (v1.6.0)', 'Repo GitHub publik, peluncur satu klik, installer desktop, mode web, panduan pengguna & deployment.'],
   ];
   return (
