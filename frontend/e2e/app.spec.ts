@@ -26,10 +26,10 @@ test('local hashtag tool runs without a model', async ({ page }) => {
   await expect(page.locator('body')).toContainText(/#\w+/, { timeout: 15_000 });
 });
 
-test('settings shows web mode backend URL', async ({ page }) => {
+test('settings shows web mode engine URL', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Pengaturan/ }).click();
-  await expect(page.getByText('Mode web — alamat backend')).toBeVisible();
+  await expect(page.getByText('Mode web — alamat mesin aplikasi')).toBeVisible();
 });
 
 test('language switch to Japanese', async ({ page }) => {

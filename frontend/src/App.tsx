@@ -2157,14 +2157,14 @@ function SettingsPage({ theme, setTheme }: {
         </div>
       </div>
       <div className="panel">
-        <h3>Mode web — alamat backend</h3>
+        <h3>Mode web — alamat mesin aplikasi</h3>
         <p className="muted small">Untuk pemakaian biasa di perangkat ini, kosongkan saja.
           Bagian ini hanya untuk pengguna lanjut yang membuka aplikasi dari
-          hosting web dan menghubungkannya ke backend miliknya sendiri.</p>
+          alamat web dan menghubungkannya ke mesin aplikasi miliknya sendiri.</p>
         <div className="actions">
           <input className="grow" value={apiUrlInput}
                  onChange={(e) => setApiUrlInput(e.target.value)}
-                 placeholder="https://backend-anda.example.com" />
+                 placeholder="https://mesin-anda.example.com" />
           <button className="btn primary" onClick={() => {
             const v = apiUrlInput.trim().replace(/\/$/, '');
             if (v) localStorage.setItem('ace-api-url', v);
