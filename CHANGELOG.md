@@ -5,6 +5,13 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.2.0] - 2026-12-18
+
+### Changed
+- Penyegaran visual lebih berani (masukan Sky): cahaya gradien
+  latar, kartu kaca, judul lebih besar, angka statistik gradien,
+  menu aktif beraksen, tombol & chip lebih lega.
+
 ## [5.1.0] - 2026-12-18
 
 ### Changed

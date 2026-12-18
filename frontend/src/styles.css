@@ -209,3 +209,36 @@ summary { cursor: pointer; font-weight: 600; color: var(--muted); }
   .search { min-width: 0; }
   .search input { min-width: 0; }
 }
+
+/* Penyegaran visual berani (permintaan Sky) */
+body {
+  background:
+    radial-gradient(900px 500px at 85% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+    radial-gradient(700px 420px at -10% 20%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+.hero h1 { font-size: clamp(36px, 5.4vw, 64px); letter-spacing: -.03em; }
+.studio-card, .tool-card, .panel, .list-row {
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 30px rgba(0,0,0,.18);
+}
+.studio-card:hover, .tool-card:hover { transform: translateY(-4px); }
+.chip { padding: 9px 16px; font-size: 14px; }
+.chip:hover { border-color: var(--accent); color: var(--text); }
+.btn { padding: 11px 20px; }
+.btn.primary { box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 45%, transparent); }
+.nav-item { padding: 11px 12px; border-radius: 12px; }
+.nav-item.active {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, transparent), transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.stat-row strong {
+  font-size: 34px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.section-title { font-size: 24px; }
+.search { padding: 11px 18px; box-shadow: 0 6px 24px rgba(0,0,0,.16); }
+.brand-mark { box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 50%, transparent); }
