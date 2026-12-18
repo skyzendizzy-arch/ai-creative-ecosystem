@@ -205,3 +205,7 @@ summary { cursor: pointer; font-weight: 600; color: var(--muted); }
     scroll-behavior: auto !important;
   }
 }
+@media (max-width: 480px) {
+  .search { min-width: 0; }
+  .search input { min-width: 0; }
+}

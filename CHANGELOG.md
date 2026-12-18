@@ -5,6 +5,12 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.9.0] - 2026-12-18
+
+### Fixed
+- Bilah pencarian di layar HP sempit tidak lagi mendorong tombol
+  tema keluar layar. Kontras terukur lolos WCAG AA (docs/AUDIT_UI.md).
+
 ## [4.8.0] - 2026-12-18
 
 ### Added

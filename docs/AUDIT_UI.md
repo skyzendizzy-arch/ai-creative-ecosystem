@@ -23,4 +23,5 @@ konten ditulis ulang oleh Muse, bukan salinan).
 - Pesan mesin: bahasa awam sejak v4.7.0.
 - Kontras teks redup terukur: tema terang 5,45:1 (latar) dan 5,83:1
   (putih); tema gelap 7,88:1 dan 6,88:1 — semua lolos WCAG AA (>=4,5:1).
-- Berikutnya: lebar HP 360px.
+- Lebar HP 360px diperiksa via tangkapan layar: tata letak utuh,
+  bilah pencarian tidak lagi mendorong tombol tema keluar layar.
