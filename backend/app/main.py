@@ -28,7 +28,7 @@ from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
 
-app = FastAPI(title="AI Creative Ecosystem", version="3.5.0",
+app = FastAPI(title="AI Creative Ecosystem", version="3.6.0",
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -197,7 +197,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "3.5.0",
+            {"app": "ai-creative-ecosystem", "version": "3.6.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -604,6 +604,32 @@ WORKFLOW_TEMPLATES = [
      "description": "Riset topik → artikel blog → optimasi SEO → ringkasan.",
      "steps": ["skill-writing-research-assistant", "skill-creator-blog-writer",
                "skill-creator-seo-content-optimizer", "skill-writing-summarizer"]},
+    # Runbook tim: skenario siap pakai, hasil tiap "anggota tim" jadi bahan berikutnya.
+    {"id": "runbook-jualan-produk-baru", "name": "Runbook Tim: Jualan Produk Baru",
+     "description": "Tim affiliate: riset produk → deskripsi jujur → hook jualan → skrip promo → CTA → caption + disclosure.",
+     "steps": ["skill-affiliate-product-research-assistant",
+               "skill-affiliate-product-description-generator",
+               "skill-affiliate-sales-hook-generator",
+               "skill-affiliate-promotional-script-generator",
+               "skill-affiliate-cta-generator",
+               "skill-affiliate-affiliate-caption-generator"]},
+    {"id": "runbook-video-pendek", "name": "Runbook Tim: Video Pendek dari Topik",
+     "description": "Tim konten: ide → hook → skrip video → judul klip → caption → hashtag.",
+     "steps": ["skill-creator-content-idea-generator", "skill-creator-hook-generator",
+               "skill-creator-video-script-generator", "skill-clipper-clip-title-generator",
+               "skill-creator-caption-generator", "skill-creator-hashtag-generator"]},
+    {"id": "runbook-luncurkan-lagu", "name": "Runbook Tim: Luncurkan Lagu",
+     "description": "Tim musik: konsep lagu → lirik → struktur → chord → prompt musik → caption rilis.",
+     "steps": ["skill-music-songwriter", "skill-music-lyrics-generator",
+               "skill-music-song-structure-generator",
+               "skill-music-chord-progression-assistant",
+               "skill-music-music-prompt-generator", "skill-creator-caption-generator"]},
+    {"id": "runbook-artikel-ke-sosial", "name": "Runbook Tim: Artikel Jadi Konten Sosial",
+     "description": "Tim tulisan: riset → artikel → SEO → posting sosial → caption → hashtag.",
+     "steps": ["skill-writing-research-assistant", "skill-creator-blog-writer",
+               "skill-creator-seo-content-optimizer",
+               "skill-creator-social-media-post-generator",
+               "skill-creator-caption-generator", "skill-creator-hashtag-generator"]},
 ]
 
 

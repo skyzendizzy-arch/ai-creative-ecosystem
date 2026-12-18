@@ -821,7 +821,7 @@ function AgentsPage() {
       {error && <div className="banner warn">{error}</div>}
       <div className="workspace">
         <div className="panel">
-          <h3>Cara tercepat: template siap pakai</h3>
+          <h3>Cara tercepat: template &amp; runbook tim siap pakai</h3>
           <div className="list">
             {templates.map((tpl) => (
               <div key={tpl.id} className="list-row">
@@ -2167,7 +2167,7 @@ function DocsPage() {
     ['Phase 2 — Skill Engine', 'Inti selesai', 'Registrasi, validasi, enable/disable, impor/ekspor, eksekusi, prompt preview, editor instruksi + riwayat versi.'],
     ['Phase 3 — AI Model Engine', 'Inti selesai', 'Deteksi Ollama, pilihan model, rekomendasi RAM, provider eksternal opsional. Monitoring performa menyusul.'],
     ['Phase 4 — Core Creative Tools', 'Berjalan', 'Whisper transkripsi/subtitle, auto-clipper, caption burn-in, smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, vokal/instrumental klasik, PDF Assistant. AI stem & generasi media menyusul (lihat MODEL_EVALUATION).'],
-    ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 5 template siap pakai.'],
+    ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 9 template siap pakai (termasuk 4 runbook tim).'],
     ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, autosave, tag/pengelompokan, pencarian, history, ekspor MD/TXT/JSON/DOCX/PDF.'],
     ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal + editor instruksi berversi.'],
     ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 4 tes E2E Playwright + smoke test lulus.'],

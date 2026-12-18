@@ -1,8 +1,8 @@
-# Status Proyek — v3.2.0 (2026-12-18)
+# Status Proyek — v3.6.0 (2026-12-18)
 
 AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
-92 tools · 6 studio · 92 AI Skills · Media Lab 50+ operasi lokal ·
-workflow + antrean terjadwal · autentikasi opsional · installer desktop ·
+92 tools · 6 studio · 92 AI Skills (87 dengan persona + metrik sukses) · Media Lab 50+ operasi lokal ·
+workflow + 4 runbook tim + antrean terjadwal · autentikasi opsional · installer desktop ·
 mode web statis · cadangan data · QR affiliate.
 Alamat web: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
 (bisa dipasang seperti aplikasi/PWA dan dibuka offline; fungsi AI dan
@@ -21,7 +21,7 @@ pekerjaan, contoh isian satu klik, Media Lab berpanduan 3 langkah +
 pencarian, bahasa awam di seluruh aplikasi. Prinsip: docs/PRINSIP_PRODUK.md.
 
 ## Kualitas
-64 tes backend + 4 tes E2E Playwright + smoke test. Rilis v0.1.0–v3.2.0,
+64 tes backend + 4 tes E2E Playwright + smoke test. Rilis v0.1.0–v3.6.0,
 zip tiap rilis, repo publik github.com/skyzendizzy-arch/ai-creative-ecosystem.
 
 ## Yang sengaja tidak dikerjakan (pilihan pemilik)

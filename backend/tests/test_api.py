@@ -344,7 +344,7 @@ def test_export_docx_pdf_and_templates():
                      params={"format": "pdf"})
     assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
     templates = client.get("/api/workflows/templates").json()["templates"]
-    assert len(templates) == 5
+    assert len(templates) == 9
     assert all(len(t["steps"]) >= 4 for t in templates)
 
 

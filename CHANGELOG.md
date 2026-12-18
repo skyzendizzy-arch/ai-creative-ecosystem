@@ -5,6 +5,15 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [3.6.0] - 2026-12-18
+
+### Added
+- Persona & gaya komunikasi + metrik sukses di 87 AI Skill (struktur
+  terinspirasi agency-agents oleh msitarzewski, MIT; isi ditulis sendiri).
+  5 tool yang dilewati pemilik tidak disentuh.
+- 4 runbook tim di Workflow Otomatis: Jualan Produk Baru, Video Pendek
+  dari Topik, Luncurkan Lagu, Artikel Jadi Konten Sosial (total 9 template).
+
 ## [3.5.0] - 2026-12-18
 
 ### Added
