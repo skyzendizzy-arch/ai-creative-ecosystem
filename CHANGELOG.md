@@ -5,6 +5,19 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.16.0] - 2026-12-19
+
+### Added
+- Daftar periksa "Siap Posting" per episode di halaman Video
+  Pendek setelah render: judul final (termasuk nomor episode bila
+  aktif), caption tiap adegan, status Periksa Hasil terakhir
+  ("belum diperiksa" ditandai apa adanya, bukan dicentang palsu),
+  dan pengingat jadwal episode berikutnya dari preset aktif.
+- Tombol "Salin Caption + Judul": menyalin judul final dan caption
+  adegan berurutan, siap tempel ke aplikasi posting. Bila browser
+  menolak salin otomatis, teksnya ditampilkan untuk disalin
+  manual. Tidak ada unggahan/posting otomatis ke platform mana pun.
+
 ## [5.15.0] - 2026-12-19
 
 ### Added

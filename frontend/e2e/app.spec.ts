@@ -527,3 +527,48 @@ test('series preset file downloads, imports back, and shows schedule reminder', 
   await expect(page.getByLabel(/Preset tersimpan/))
     .toHaveValue('Seri Pindah Perangkat (impor)');
 });
+
+test('short video posting checklist copies title and captions', async ({ page }) => {
+  await page.context().grantPermissions(
+    ['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await page.getByLabel(/Judul video/).fill('Seri Siap Posting');
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Caption adegan pertama untuk videoku hari ini.\nCaption adegan kedua untuk videoku hari ini.');
+  await page.getByLabel(/Pengingat jadwal seri/)
+    .fill('tiap hari, besok pagi');
+  await page.getByLabel(/Nomor episode otomatis/)
+    .selectOption('nyala');
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  await page.locator('input[accept="image/*"]').first().setInputFiles({
+    name: 'foto.png', mimeType: 'image/png', buffer: png,
+  });
+  const boxes = page.locator('input[type="checkbox"]');
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByText(/Siap Posting — Daftar Periksa/))
+    .toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText(
+    /Judul final: “Seri Siap Posting — Episode 1”/)).toBeVisible();
+  await expect(page.getByText(/Belum diperiksa/)).toBeVisible();
+  await expect(page.locator('div.muted.small',
+    { hasText: 'Adegan 2:' }).first())
+    .toContainText('Caption adegan kedua untuk videoku hari ini.');
+  await expect(page.getByText(/tiap hari, besok pagi/).first())
+    .toBeVisible();
+  await page.getByRole('button', { name: /Salin Caption \+ Judul/ })
+    .click();
+  await expect(page.getByText(/Judul \+ caption tersalin/)).toBeVisible();
+  const copied = await page.evaluate(
+    () => navigator.clipboard.readText());
+  expect(copied).toContain('Seri Siap Posting — Episode 1');
+  expect(copied).toContain('Caption adegan pertama untuk videoku hari ini.');
+  expect(copied).toContain('Caption adegan kedua untuk videoku hari ini.');
+  // After the review runs, the checklist stops saying "belum".
+  await page.getByRole('button', { name: /Periksa Hasilnya/ }).click();
+  await expect(page.getByText(/Sudah diperiksa —/))
+    .toBeVisible({ timeout: 30_000 });
+});

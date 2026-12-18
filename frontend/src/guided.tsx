@@ -573,6 +573,16 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [scheduleNote, setScheduleNote] = useState('');
   const [episodeEnabled, setEpisodeEnabled] = useState(false);
   const [episodeNext, setEpisodeNext] = useState(1);
+  // Snapshot of what was actually rendered, for the posting
+  // checklist: final title (with episode number), scene captions,
+  // and the series schedule reminder at render time. It is taken
+  // before the episode counter advances, so it names this episode.
+  const [posting, setPosting] = useState<{
+    title: string; captions: string[]; scheduleNote: string;
+    presetName: string;
+  } | null>(null);
+  const [copyNote, setCopyNote] = useState('');
+  const [copyFallback, setCopyFallback] = useState('');
   const scriptRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -812,6 +822,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     setResultUrl('');
     setResultBlob(null);
     setReview(null);
+    setPosting(null);
+    setCopyNote('');
+    setCopyFallback('');
     setFixedLines([]);
     setSaved('');
     setError('');
@@ -916,6 +929,14 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       setResultUrl(URL.createObjectURL(blob));
       setResultBlob(blob);
       setReview(null);
+      setPosting({
+        title: finalTitle,
+        captions: [...captions],
+        scheduleNote: scheduleNote.trim(),
+        presetName: activePresetName,
+      });
+      setCopyNote('');
+      setCopyFallback('');
       setFixedLines([]);
       setSeriesNote('');
       await addToHistory(blob, '', finalTitle);
@@ -951,6 +972,27 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       setError(e instanceof Error ? e.message
         : 'Mesin aplikasi belum menyala, jadi hasil belum bisa diperiksa.');
     } finally { setReviewBusy(false); }
+  };
+
+  // Copy this episode's final title + scene captions, ready to
+  // paste into the posting app. Nothing is uploaded anywhere; if
+  // the browser refuses clipboard access, the text is shown so it
+  // can be copied by hand instead of pretending it worked.
+  const copyPostingText = async () => {
+    if (!posting) return;
+    const lines = posting.captions.map((c) => c.trim()).filter(Boolean);
+    const text = [posting.title.trim(), '', ...lines].join('\n').trim();
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyFallback('');
+      setCopyNote('Judul + caption tersalin. Tempelkan di aplikasi '
+        + 'postingmu — videonya sendiri tetap kamu unggah sendiri, '
+        + 'tidak ada unggahan otomatis dari sini.');
+    } catch {
+      setCopyFallback(text);
+      setCopyNote('Browser ini menolak salin otomatis, jadi teksnya '
+        + 'ditampilkan di bawah — salin manual dari kotak itu.');
+    }
   };
 
   const saveProject = async () => {
@@ -1399,6 +1441,76 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   setFixedLines(comparison);
                   void addToHistory(blob, ' (diperbaiki)');
                 }} />
+            )}
+            {posting && (
+              <div className="banner" style={{ marginTop: 14 }}>
+                <strong>Siap Posting — Daftar Periksa Episode Ini</strong>
+                <div className="list" style={{ marginTop: 8 }}>
+                  <div className="list-row">
+                    <span aria-hidden>✅</span>
+                    <div className="grow">Video selesai dibuat
+                      <div className="muted small">Judul final: “
+                        {posting.title || '(tanpa judul)'}”</div>
+                    </div>
+                  </div>
+                  <div className="list-row">
+                    <span aria-hidden>{review ? '✅' : '⏳'}</span>
+                    <div className="grow">
+                      {review
+                        ? <>Sudah diperiksa — {review.checks.some(
+                            (c) => c.status === 'warn')
+                            ? 'ada catatan perbaikan, detailnya '
+                              + 'di hasil Periksa Hasil di atas.'
+                            : 'tidak ada peringatan, detailnya di hasil '
+                              + 'Periksa Hasil di atas.'}</>
+                        : <>Belum diperiksa — klik “Periksa Hasilnya”
+                          di atas supaya durasi, suara, jeda hening, dan
+                          bagian hitam terukur sebelum posting.</>}
+                    </div>
+                  </div>
+                  <div className="list-row">
+                    <span aria-hidden>📝</span>
+                    <div className="grow">Caption tiap adegan
+                      {posting.captions.map((c, i) => (
+                        <div key={i} className="muted small">
+                          Adegan {i + 1}: {c.trim()
+                            ? `“${c.trim()}”` : '(tanpa teks)'}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="list-row">
+                    <span aria-hidden>🗓️</span>
+                    <div className="grow">Episode berikutnya
+                      <div className="muted small">
+                        {posting.scheduleNote
+                          ? `Pengingat jadwal seri${posting.presetName
+                            ? ` “${posting.presetName}”` : ''}: `
+                            + `${posting.scheduleNote}.`
+                          : 'Belum ada pengingat jadwal untuk seri ini — '
+                            + 'isi kolom “Pengingat jadwal seri” di panel '
+                            + 'preset supaya ritmemu tercatat.'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="actions wrap" style={{ marginTop: 10 }}>
+                  <button className="btn primary" onClick={copyPostingText}>
+                    Salin Caption + Judul</button>
+                  <span className="muted small">Menyalin judul final dan
+                    caption adegan berurutan, siap tempel ke aplikasi
+                    posting. Tidak ada unggahan otomatis — videonya tetap
+                    kamu posting sendiri.</span>
+                </div>
+                {copyNote && <p className="small" role="status">{copyNote}</p>}
+                {copyFallback && (
+                  <label className="field">
+                    <span>Teks judul + caption (salin manual)</span>
+                    <textarea readOnly rows={6} value={copyFallback}
+                      onFocus={(e) => e.target.select()} />
+                  </label>
+                )}
+              </div>
             )}
           </>
         )}
