@@ -5,6 +5,14 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.14.0] - 2026-12-19
+
+### Added
+- "Pakai Pengaturan Render Ini" di panel Hasil Render Terakhir:
+  ukuran video, posisi/ukuran caption, dan musik latar dari render
+  terpilih dipakai lagi. Pengaturan mulai tercatat sejak rilis ini;
+  render lama dinyatakan jujur belum tersimpan pengaturannya.
+
 ## [5.13.0] - 2026-12-19
 
 ### Added

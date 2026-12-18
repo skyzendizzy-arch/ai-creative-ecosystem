@@ -341,6 +341,7 @@ test('short video caption placement, review, one-click volume fix, re-review', a
 });
 
 test('short video series: next video keeps settings, history re-downloads and re-reviews', async ({ page }) => {
+  test.setTimeout(180_000);
   await page.goto('/');
   await page.getByRole('button', { name: /Video Pendek/ }).first().click();
   await page.getByLabel(/Judul video/).fill('Seri Hari Pertama');
@@ -375,6 +376,18 @@ test('short video series: next video keeps settings, history re-downloads and re
   await page.getByRole('button', { name: /Periksa Ulang/ }).first().click();
   await expect(page.getByText('Durasi', { exact: true }))
     .toBeVisible({ timeout: 30_000 });
+  // Restore that render's settings: caption controls appear once a
+  // script exists, so write one, change placement, then apply.
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Naskah baru untuk memakai pengaturan lama.');
+  await page.getByLabel(/Posisi teks caption/).selectOption('bawah');
+  await page.getByLabel(/Ukuran teks caption/).selectOption('kecil');
+  await page.getByRole('button',
+    { name: /Pakai Pengaturan Render Ini/ }).first().click();
+  await expect(page.getByLabel(/Posisi teks caption/)).toHaveValue('atas');
+  await expect(page.getByLabel(/Ukuran teks caption/)).toHaveValue('besar');
+  await expect(page.getByLabel(/Musik latar — dibuat/)).toHaveValue('pop');
+  await expect(page.getByText(/Pengaturan dari render/)).toBeVisible();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: /Unduh Lagi/ }).first().click();
   const download = await downloadPromise;

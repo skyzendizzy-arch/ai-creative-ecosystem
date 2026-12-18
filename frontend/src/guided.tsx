@@ -449,9 +449,17 @@ export function CaptionPreview({ caption, title, position, size,
 
 /* ---------- Riwayat hasil render (tersimpan di browser ini) ---------- */
 
+interface RenderSettings {
+  aspect: string; captionPosition: string; captionSize: string;
+  music: MusicChoice | null;
+}
+
 interface RenderHistoryItem {
   id: string; title: string; createdAt: number; aspect: string;
   blob: Blob;
+  // Settings captured at render time (from v5.14.0). Older history
+  // items do not have this; the UI says so instead of guessing.
+  settings?: RenderSettings;
 }
 
 const HISTORY_LIMIT = 10;
@@ -673,6 +681,13 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       title: ((titleOverride ?? title).trim()
         || 'Video pendek tanpa judul') + suffix,
       createdAt: Date.now(), aspect, blob,
+      settings: {
+        aspect, captionPosition, captionSize,
+        music: musicStyle === 'none' ? null : {
+          style: musicStyle, tempo: musicTempo,
+          volume: musicVolume, seed: musicSeed,
+        },
+      },
     };
     setHistory((prev) => [item, ...prev].slice(0, HISTORY_LIMIT));
     if (!await saveRenderHistory(item)) setHistoryPersistent(false);
@@ -736,6 +751,31 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const removeHistoryItem = async (item: RenderHistoryItem) => {
     setHistory((prev) => prev.filter((h) => h.id !== item.id));
     await deleteRenderHistory(item.id);
+  };
+
+  const applyHistorySettings = (item: RenderHistoryItem) => {
+    const st = item.settings;
+    if (!st) return;
+    setAspect(st.aspect);
+    setCaptionPosition(st.captionPosition);
+    setCaptionSize(st.captionSize);
+    if (st.music && MUSIC_STYLES[st.music.style]
+      && MUSIC_TEMPOS[st.music.tempo]) {
+      setMusicStyle(st.music.style);
+      setMusicTempo(st.music.tempo);
+      setMusicVolume(st.music.volume);
+      setMusicSeed(st.music.seed);
+    } else {
+      setMusicStyle('none');
+    }
+    setSeriesNote(`Pengaturan dari render “${item.title}” dipakai lagi: `
+      + `ukuran ${st.aspect}, caption ${st.captionPosition} `
+      + `(${st.captionSize})`
+      + (st.music
+        ? `, musik ${MUSIC_STYLES[st.music.style]?.label ?? st.music.style}.`
+        : ', tanpa musik latar.')
+      + ' Naskah, gambar, dan suara yang sedang tampil tidak diubah.');
+    scriptRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
   const scenes = splitScenesPreview(script);
   // On-screen caption per scene: the script line, unless the user
@@ -1263,6 +1303,15 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                           onClick={() => reviewHistoryItem(item)}>
                     {historyBusy === item.id
                       ? 'Sedang memeriksa…' : 'Periksa Ulang'}</button>
+                  {item.settings ? (
+                    <button className="btn small"
+                            onClick={() => applyHistorySettings(item)}>
+                      Pakai Pengaturan Render Ini</button>
+                  ) : (
+                    <span className="muted small">Pengaturan render lama
+                      ini belum tersimpan (mulai tercatat dari render
+                      berikutnya).</span>
+                  )}
                   <button className="btn small"
                           onClick={() => removeHistoryItem(item)}>
                     Hapus</button>
