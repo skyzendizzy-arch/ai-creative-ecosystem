@@ -5,6 +5,14 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.4.0] - 2026-12-18
+
+### Changed
+- Sentuhan hidup UI: halaman muncul dengan gerak naik halus, tombol terangkat
+  saat disentuh kursor dan tertekan saat diklik, kolom isian dan pencarian
+  bercincin aksen saat fokus, bilah gulir seaksen. Semua gerak tetap
+  menghormati pengaturan "kurangi gerakan" perangkat.
+
 ## [5.3.0] - 2026-12-18
 
 ### Changed
