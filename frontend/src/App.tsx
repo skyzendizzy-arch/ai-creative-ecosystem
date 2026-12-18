@@ -2076,7 +2076,7 @@ function SettingsPage({ theme, setTheme }: {
   }, []);
   return (
     <section>
-      <h1 className="page-title">Pengaturan</h1>
+      <h1 className="page-title">{t('settings')}</h1>
       <div className="panel">
         <h3>Tampilan</h3>
         <div className="actions">
