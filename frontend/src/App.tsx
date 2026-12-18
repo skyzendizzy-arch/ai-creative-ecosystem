@@ -391,7 +391,7 @@ function Explore({ go, query }: { go: Go; query: string }) {
   [studio, mode, query]);
   return (
     <section>
-      <h1 className="page-title">Semua Tools</h1>
+      <h1 className="page-title">{t('allTools')}</h1>
       <p className="muted">Menampilkan {filtered.length} dari {tools.length} tools.
         Saring berdasarkan studio atau cara kerjanya, atau cari lewat kotak
         pencarian di atas.</p>
@@ -648,7 +648,7 @@ function SkillsPage({ go }: { go: Go }) {
     `${s.name} ${s.description} ${s.id}`.toLowerCase().includes(query.toLowerCase()));
   return (
     <section>
-      <h1 className="page-title">Instruksi Tool</h1>
+      <h1 className="page-title">{t('instructions')}</h1>
       <p className="muted">Marketplace lokal: {skills.length} skill deklaratif (manifest YAML +
         instruksi Markdown, tanpa kode yang bisa dieksekusi). Impor/ekspor untuk berbagi dengan komunitas.</p>
       {error && <div className="banner warn">{error}</div>}
@@ -813,7 +813,7 @@ function AgentsPage() {
 
   return (
     <section>
-      <h1 className="page-title">Workflow Otomatis</h1>
+      <h1 className="page-title">{t('workflow')}</h1>
       <p className="muted">Satu klik, banyak pekerjaan selesai berurutan. Rangkai
         beberapa tool jadi satu alur otomatis — hasil langkah pertama jadi
         bahan langkah berikutnya. Contoh: Ide Konten → Hook → Caption →
@@ -991,7 +991,7 @@ function ProjectsPage() {
   };
   return (
     <section>
-      <h1 className="page-title">Proyek Saya</h1>
+      <h1 className="page-title">{t('projects')}</h1>
       <p className="muted">Semua hasil kerjamu tersimpan aman di perangkat ini — tidak ada yang dikirim ke internet. Klik Buka untuk mengedit, perubahan tersimpan otomatis.</p>
       {notice && <div className="banner ok">{notice}</div>}
       <div className="actions wrap" style={{ marginBottom: 12 }}>
@@ -1065,7 +1065,7 @@ function HistoryPage({ go }: { go: Go }) {
   useEffect(load, [load]);
   return (
     <section>
-      <h1 className="page-title">Riwayat</h1>
+      <h1 className="page-title">{t('history')}</h1>
       <p className="muted">Riwayat eksekusi skill di perangkat ini.</p>
       <input placeholder="Cari riwayat (tool/output)…" value={query}
              onChange={(e) => setQuery(e.target.value)}
@@ -1140,7 +1140,7 @@ function ModelsPage() {
   const ready = Boolean(info?.ollama.available && info.ollama.models.length > 0);
   return (
     <section>
-      <h1 className="page-title">Model AI</h1>
+      <h1 className="page-title">{t('models')}</h1>
       <p className="muted">Model AI adalah &ldquo;otak&rdquo; yang menulis teks untuk tool seperti
         pembuat script, caption, dan artikel. Otak ini berjalan <strong>di perangkatmu sendiri</strong> lewat
         aplikasi gratis bernama Ollama — tanpa biaya, tanpa kirim data ke internet.</p>
@@ -1799,7 +1799,7 @@ function MediaPage() {
   };
   return (
     <section>
-      <h1 className="page-title">Media Lab</h1>
+      <h1 className="page-title">{t('mediaLab')}</h1>
       <p className="muted">Ubah video, audio, dan gambar langsung di perangkat Anda —
         tanpa unggah ke internet, tanpa biaya. Caranya 3 langkah:
         <strong> 1)</strong> pilih file, <strong>2)</strong> pilih mau diapakan,
@@ -2175,7 +2175,7 @@ function DocsPage() {
   ];
   return (
     <section>
-      <h1 className="page-title">Panduan</h1>
+      <h1 className="page-title">{t('guide')}</h1>
       <p className="muted">Baru pertama kali? Mulai dari Beranda, pilih kebutuhanmu,
         lalu ikuti panduan di tiap halaman. Panduan lengkap untuk pengguna ada di
         <code> docs/PANDUAN_PENGGUNA.md</code>; dokumen teknis untuk pengembang di
