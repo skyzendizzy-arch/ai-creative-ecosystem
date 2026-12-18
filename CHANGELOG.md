@@ -5,6 +5,24 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.11.0] - 2026-12-19
+
+### Added
+- Perbandingan sebelum/sesudah yang terukur setelah perbaikan satu
+  klik dari Periksa Hasil (halaman Video Pendek dan Media Lab): file
+  hasil perbaikan langsung diukur ulang dan ditampilkan bahasa awam,
+  misalnya "Suara: sangat pelan (-44 dB) -> wajar (-17 dB)" atau
+  durasi sebelum/sesudah hening ujung dipotong. Angkanya dari
+  pengukuran file sebelum dan sesudah, bukan janji; bila pengukuran
+  sesudah gagal, itu dinyatakan apa adanya. Hasil pemeriksaan baru
+  juga langsung tampil tanpa klik lagi.
+- Pratinjau penempatan caption langsung di Langkah 1 Video Pendek
+  sebelum render: bingkai contoh tegak dengan pita caption sesuai
+  pilihan posisi (atas/tengah/bawah) dan ukuran (kecil/sedang/besar),
+  memakai caption adegan pertamamu, berubah seketika saat pilihan
+  diganti. Dilabeli jujur sebagai sketsa penempatan — video hasil
+  tetap memakai gambarmu sendiri.
+
 ## [5.10.0] - 2026-12-19
 
 ### Added

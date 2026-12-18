@@ -4,7 +4,7 @@
 // rendering, a device-readiness panel, browser-only image editing,
 // a sequential batch queue, and a pre-publish quality check.
 // Everything runs locally; rule-based helpers are labelled as not AI.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, apiUrl, getToken } from './api';
 
 function authHeaders(): Record<string, string> {
@@ -318,6 +318,59 @@ interface Recipe {
   captionSize?: string;
 }
 
+/**
+ * Placement preview for the caption band, shown in Langkah 1 before
+ * rendering. It is only a placement sketch on a plain frame — the
+ * real video uses the user's own images — and it moves/resizes the
+ * moment the position or size choice changes.
+ */
+export function CaptionPreview({ caption, title, position, size,
+  aspect }: {
+  caption: string; title: string; position: string; size: string;
+  aspect: string;
+}) {
+  const isExample = !caption.trim();
+  const text = isExample ? 'Contoh teks caption' : caption;
+  const fontSize = size === 'kecil' ? 11 : size === 'besar' ? 18 : 14;
+  const bandStyle: CSSProperties = {
+    position: 'absolute', left: 8, right: 8, textAlign: 'center',
+    background: 'rgba(0,0,0,0.65)', color: '#fff', borderRadius: 8,
+    padding: '6px 8px', fontSize, lineHeight: 1.3, fontWeight: 600,
+    ...(position === 'atas'
+      ? { top: title.trim() ? 44 : 12 }
+      : position === 'tengah'
+        ? { top: '50%', transform: 'translateY(-50%)' }
+        : { bottom: 14 }),
+  };
+  return (
+    <div>
+      <div data-testid="caption-preview" data-position={position}
+           data-size={size}
+           style={{
+             position: 'relative', width: aspect === '16:9' ? 240 : 160,
+             aspectRatio: aspect.replace(':', ' / '),
+             background: 'linear-gradient(160deg, #3b2d6b, #14586b)',
+             borderRadius: 12, overflow: 'hidden', flexShrink: 0,
+           }}>
+        {title.trim() && (
+          <div style={{
+            position: 'absolute', top: 10, left: 8, right: 8,
+            textAlign: 'center', color: '#fff', fontWeight: 700,
+            fontSize: 15, textShadow: '0 1px 4px rgba(0,0,0,0.6)',
+          }}>{title}</div>
+        )}
+        <div data-testid="caption-preview-band" style={bandStyle}>
+          {text}
+        </div>
+      </div>
+      <p className="muted small" style={{ maxWidth: 240 }}>
+        Pratinjau penempatan caption{isExample ? ' (teks contoh)' : ''} —
+        ini hanya sketsa posisi &amp; ukuran teksnya; video hasil memakai
+        gambarmu sendiri.</p>
+    </div>
+  );
+}
+
 export function ShortVideoPage({ goToTool, initialScript = '',
   initialTitle = '', fromToolName = '' }: {
   goToTool: (id: string) => void;
@@ -344,7 +397,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [captionEdits, setCaptionEdits] = useState<Record<number, string>>({});
   const [captionPosition, setCaptionPosition] = useState('bawah');
   const [captionSize, setCaptionSize] = useState('sedang');
-  const [fixedNote, setFixedNote] = useState('');
+  const [fixedLines, setFixedLines] = useState<string[]>([]);
   const [saved, setSaved] = useState('');
   const scenes = splitScenesPreview(script);
   // On-screen caption per scene: the script line, unless the user
@@ -383,7 +436,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       setResultUrl(URL.createObjectURL(blob));
       setResultBlob(blob);
       setReview(null);
-      setFixedNote('');
+      setFixedLines([]);
     } catch (e) {
       setError(e instanceof Error ? e.message
         : 'Mesin aplikasi belum menyala, jadi video belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.');
@@ -592,6 +645,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   <option value="sedang">Sedang</option>
                   <option value="besar">Besar (paling terbaca di HP)</option>
                 </select></label>
+              <CaptionPreview caption={captions.find((c) => c.trim()) ?? ''}
+                title={title} position={captionPosition}
+                size={captionSize} aspect={aspect} />
             </div>
           </>
         )}
@@ -705,19 +761,24 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                 suara, jeda hening, dan bagian hitam sebelum posting —
                 diukur dari file hasilmu, aturan tetap (bukan AI).</span>
             </div>
-            {fixedNote && <div className="banner ok">{fixedNote}</div>}
+            {fixedLines.length > 0 && (
+              <div className="banner ok">
+                <strong>Sebelum → sesudah (diukur dari file-nya):</strong>
+                {fixedLines.map((line) => <div key={line}>{line}</div>)}
+                <div>Hasil perbaikan sudah menggantikan video di atas —
+                  unduh bila sudah siap.</div>
+              </div>
+            )}
             {review && <ReviewResult review={review} />}
             {review && resultBlob && (
               <FixButtons review={review} source={resultBlob}
                 sourceName="ace-video-pendek.mp4"
-                onFixed={(blob) => {
+                onFixed={(blob, comparison, afterReview) => {
                   if (resultUrl) URL.revokeObjectURL(resultUrl);
                   setResultUrl(URL.createObjectURL(blob));
                   setResultBlob(blob);
-                  setReview(null);
-                  setFixedNote('Hasil perbaikan sudah menggantikan video '
-                    + 'di atas. Klik Periksa Hasilnya lagi untuk '
-                    + 'memastikan, lalu unduh bila sudah siap.');
+                  setReview(afterReview);
+                  setFixedLines(comparison);
                 }} />
             )}
           </>
@@ -829,8 +890,57 @@ interface ReviewCheck {
   name: string; status: string; detail: string; saran: string;
   fix?: string;
 }
+interface ReviewMetrics {
+  duration_seconds: number;
+  mean_volume_db: number | null;
+  peak_volume_db: number | null;
+  silent_seconds: number | null;
+}
 interface Review {
   method: string; summary: string; checks: ReviewCheck[];
+  metrics?: ReviewMetrics;
+}
+
+function fmtSeconds(v: number): string {
+  return v.toFixed(1).replace('.', ',');
+}
+function soundLabel(m?: ReviewMetrics): string {
+  if (!m || m.mean_volume_db === null) return 'tidak terukur';
+  const db = `${Math.round(m.mean_volume_db)} dB`;
+  if (m.mean_volume_db < -35) return `sangat pelan (${db})`;
+  if (m.peak_volume_db !== null && m.peak_volume_db > -0.5) {
+    return `nyaris pecah (puncak ${m.peak_volume_db.toFixed(1).replace('.', ',')} dB)`;
+  }
+  return `wajar (${db})`;
+}
+
+/**
+ * Honest before/after lines from the two real measurements: the
+ * review that offered the repair and a fresh review of the repaired
+ * file. Only the numbers that repair can change are shown.
+ */
+export function comparisonLines(before: Review, after: Review,
+  fix: string): string[] {
+  const b = before.metrics; const a = after.metrics;
+  if (!b || !a) return [];
+  const lines: string[] = [];
+  if (fix === 'naikkan-volume' || fix === 'rapikan-volume') {
+    lines.push(`Suara: ${soundLabel(b)} → ${soundLabel(a)}`);
+  }
+  if (fix === 'potong-hening') {
+    lines.push(`Durasi: ${fmtSeconds(b.duration_seconds)} detik → `
+      + `${fmtSeconds(a.duration_seconds)} detik setelah hening ujung dipotong`);
+    if (b.silent_seconds !== null && a.silent_seconds !== null) {
+      lines.push(`Jeda hening: ${fmtSeconds(b.silent_seconds)} detik → `
+        + `${fmtSeconds(a.silent_seconds)} detik`);
+    }
+  }
+  if (fix !== 'potong-hening'
+      && Math.abs(a.duration_seconds - b.duration_seconds) > 0.2) {
+    lines.push(`Durasi: ${fmtSeconds(b.duration_seconds)} detik → `
+      + `${fmtSeconds(a.duration_seconds)} detik`);
+  }
+  return lines;
 }
 
 export function ReviewResult({ review }: { review: Review }) {
@@ -870,7 +980,8 @@ export function FixButtons({ review, source, sourceName, onFixed }: {
   review: Review;
   source: Blob;
   sourceName: string;
-  onFixed: (blob: Blob) => void;
+  onFixed: (blob: Blob, comparison: string[],
+            afterReview: Review | null) => void;
 }) {
   const [busyFix, setBusyFix] = useState('');
   const [error, setError] = useState('');
@@ -888,7 +999,25 @@ export function FixButtons({ review, source, sourceName, onFixed }: {
       });
       if (!resp.ok) throw new Error(await errorText(resp,
         'Perbaikan gagal. Pastikan mesin aplikasi menyala, lalu coba lagi.'));
-      onFixed(await resp.blob());
+      const blob = await resp.blob();
+      // Measure the repaired file right away so the before/after
+      // comparison comes from real measurements, not a promise.
+      let afterReview: Review | null = null;
+      let comparison: string[] = [];
+      try {
+        const checkForm = new FormData();
+        checkForm.append('file', blob, sourceName);
+        const checkResp = await fetch(apiUrl('/api/media/review'), {
+          method: 'POST', body: checkForm, headers: authHeaders(),
+        });
+        if (!checkResp.ok) throw new Error('ukur ulang gagal');
+        afterReview = await checkResp.json() as Review;
+        comparison = comparisonLines(review, afterReview, fix);
+      } catch {
+        comparison = ['Perbaikan selesai, tapi pengukuran sesudahnya '
+          + 'gagal — klik Periksa Hasilnya untuk mengukur ulang.'];
+      }
+      onFixed(blob, comparison, afterReview);
     } catch (e) {
       setError(e instanceof Error ? e.message
         : 'Mesin aplikasi belum menyala, jadi perbaikan belum bisa dibuat.');
@@ -920,6 +1049,7 @@ export function ReviewPanel({ file }: { file: File | null }) {
   const [review, setReview] = useState<Review | null>(null);
   const [fixedUrl, setFixedUrl] = useState('');
   const [fixedBlob, setFixedBlob] = useState<Blob | null>(null);
+  const [fixedLines, setFixedLines] = useState<string[]>([]);
 
   const run = async (override?: Blob) => {
     const target = override ?? file;
@@ -955,12 +1085,19 @@ export function ReviewPanel({ file }: { file: File | null }) {
       {review && file && (
         <FixButtons review={review} source={fixedBlob ?? file}
           sourceName={file.name}
-          onFixed={(blob) => {
+          onFixed={(blob, comparison, afterReview) => {
             if (fixedUrl) URL.revokeObjectURL(fixedUrl);
             setFixedUrl(URL.createObjectURL(blob));
             setFixedBlob(blob);
-            setReview(null);
+            setReview(afterReview);
+            setFixedLines(comparison);
           }} />
+      )}
+      {fixedLines.length > 0 && (
+        <div className="banner ok">
+          <strong>Sebelum → sesudah (diukur dari file-nya):</strong>
+          {fixedLines.map((line) => <div key={line}>{line}</div>)}
+        </div>
       )}
       {fixedUrl && (
         <div className="actions wrap" style={{ marginTop: 10 }}>

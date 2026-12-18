@@ -278,6 +278,26 @@ test('short video caption placement, review, one-click volume fix, re-review', a
   });
   await expect(page.getByLabel(/Posisi teks caption/)).toHaveValue('atas');
   await expect(page.getByLabel(/Ukuran teks caption/)).toHaveValue('besar');
+  // The placement preview in Langkah 1 follows the choices instantly.
+  const preview = page.getByTestId('caption-preview');
+  await expect(preview).toHaveAttribute('data-position', 'atas');
+  await expect(preview).toHaveAttribute('data-size', 'besar');
+  await expect(page.getByText(/Pratinjau penempatan caption/)).toBeVisible();
+  const bandTop = async () => {
+    const frame = await preview.boundingBox();
+    const band = await page.getByTestId('caption-preview-band')
+      .boundingBox();
+    if (!frame || !band) throw new Error('preview not laid out');
+    return (band.y - frame.y) / frame.height;
+  };
+  expect(await bandTop()).toBeLessThan(0.35);
+  await page.getByLabel(/Posisi teks caption/).selectOption('bawah');
+  await page.getByLabel(/Ukuran teks caption/).selectOption('kecil');
+  await expect(preview).toHaveAttribute('data-position', 'bawah');
+  await expect(preview).toHaveAttribute('data-size', 'kecil');
+  expect(await bandTop()).toBeGreaterThan(0.6);
+  await page.getByLabel(/Posisi teks caption/).selectOption('atas');
+  await page.getByLabel(/Ukuran teks caption/).selectOption('besar');
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
     'base64');
@@ -311,9 +331,11 @@ test('short video caption placement, review, one-click volume fix, re-review', a
     .toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: /Naikkan Volume & Buat Ulang/ })
     .click();
-  await expect(page.getByText(/Hasil perbaikan sudah menggantikan/))
+  // The repaired file is measured right away: an honest before/after
+  // comparison and the fresh review appear without another click.
+  await expect(page.getByText(/Sebelum → sesudah/))
     .toBeVisible({ timeout: 45_000 });
-  await page.getByRole('button', { name: /Periksa Hasilnya/ }).click();
-  await expect(page.getByText(/Level suara wajar/))
-    .toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Suara: sangat pelan \(-?\d+ dB\) → wajar \(-?\d+ dB\)/))
+    .toBeVisible();
+  await expect(page.getByText(/Level suara wajar/)).toBeVisible();
 });

@@ -359,6 +359,11 @@ def review_media(path: Path) -> dict:
     video = next((s for s in info["streams"] if s["type"] == "video"), None)
     audio = next((s for s in info["streams"] if s["type"] == "audio"), None)
     checks: list[dict] = []
+    # Measured numbers behind the plain-language checks, so the UI can
+    # show an honest before/after comparison after a one-click repair.
+    mean_volume: float | None = None
+    peak_volume: float | None = None
+    silent_seconds: float | None = None
 
     def add(name: str, status: str, detail: str, saran: str = "",
             fix: str = "") -> None:
@@ -408,6 +413,7 @@ def review_media(path: Path) -> dict:
             "Tambahkan musik atau suara rekamanmu, misalnya lewat alur Video Pendek atau Media Lab.")
     else:
         mean, peak = _volume_stats(path)
+        mean_volume, peak_volume = mean, peak
         if mean is None:
             add("Suara", "info", "Ada suara, tapi levelnya tidak terukur.")
         elif mean < -35:
@@ -429,6 +435,7 @@ def review_media(path: Path) -> dict:
         if duration > 0:
             segments = media.detect_silence(path)
             silent = sum(s["duration"] for s in segments)
+            silent_seconds = round(silent, 2)
             # Only leading/trailing silence can be trimmed safely in
             # one click without cutting into the middle of the video.
             edge = _edge_silence(segments, duration)
@@ -457,6 +464,14 @@ def review_media(path: Path) -> dict:
     return {
         "method": "pemeriksaan aturan tetap (rule-based), bukan AI",
         "duration_seconds": round(duration, 2),
+        "metrics": {
+            "duration_seconds": round(duration, 2),
+            "mean_volume_db": (round(mean_volume, 1)
+                               if mean_volume is not None else None),
+            "peak_volume_db": (round(peak_volume, 1)
+                               if peak_volume is not None else None),
+            "silent_seconds": silent_seconds,
+        },
         "checks": checks,
         "summary": ("Siap posting — tidak ada yang perlu dicek."
                     if warn_count == 0 else

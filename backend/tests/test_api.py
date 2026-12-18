@@ -1254,6 +1254,14 @@ def test_review_fix_and_caption_placement(tmp_path):
     fixed_review = guided.review_media(fixed)
     suara2 = next(c for c in fixed_review["checks"] if c["name"] == "Suara")
     assert suara2["status"] == "ok", suara2
+    # The measured numbers behind the checks feed the UI's honest
+    # before/after comparison: quiet before, clearly louder after.
+    m_before, m_after = review["metrics"], fixed_review["metrics"]
+    assert m_before["mean_volume_db"] < -35, m_before
+    assert m_after["mean_volume_db"] > m_before["mean_volume_db"] + 10, (
+        m_before, m_after)
+    assert m_before["duration_seconds"] > 0
+    assert m_before["silent_seconds"] is not None
     result["path"].unlink(missing_ok=True)
     fixed.unlink(missing_ok=True)
     # Leading/trailing silence is offered a trim that really shortens.
@@ -1271,6 +1279,12 @@ def test_review_fix_and_caption_placement(tmp_path):
     trimmed = guided.fix_media(padded, "potong-hening")
     from app import media as media_module
     assert media_module.probe(trimmed)["duration_seconds"] < 5.5
+    trimmed_review = guided.review_media(trimmed)
+    assert trimmed_review["metrics"]["duration_seconds"] < \
+        review["metrics"]["duration_seconds"] - 3, (
+            review["metrics"], trimmed_review["metrics"])
+    assert trimmed_review["metrics"]["silent_seconds"] < \
+        review["metrics"]["silent_seconds"]
     trimmed.unlink(missing_ok=True)
     # Fix endpoint: works, and unknown fixes are rejected plainly.
     with open(padded, "rb") as f:
