@@ -5,6 +5,13 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [3.2.0] - 2026-12-18
+
+### Added
+- Tagline 6 studio kini 16 bahasa (baru: Español, Tiếng Việt, 한국어,
+  Melayu, हिन्दी, العربية, اردو, বাংলা, မြန်မာ, ខ្មែរ, ລາວ) — semua bahasa
+  antarmuka kecuali Indonesia sebagai bawaan.
+
 ## [3.1.0] - 2026-12-18
 
 ### Added
