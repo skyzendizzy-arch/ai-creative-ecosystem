@@ -5,6 +5,13 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.3.0] - 2026-12-18
+
+### Added
+- "Tool terakhir dipakai" di Beranda: 6 tool terakhir yang dibuka
+  tampil sebagai pintasan satu klik (tersimpan lokal di perangkat,
+  judul mengikuti 17 bahasa antarmuka), plus tes E2E-nya (total 7).
+
 ## [4.2.0] - 2026-12-18
 
 ### Added
