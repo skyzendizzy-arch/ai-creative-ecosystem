@@ -54,3 +54,13 @@ test('recently used tool appears on home', async ({ page }) => {
   await expect(page.getByText('Tool terakhir dipakai')).toBeVisible();
   await expect(page.getByRole('button', { name: /Hashtag Generator/ }).first()).toBeVisible();
 });
+
+test('favorite tool appears on home', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
+  await page.getByText('Hashtag Generator').first().click();
+  await page.getByRole('button', { name: /Jadikan favorit/ }).click();
+  await page.getByRole('button', { name: /Beranda/ }).click();
+  await expect(page.getByText('Tool favoritku')).toBeVisible();
+});

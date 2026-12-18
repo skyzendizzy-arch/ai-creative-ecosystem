@@ -295,6 +295,12 @@ function Dashboard({ go }: { go: Go }) {
     api<{ projects: Project[] }>('/api/projects')
       .then((d) => setRecent(d.projects.slice(0, 3))).catch(() => {});
   }, []);
+  const favTools = (() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem('ace-fav-tools') ?? '[]') as string[];
+      return ids.map(toolOf).filter((tool): tool is Tool => Boolean(tool));
+    } catch { return []; }
+  })();
   const recentTools = (() => {
     try {
       const ids = JSON.parse(localStorage.getItem('ace-recent-tools') ?? '[]') as string[];
@@ -344,6 +350,17 @@ function Dashboard({ go }: { go: Go }) {
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'writing' })}>
           {chipLabel('writing', '✍️ Menulis & dokumen')}</button>
       </div>
+
+      {favTools.length > 0 && (
+        <>
+          <h2 className="section-title">{t('favTools')}</h2>
+          <div className="filters">
+            {favTools.map((tool) => (
+              <button key={tool.id} className="chip"
+                      onClick={() => go({ kind: 'tool', id: tool.id })}>
+                ⭐ {tool.name}</button>))}
+          </div>
+        </>)}
 
       {recentTools.length > 0 && (
         <>
@@ -465,6 +482,18 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
   const [error, setError] = useState('');
   const [promptPreview, setPromptPreview] = useState('');
   const [notice, setNotice] = useState('');
+  const [isFav, setIsFav] = useState(() => {
+    try { return (JSON.parse(localStorage.getItem('ace-fav-tools') ?? '[]') as string[]).includes(toolId); }
+    catch { return false; }
+  });
+  const toggleFav = () => {
+    try {
+      const prev = JSON.parse(localStorage.getItem('ace-fav-tools') ?? '[]') as string[];
+      const next = prev.includes(toolId) ? prev.filter((id) => id !== toolId) : [toolId, ...prev].slice(0, 12);
+      localStorage.setItem('ace-fav-tools', JSON.stringify(next));
+      setIsFav(next.includes(toolId));
+    } catch { /* penyimpanan lokal tidak tersedia */ }
+  };
   if (!tool) return <div className="empty">Tool tidak ditemukan.</div>;
   const studio = studioOf(tool.studio);
 
@@ -508,6 +537,8 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
           <p><strong>Yang kamu dapat:</strong> {tool.deliverable}</p>
         </div>
         <span className={`mode-badge ${tool.execution_mode}`}>{MODE_LABEL[tool.execution_mode]}</span>
+        <button className="btn small" type="button" onClick={toggleFav}>
+          {isFav ? '⭐ Favorit' : '☆ Jadikan favorit'}</button>
       </div>
       <div className="banner info">{MODE_HELP[tool.execution_mode]}
         {tool.execution_mode === 'media' && (
@@ -2196,7 +2227,7 @@ function DocsPage() {
     ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 9 template siap pakai (termasuk 4 runbook tim).'],
     ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, autosave, tag/pengelompokan, pencarian, history, ekspor MD/TXT/JSON/DOCX/PDF.'],
     ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal + editor instruksi berversi.'],
-    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 7 tes E2E Playwright + smoke test lulus.'],
+    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 8 tes E2E Playwright + smoke test lulus.'],
     ['Phase 9 — Release', 'Berjalan (v1.6.0)', 'Repo GitHub publik, peluncur satu klik, installer desktop, mode web, panduan pengguna & deployment.'],
   ];
   return (
