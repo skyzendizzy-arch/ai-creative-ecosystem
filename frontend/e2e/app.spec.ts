@@ -38,3 +38,9 @@ test('language switch to Japanese', async ({ page }) => {
   await page.reload();
   await expect(page.getByText('今日は何を作りますか？')).toBeVisible();
 });
+
+test('media lab opens with search', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).click();
+  await expect(page.getByPlaceholder(/Ketik kata kunci/)).toBeVisible();
+});
