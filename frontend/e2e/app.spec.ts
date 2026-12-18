@@ -195,7 +195,7 @@ test('old short-video recipe without music still opens', async ({ page }) => {
     script: 'Baris pertama resep lama.\nBaris kedua resep lama.',
     aspect: '9:16',
   });
-  await page.locator('input[accept="application/json"]').setInputFiles({
+  await page.getByLabel(/Buka Resep/).setInputFiles({
     name: 'resep-video-pendek.json',
     mimeType: 'application/json',
     buffer: Buffer.from(oldRecipe),
@@ -211,7 +211,7 @@ test('old short-video recipe without music still opens', async ({ page }) => {
     music: { style: 'pop', tempo: 'cepat', volume: 40, seed: 9 },
     captions: ['Caption dari resep baru', ''],
   });
-  await page.locator('input[accept="application/json"]').setInputFiles({
+  await page.getByLabel(/Buka Resep/).setInputFiles({
     name: 'resep-video-pendek.json',
     mimeType: 'application/json',
     buffer: Buffer.from(newRecipe),
@@ -261,7 +261,7 @@ test('short video caption placement, review, one-click volume fix, re-review', a
     title: 'Resep Lama', aspect: '9:16',
     script: 'Baris pertama resep lama.\nBaris kedua resep lama.',
   });
-  await page.locator('input[accept="application/json"]').setInputFiles({
+  await page.getByLabel(/Buka Resep/).setInputFiles({
     name: 'resep-video-pendek.json', mimeType: 'application/json',
     buffer: Buffer.from(oldRecipe),
   });
@@ -272,7 +272,7 @@ test('short video caption placement, review, one-click volume fix, re-review', a
     script: 'Halo, ini video pertamaku.\nDibuat dari naskah dan gambarku sendiri.',
     captionPosition: 'atas', captionSize: 'besar',
   });
-  await page.locator('input[accept="application/json"]').setInputFiles({
+  await page.getByLabel(/Buka Resep/).setInputFiles({
     name: 'resep-video-pendek.json', mimeType: 'application/json',
     buffer: Buffer.from(newRecipe),
   });
@@ -471,4 +471,59 @@ test('short video series preset survives reload and episode number advances', as
     .toBeVisible();
   await expect(page.getByLabel(/Nomor episode berikutnya/)).toHaveValue('4');
   await expect(page.getByText(/Seri Tips Harian — Episode 4/).first()).toBeVisible();
+});
+
+test('series preset file downloads, imports back, and shows schedule reminder', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await page.getByLabel(/Judul video/).fill('Seri Pindah Perangkat');
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Episode untuk perangkat lain.\nPengaturannya ikut file preset.');
+  await page.getByLabel(/Posisi teks caption/).selectOption('tengah');
+  await page.getByLabel(/Ukuran teks caption/).selectOption('kecil');
+  await page.getByLabel(/Musik latar — dibuat/).selectOption('lofi');
+  await page.getByLabel(/Nama preset/).fill('Seri Pindah Perangkat');
+  await page.getByLabel(/Pengingat jadwal seri/)
+    .fill('tiap hari, besok pagi');
+  await page.getByRole('button', { name: /Simpan Preset/ }).click();
+  await expect(page.getByText(
+    /Preset “Seri Pindah Perangkat” tersimpan/)).toBeVisible();
+  // Download the preset as its own small file (no script inside).
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Unduh File Preset/ }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe(
+    'preset-seri-seri-pindah-perangkat.json');
+  const presetPath = await download.path();
+  expect(presetPath).toBeTruthy();
+  // Delete the preset and change the settings, as on a new device.
+  await page.getByRole('button', { name: /Hapus Preset/ }).click();
+  await expect(page.getByText(/dihapus dari browser ini/)).toBeVisible();
+  await page.getByLabel(/Posisi teks caption/).selectOption('bawah');
+  await page.getByLabel(/Musik latar — dibuat/).selectOption('none');
+  // A wrong file is explained in plain words and changes nothing.
+  const presetInput = page.getByLabel(/Impor File Preset/);
+  await presetInput.setInputFiles({
+    name: 'salah.json', mimeType: 'application/json',
+    buffer: Buffer.from('{"bukan":"preset"}'),
+  });
+  await expect(page.getByText(/tidak bisa dibaca sebagai preset seri/))
+    .toBeVisible();
+  await expect(page.getByLabel(/Posisi teks caption/)).toHaveValue('bawah');
+  // Importing the real file restores settings and the reminder.
+  await presetInput.setInputFiles(presetPath as string);
+  await expect(page.getByText(/berhasil diimpor/)).toBeVisible();
+  await expect(page.getByLabel(/Posisi teks caption/)).toHaveValue('tengah');
+  await expect(page.getByLabel(/Ukuran teks caption/)).toHaveValue('kecil');
+  await expect(page.getByLabel(/Musik latar — dibuat/)).toHaveValue('lofi');
+  await expect(page.getByText(
+    /Pengingat jadwal seri “Seri Pindah Perangkat”: tiap hari, besok pagi/))
+    .toBeVisible();
+  await expect(page.getByText(/bukan\s+notifikasi yang berbunyi/))
+    .toBeVisible();
+  // Importing again does not overwrite: the copy gets a marker.
+  await presetInput.setInputFiles(presetPath as string);
+  await expect(page.getByText(/Namanya diberi penanda/)).toBeVisible();
+  await expect(page.getByLabel(/Preset tersimpan/))
+    .toHaveValue('Seri Pindah Perangkat (impor)');
 });

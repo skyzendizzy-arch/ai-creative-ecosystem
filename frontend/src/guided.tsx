@@ -336,6 +336,10 @@ export interface SeriesPreset {
   titlePattern: string;
   episodeEnabled: boolean;
   episodeNext: number;
+  // Free-text rhythm note ("tiap hari", "besok pagi", ...). It is a
+  // reminder shown inside this page only — not a notification that
+  // rings outside the app. Older presets have no scheduleNote.
+  scheduleNote?: string;
 }
 
 const PRESET_STORAGE_KEY = 'ace-video-pendek-preset-seri';
@@ -370,6 +374,8 @@ export function sanitizePreset(raw: unknown): SeriesPreset | null {
     episodeNext: Number.isFinite(p.episodeNext)
       ? Math.max(1, Math.min(9999, Math.round(p.episodeNext as number)))
       : 1,
+    scheduleNote: typeof p.scheduleNote === 'string'
+      ? p.scheduleNote.trim().slice(0, 120) : '',
   };
 }
 
@@ -564,6 +570,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [activePresetName, setActivePresetName] = useState('');
   const [presetNameInput, setPresetNameInput] = useState('');
   const [presetNote, setPresetNote] = useState('');
+  const [scheduleNote, setScheduleNote] = useState('');
   const [episodeEnabled, setEpisodeEnabled] = useState(false);
   const [episodeNext, setEpisodeNext] = useState(1);
   const scriptRef = useRef<HTMLTextAreaElement>(null);
@@ -594,7 +601,16 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     titlePattern: title,
     episodeEnabled,
     episodeNext,
+    scheduleNote: scheduleNote.trim().slice(0, 120),
   });
+
+  // Most recent render that looks like it belongs to this series
+  // (its title carries the preset name or title pattern), so the
+  // schedule reminder can say when the last episode was made.
+  const lastSeriesRender = (preset: SeriesPreset) => history.find(
+    (h) => (preset.titlePattern
+      && h.title.includes(preset.titlePattern))
+      || h.title.includes(preset.name));
 
   const upsertPreset = (preset: SeriesPreset,
     base: SeriesPreset[] = presets): SeriesPreset[] => {
@@ -624,13 +640,23 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     if (preset.titlePattern) setTitle(preset.titlePattern);
     setEpisodeEnabled(preset.episodeEnabled);
     setEpisodeNext(preset.episodeNext);
+    setScheduleNote(preset.scheduleNote ?? '');
     setActivePresetName(preset.name);
     setPresetNameInput(preset.name);
+    const last = lastSeriesRender(preset);
     setPresetNote(`Preset “${preset.name}” diterapkan: ukuran video, `
       + 'musik latar, posisi & ukuran caption, pola judul, dan nomor '
       + 'episode berikutnya sudah seperti saat preset disimpan. '
       + 'Gambar dan suara rekamanmu tidak ikut preset — pilih lagi '
-      + 'di Langkah 2 bila perlu.');
+      + 'di Langkah 2 bila perlu.'
+      + (preset.scheduleNote
+        ? ` Pengingat jadwal serimu: ${preset.scheduleNote}.`
+        : '')
+      + (last
+        ? ` Episode terakhir dari seri ini dibuat `
+          + `${new Date(last.createdAt).toLocaleString('id-ID')} `
+          + `(“${last.title}”).`
+        : ''));
   };
 
   const savePreset = () => {
@@ -672,6 +698,83 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       + 'Pengaturan yang sedang tampil tidak berubah.');
     setActivePresetName('');
     setPresetNameInput('');
+  };
+
+  /**
+   * Download just the preset as a small JSON file — no script, no
+   * images, no voice — so it can move to another device. It carries
+   * the settings currently on screen under the preset name shown.
+   */
+  const downloadPresetFile = () => {
+    const name = (presetNameInput.trim() || activePresetName).slice(0, 60);
+    if (!name) {
+      setPresetNote('Beri nama dulu untuk preset serimu, lalu klik '
+        + 'Unduh File Preset.');
+      return;
+    }
+    const payload = {
+      kind: 'ace-preset-seri', version: 1, preset: currentPreset(name),
+    };
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'seri';
+    const url = URL.createObjectURL(new Blob(
+      [JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `preset-seri-${slug}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setPresetNote(`File preset “${name}” diunduh. Isinya hanya `
+      + 'pengaturan seri (tanpa naskah, gambar, dan suara), jadi '
+      + 'aman dipindah ke perangkat lain lalu diimpor di sana.');
+  };
+
+  /**
+   * Import a preset file from another device. The file is checked
+   * before anything changes; a wrong file gets a plain-language
+   * explanation. If the name is already taken here, the imported
+   * preset gets a clear marker instead of overwriting silently.
+   */
+  const importPresetFile = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as {
+        preset?: unknown;
+      };
+      const candidate = sanitizePreset(
+        parsed && typeof parsed === 'object' && 'preset' in parsed
+          ? parsed.preset : parsed);
+      if (!candidate) {
+        throw new Error('isi preset tidak ditemukan');
+      }
+      let name = candidate.name;
+      if (presets.some((p) => p.name === name)) {
+        let n = 1;
+        let marked = `${name} (impor)`.slice(0, 60);
+        while (presets.some((p) => p.name === marked)) {
+          n += 1;
+          marked = `${name} (impor ${n})`.slice(0, 60);
+        }
+        name = marked;
+      }
+      const imported = { ...candidate, name };
+      upsertPreset(imported);
+      applyPreset(imported);
+      setPresetNote(`Preset “${name}” berhasil diimpor, tersimpan di `
+        + 'browser ini, dan langsung diterapkan.'
+        + (name !== candidate.name
+          ? ` Namanya diberi penanda karena “${candidate.name}” `
+            + 'sudah ada di sini — preset lamamu tidak ditimpa.'
+          : '')
+        + (imported.scheduleNote
+          ? ` Pengingat jadwal serimu: ${imported.scheduleNote}.`
+          : ''));
+    } catch {
+      setPresetNote('File itu tidak bisa dibaca sebagai preset seri. '
+        + 'Pastikan file-nya adalah file preset yang diunduh dari '
+        + 'tombol Unduh File Preset (bukan file resep atau file lain), '
+        + 'lalu coba lagi. Pengaturanmu tidak berubah.');
+    }
   };
 
   const addToHistory = async (blob: Blob, suffix = '',
@@ -1007,7 +1110,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
           &amp; ukuran caption, pola judul, dan nomor episode berikutnya.
           Preset tersimpan di browser perangkat ini dan juga ikut file
           resep (JSON), jadi bisa dipulihkan setelah data browser
-          dibersihkan. Gambar dan suara rekamanmu tidak ikut preset.</p>
+          dibersihkan. Preset juga bisa diunduh sebagai file kecil
+          tersendiri untuk dipindah ke perangkat lain. Gambar dan
+          suara rekamanmu tidak ikut preset.</p>
         <div className="actions wrap">
           <label className="field grow"><span>Preset tersimpan</span>
             <select value={activePresetName}
@@ -1026,6 +1131,11 @@ export function ShortVideoPage({ goToTool, initialScript = '',
             <input value={presetNameInput} maxLength={60}
                    onChange={(e) => setPresetNameInput(e.target.value)}
                    placeholder="Mis. Seri Tips Harian" /></label>
+          <label className="field grow"><span>Pengingat jadwal seri
+            (catatan di halaman ini, bukan notifikasi)</span>
+            <input value={scheduleNote} maxLength={120}
+                   onChange={(e) => setScheduleNote(e.target.value)}
+                   placeholder="Mis. tiap hari, besok pagi, Senin & Kamis" /></label>
         </div>
         <div className="actions wrap">
           <button className="btn small" onClick={savePreset}>
@@ -1034,11 +1144,36 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   onClick={renamePreset}>Ganti Nama</button>
           <button className="btn small" disabled={!activePresetName}
                   onClick={deletePreset}>Hapus Preset</button>
+          <button className="btn small" onClick={downloadPresetFile}>
+            Unduh File Preset</button>
+          <label className="btn small file-btn">Impor File Preset
+            <input type="file" accept="application/json" hidden
+                   onChange={(e) => {
+                     importPresetFile(e.target.files?.[0] ?? null);
+                     // Clear so picking the same file again still works.
+                     e.target.value = '';
+                   }} />
+          </label>
           {presets.length === 0 && (
             <span className="muted small">Belum ada preset — atur dulu
               Langkah 1–2 seperti yang kamu mau, beri nama, lalu simpan.</span>
           )}
         </div>
+        {activePresetName && scheduleNote.trim() && (
+          <p className="muted small">Pengingat jadwal seri
+            “{activePresetName}”: {scheduleNote.trim()}.
+            {(() => {
+              const active = presets.find(
+                (p) => p.name === activePresetName);
+              const last = active ? lastSeriesRender(active) : undefined;
+              return last
+                ? ` Episode terakhir dibuat `
+                  + `${new Date(last.createdAt).toLocaleString('id-ID')}.`
+                : '';
+            })()}
+            {' '}Pengingat ini hanya tampil di halaman ini — bukan
+            notifikasi yang berbunyi di luar aplikasi.</p>
+        )}
         {presetNote && <p className="muted small">{presetNote}</p>}
       </div>
 
@@ -1128,7 +1263,10 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   onClick={exportRecipe}>Unduh Resep (JSON)</button>
           <label className="btn small file-btn">Buka Resep
             <input type="file" accept="application/json" hidden
-                   onChange={(e) => importRecipe(e.target.files?.[0] ?? null)} />
+                   onChange={(e) => {
+                     importRecipe(e.target.files?.[0] ?? null);
+                     e.target.value = '';
+                   }} />
           </label>
           <button className="btn small" disabled={!script.trim()}
                   onClick={saveProject}>Simpan Naskah ke Proyek Saya</button>

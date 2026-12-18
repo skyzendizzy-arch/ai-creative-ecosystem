@@ -5,6 +5,20 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.15.0] - 2026-12-19
+
+### Added
+- Unduh/impor preset seri Video Pendek sebagai file kecil tersendiri
+  (JSON, tanpa naskah/gambar/suara) untuk pindah perangkat. File
+  diperiksa sebelum diterapkan; file yang salah dijelaskan dengan
+  bahasa awam dan tidak mengubah apa pun. Nama preset yang bentrok
+  diberi penanda "(impor)" — preset lama tidak ditimpa diam-diam.
+- Pengingat jadwal seri tersimpan bersama preset (mis. "tiap hari,
+  besok pagi") dan tampil saat preset diterapkan, termasuk kapan
+  episode terakhir dari seri itu dibuat menurut riwayat render.
+  Ini catatan di dalam halaman, bukan notifikasi di luar aplikasi.
+  Preset dan resep lama tetap bisa dibuka.
+
 ## [5.14.0] - 2026-12-19
 
 ### Added
