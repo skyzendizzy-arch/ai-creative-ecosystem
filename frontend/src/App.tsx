@@ -2170,7 +2170,7 @@ function DocsPage() {
     ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 9 template siap pakai (termasuk 4 runbook tim).'],
     ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, autosave, tag/pengelompokan, pencarian, history, ekspor MD/TXT/JSON/DOCX/PDF.'],
     ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal + editor instruksi berversi.'],
-    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 4 tes E2E Playwright + smoke test lulus.'],
+    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes backend + 5 tes E2E Playwright + smoke test lulus.'],
     ['Phase 9 — Release', 'Berjalan (v1.6.0)', 'Repo GitHub publik, peluncur satu klik, installer desktop, mode web, panduan pengguna & deployment.'],
   ];
   return (

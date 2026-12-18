@@ -31,3 +31,10 @@ test('settings shows web mode backend URL', async ({ page }) => {
   await page.getByRole('button', { name: /Pengaturan/ }).click();
   await expect(page.getByText('Mode web — alamat backend')).toBeVisible();
 });
+
+test('language switch to Japanese', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('ace-lang', 'ja'));
+  await page.reload();
+  await expect(page.getByText('今日は何を作りますか？')).toBeVisible();
+});

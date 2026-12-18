@@ -25,7 +25,7 @@ video clipper, affiliate marketer, musisi, desainer, penulis, dan wirausahawan d
 > Status: **v4.0.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
 > workflow berurutan/paralel/manual + antrean terjadwal, autentikasi
 > multi-pengguna opsional, installer desktop, mode web statis, cadangan data.
-> Terverifikasi **64 tes backend + 4 tes E2E Playwright**.
+> Terverifikasi **64 tes backend + 5 tes E2E Playwright**.
 >
 > Sudah nyata: transkripsi/subtitle Whisper, auto-clipper, caption burn-in,
 > smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, generator

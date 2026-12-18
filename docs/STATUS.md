@@ -21,7 +21,7 @@ pekerjaan, contoh isian satu klik, Media Lab berpanduan 3 langkah +
 pencarian, bahasa awam di seluruh aplikasi. Prinsip: docs/PRINSIP_PRODUK.md.
 
 ## Kualitas
-64 tes backend + 4 tes E2E Playwright + smoke test. Rilis v0.1.0–v4.0.0,
+64 tes backend + 5 tes E2E Playwright + smoke test. Rilis v0.1.0–v4.0.0,
 zip tiap rilis, repo publik github.com/skyzendizzy-arch/ai-creative-ecosystem.
 
 ## Yang sengaja tidak dikerjakan (pilihan pemilik)
