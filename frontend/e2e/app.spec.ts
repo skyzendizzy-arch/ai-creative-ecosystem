@@ -155,7 +155,7 @@ test('script tool result sends to short video with music choices', async ({ page
   await expect(scriptBox).not.toHaveValue(/Close-up|Visual/);
   await expect(page.getByText(/2 adegan/)).toBeVisible();
   // Music choices: pick a mood, preview the locally generated track.
-  await page.getByLabel(/Musik latar/).selectOption('lofi');
+  await page.getByLabel(/Musik latar — dibuat/).selectOption('lofi');
   await expect(page.getByText(/Volume musik latar: 25%/)).toBeVisible();
   await page.getByRole('button', { name: /Dengarkan Contoh Musiknya/ }).click();
   await expect(page.locator('audio')).toBeVisible({ timeout: 30_000 });
@@ -202,7 +202,7 @@ test('old short-video recipe without music still opens', async ({ page }) => {
   });
   await expect(page.getByPlaceholder(/Halo, ini video pertamaku/))
     .toHaveValue(/Baris pertama resep lama/);
-  await expect(page.getByLabel(/Musik latar/)).toHaveValue('none');
+  await expect(page.getByLabel(/Musik latar — dibuat/)).toHaveValue('none');
   // A new recipe carries its music choice back in.
   const newRecipe = JSON.stringify({
     title: 'Resep Baru',
@@ -216,7 +216,7 @@ test('old short-video recipe without music still opens', async ({ page }) => {
     mimeType: 'application/json',
     buffer: Buffer.from(newRecipe),
   });
-  await expect(page.getByLabel(/Musik latar/)).toHaveValue('pop');
+  await expect(page.getByLabel(/Musik latar — dibuat/)).toHaveValue('pop');
   await expect(page.getByText(/Volume musik latar: 40%/)).toBeVisible();
   await expect(page.getByLabel(/Teks caption adegan 1/))
     .toHaveValue('Caption dari resep baru');
@@ -338,4 +338,76 @@ test('short video caption placement, review, one-click volume fix, re-review', a
   await expect(page.getByText(/Suara: sangat pelan \(-?\d+ dB\) → wajar \(-?\d+ dB\)/))
     .toBeVisible();
   await expect(page.getByText(/Level suara wajar/)).toBeVisible();
+});
+
+test('short video series: next video keeps settings, history re-downloads and re-reviews', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await page.getByLabel(/Judul video/).fill('Seri Hari Pertama');
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Halo, ini episode pertama seriku.\nBesok lanjut episode kedua.');
+  await page.getByLabel(/Posisi teks caption/).selectOption('atas');
+  await page.getByLabel(/Ukuran teks caption/).selectOption('besar');
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  await page.locator('input[accept="image/*"]').first().setInputFiles({
+    name: 'foto-seri.png', mimeType: 'image/png', buffer: png,
+  });
+  await page.getByLabel(/Musik latar — dibuat/).selectOption('pop');
+  const boxes = page.locator('input[type="checkbox"]');
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByRole('link', { name: /Unduh Video/ }))
+    .toBeVisible({ timeout: 45_000 });
+  // The render is recorded in the history on the same page.
+  await expect(page.getByRole('heading', { name: /Hasil Render Terakhir/ }))
+    .toBeVisible();
+  await expect(page.getByText('Seri Hari Pertama').last()).toBeVisible();
+  await expect(page.getByText(/tersimpan di browser perangkat ini/))
+    .toBeVisible();
+  // History survives a reload (stored in this browser), and the stored
+  // file can be re-reviewed and re-downloaded without rendering again.
+  await page.reload();
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await expect(page.getByText('Seri Hari Pertama').last())
+    .toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: /Periksa Ulang/ }).first().click();
+  await expect(page.getByText('Durasi', { exact: true }))
+    .toBeVisible({ timeout: 30_000 });
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Unduh Lagi/ }).first().click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('ace-video-pendek.mp4');
+  // Make the next episode: render again quickly from a fresh script,
+  // then use the series button and confirm only the script is cleared.
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Episode kedua dimulai sekarang.\nPengaturannya tetap sama seperti kemarin.');
+  await page.getByLabel(/Posisi teks caption/).selectOption('atas');
+  await page.locator('input[accept="image/*"]').first().setInputFiles({
+    name: 'foto-seri.png', mimeType: 'image/png', buffer: png,
+  });
+  await page.getByLabel(/Musik latar — dibuat/).selectOption('pop');
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByRole('button',
+    { name: /Buat Video Berikutnya dengan Pengaturan Sama/ }))
+    .toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button',
+    { name: /Buat Video Berikutnya dengan Pengaturan Sama/ }).click();
+  await expect(page.getByPlaceholder(/Halo, ini video pertamaku/))
+    .toHaveValue('');
+  await expect(page.getByText(/Siap untuk video berikutnya/)).toBeVisible();
+  await expect(page.getByText(/1 gambar dipilih/)).toBeVisible();
+  await expect(page.getByLabel(/Judul video/))
+    .toHaveValue('Seri Hari Pertama');
+  await expect(page.getByLabel(/Musik latar — dibuat/)).toHaveValue('pop');
+  // Caption placement is retained too, visible once a new script exists.
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Episode ketiga, naskah baru.');
+  await expect(page.getByLabel(/Posisi teks caption/)).toHaveValue('atas');
+  await expect(page.getByTestId('caption-preview'))
+    .toHaveAttribute('data-position', 'atas');
+  // Past renders are still in the history.
+  await expect(page.getByText('Seri Hari Pertama').last()).toBeVisible();
 });

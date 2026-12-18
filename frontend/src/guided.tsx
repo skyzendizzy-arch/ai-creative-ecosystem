@@ -371,6 +371,77 @@ export function CaptionPreview({ caption, title, position, size,
   );
 }
 
+/* ---------- Riwayat hasil render (tersimpan di browser ini) ---------- */
+
+interface RenderHistoryItem {
+  id: string; title: string; createdAt: number; aspect: string;
+  blob: Blob;
+}
+
+const HISTORY_LIMIT = 10;
+
+function openHistoryDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('ace-video-pendek', 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore('renders', { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function historyTx<T>(mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return openHistoryDb().then((db) => new Promise<T>((resolve, reject) => {
+    const tx = db.transaction('renders', mode);
+    const req = run(tx.objectStore('renders'));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => db.close();
+  }));
+}
+
+/**
+ * Render history lives in this browser's own storage (IndexedDB) on
+ * this device — no server, no upload. It survives page reloads, but
+ * clearing browser data or switching browsers removes it, which the
+ * UI says plainly. Only the newest few renders are kept.
+ */
+async function loadRenderHistory(): Promise<RenderHistoryItem[]> {
+  return (await loadRenderHistoryAll()).slice(0, HISTORY_LIMIT);
+}
+
+async function saveRenderHistory(item: RenderHistoryItem): Promise<boolean> {
+  try {
+    await historyTx('readwrite', (store) => store.put(item));
+    const all = await loadRenderHistoryAll();
+    for (const old of all.slice(HISTORY_LIMIT)) {
+      await historyTx('readwrite', (store) => store.delete(old.id));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function loadRenderHistoryAll(): Promise<RenderHistoryItem[]> {
+  const items = await historyTx<RenderHistoryItem[]>('readonly',
+    (store) => store.getAll() as IDBRequest<RenderHistoryItem[]>);
+  return items.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+async function deleteRenderHistory(id: string): Promise<void> {
+  try {
+    await historyTx('readwrite', (store) => store.delete(id));
+  } catch { /* already gone from the list on screen */ }
+}
+
+function fmtFileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+}
+
 export function ShortVideoPage({ goToTool, initialScript = '',
   initialTitle = '', fromToolName = '' }: {
   goToTool: (id: string) => void;
@@ -399,6 +470,88 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [captionSize, setCaptionSize] = useState('sedang');
   const [fixedLines, setFixedLines] = useState<string[]>([]);
   const [saved, setSaved] = useState('');
+  const [history, setHistory] = useState<RenderHistoryItem[]>([]);
+  const [historyPersistent, setHistoryPersistent] = useState(true);
+  const [historyReviews, setHistoryReviews] =
+    useState<Record<string, Review>>({});
+  const [historyBusy, setHistoryBusy] = useState('');
+  const [seriesNote, setSeriesNote] = useState('');
+  const scriptRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    loadRenderHistory().then(setHistory)
+      .catch(() => setHistoryPersistent(false));
+  }, []);
+
+  const addToHistory = async (blob: Blob, suffix = '') => {
+    const item: RenderHistoryItem = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      title: (title.trim() || 'Video pendek tanpa judul') + suffix,
+      createdAt: Date.now(), aspect, blob,
+    };
+    setHistory((prev) => [item, ...prev].slice(0, HISTORY_LIMIT));
+    if (!await saveRenderHistory(item)) setHistoryPersistent(false);
+  };
+
+  /**
+   * Next video, same setup: images, voice recording, background
+   * music, caption placement/size, video size, and title stay; only
+   * the script and its derived captions are cleared, so a daily
+   * series creator goes straight to writing the next script. The
+   * approval checklist resets because it approves the new script,
+   * and past renders stay in the history below.
+   */
+  const nextVideoSameSettings = () => {
+    setScript('');
+    setCaptionEdits({});
+    setChecks([false, false, false]);
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+    setResultUrl('');
+    setResultBlob(null);
+    setReview(null);
+    setFixedLines([]);
+    setSaved('');
+    setError('');
+    setSeriesNote('Siap untuk video berikutnya: gambar, suara/musik, '
+      + 'posisi & ukuran caption, ukuran video, dan judul dipertahankan. '
+      + 'Naskah dan caption dikosongkan, dan tiga pemeriksaan di '
+      + 'Langkah 3 perlu dicentang lagi untuk naskah baru. Hasil render '
+      + 'sebelumnya tetap ada di riwayat di bawah.');
+    scriptRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    scriptRef.current?.focus();
+  };
+
+  const reviewHistoryItem = async (item: RenderHistoryItem) => {
+    setHistoryBusy(item.id); setError('');
+    try {
+      const form = new FormData();
+      form.append('file', item.blob, 'ace-video-pendek.mp4');
+      const resp = await fetch(apiUrl('/api/media/review'), {
+        method: 'POST', body: form, headers: authHeaders(),
+      });
+      if (!resp.ok) throw new Error(await errorText(resp,
+        'Pemeriksaan gagal. Pastikan mesin aplikasi menyala, lalu coba lagi.'));
+      const data = await resp.json() as Review;
+      setHistoryReviews((prev) => ({ ...prev, [item.id]: data }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message
+        : 'Mesin aplikasi belum menyala, jadi hasil belum bisa diperiksa.');
+    } finally { setHistoryBusy(''); }
+  };
+
+  const downloadHistoryItem = (item: RenderHistoryItem) => {
+    const url = URL.createObjectURL(item.blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ace-video-pendek.mp4';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  const removeHistoryItem = async (item: RenderHistoryItem) => {
+    setHistory((prev) => prev.filter((h) => h.id !== item.id));
+    await deleteRenderHistory(item.id);
+  };
   const scenes = splitScenesPreview(script);
   // On-screen caption per scene: the script line, unless the user
   // edited it. Editing a caption never changes the script or timing.
@@ -432,11 +585,12 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       if (!resp.ok) throw new Error(await errorText(resp,
         'Video gagal dibuat. Pastikan mesin aplikasi menyala, lalu coba lagi.'));
       const blob = await resp.blob();
-      if (resultUrl) URL.revokeObjectURL(resultUrl);
       setResultUrl(URL.createObjectURL(blob));
       setResultBlob(blob);
       setReview(null);
       setFixedLines([]);
+      setSeriesNote('');
+      await addToHistory(blob);
     } catch (e) {
       setError(e instanceof Error ? e.message
         : 'Mesin aplikasi belum menyala, jadi video belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.');
@@ -590,6 +744,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
           hasil tool itu, hanya tanda formatnya yang dibersihkan.</div>
       )}
       {error && <div className="banner warn">{error}</div>}
+      {seriesNote && <div className="banner ok">{seriesNote}</div>}
 
       <div className="panel">
         <h3>Langkah 1 — Naskah</h3>
@@ -597,7 +752,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
           <input value={title} onChange={(e) => setTitle(e.target.value)}
                  placeholder="Mis. 3 Kesalahan Pemula" /></label>
         <label className="field"><span>Naskah — satu kalimat per baris, tiap baris jadi satu adegan</span>
-          <textarea rows={6} value={script}
+          <textarea ref={scriptRef} rows={6} value={script}
                     onChange={(e) => setScript(e.target.value)}
                     placeholder={'Halo, ini video pertamaku.\nHari ini kita bahas tiga hal sederhana.\nSimpan video ini supaya tidak lupa.'} /></label>
         {scenes.length > 0 && (
@@ -757,10 +912,18 @@ export function ShortVideoPage({ goToTool, initialScript = '',
               <button className="btn" disabled={reviewBusy}
                       onClick={reviewResult}>
                 {reviewBusy ? 'Sedang memeriksa…' : 'Periksa Hasilnya'}</button>
+              <button className="btn" onClick={nextVideoSameSettings}>
+                Buat Video Berikutnya dengan Pengaturan Sama</button>
               <span className="muted small">Periksa durasi, ukuran, level
                 suara, jeda hening, dan bagian hitam sebelum posting —
                 diukur dari file hasilmu, aturan tetap (bukan AI).</span>
             </div>
+            <p className="muted small">Membuat seri harian? Tombol “Buat
+              Video Berikutnya dengan Pengaturan Sama” mempertahankan
+              gambar, suara/musik, posisi &amp; ukuran caption, ukuran
+              video, dan judul — hanya naskah dan caption yang
+              dikosongkan. Video ini tetap tersimpan di riwayat di
+              bawah.</p>
             {fixedLines.length > 0 && (
               <div className="banner ok">
                 <strong>Sebelum → sesudah (diukur dari file-nya):</strong>
@@ -779,9 +942,59 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   setResultBlob(blob);
                   setReview(afterReview);
                   setFixedLines(comparison);
+                  void addToHistory(blob, ' (diperbaiki)');
                 }} />
             )}
           </>
+        )}
+      </div>
+
+      <div className="panel">
+        <h3>Hasil Render Terakhir</h3>
+        <p className="muted small">
+          {historyPersistent
+            ? `Sepuluh render terakhirmu tersimpan di browser perangkat `
+              + 'ini, jadi tetap ada setelah halaman dimuat ulang dan bisa '
+              + 'diunduh atau diperiksa ulang tanpa render lagi. Riwayat '
+              + 'ini hilang bila data browser dibersihkan atau kamu ganti '
+              + 'browser/perangkat — unduh videonya untuk menyimpan '
+              + 'permanen.'
+            : 'Browser ini tidak mengizinkan penyimpanan riwayat, jadi '
+              + 'daftar ini hanya hidup selama halaman ini terbuka. Unduh '
+              + 'videonya sebelum menutup halaman.'}
+        </p>
+        {history.length === 0 ? (
+          <p className="muted">Belum ada hasil render. Buat video pertamamu
+            di Langkah 3 — hasilnya otomatis tercatat di sini.</p>
+        ) : (
+          <div className="list">
+            {history.map((item) => (
+              <div key={item.id}>
+                <div className="list-row">
+                  <div className="grow">
+                    <strong>{item.title}</strong>
+                    <div className="muted small">
+                      {new Date(item.createdAt).toLocaleString('id-ID')}
+                      {' · '}{item.aspect}
+                      {' · '}{fmtFileSize(item.blob.size)}</div>
+                  </div>
+                  <button className="btn small"
+                          onClick={() => downloadHistoryItem(item)}>
+                    Unduh Lagi</button>
+                  <button className="btn small"
+                          disabled={historyBusy === item.id}
+                          onClick={() => reviewHistoryItem(item)}>
+                    {historyBusy === item.id
+                      ? 'Sedang memeriksa…' : 'Periksa Ulang'}</button>
+                  <button className="btn small"
+                          onClick={() => removeHistoryItem(item)}>
+                    Hapus</button>
+                </div>
+                {historyReviews[item.id] &&
+                  <ReviewResult review={historyReviews[item.id]} />}
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </section>

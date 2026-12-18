@@ -5,6 +5,22 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.12.0] - 2026-12-19
+
+### Added
+- Halaman Video Pendek: tombol "Buat Video Berikutnya dengan
+  Pengaturan Sama" setelah render — gambar, suara/musik latar,
+  posisi/ukuran caption, ukuran video, dan judul dipertahankan;
+  hanya naskah dan caption turunannya yang dikosongkan, dan tiga
+  pemeriksaan dicentang ulang untuk naskah baru.
+- Panel "Hasil Render Terakhir": sepuluh render terakhir (termasuk
+  hasil perbaikan satu klik) tercatat dengan judul, waktu, ukuran
+  video, dan ukuran file; tersimpan di browser perangkat ini
+  (IndexedDB) sehingga tetap ada setelah halaman dimuat ulang, dan
+  tiap hasil bisa diunduh lagi, diperiksa ulang, atau dihapus tanpa
+  render lagi. Batasnya dinyatakan apa adanya di UI.
+- 19 tes E2E lulus.
+
 ## [5.11.0] - 2026-12-19
 
 ### Added
