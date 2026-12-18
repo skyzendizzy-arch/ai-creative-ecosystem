@@ -28,7 +28,7 @@ from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
 
-app = FastAPI(title="AI Creative Ecosystem", version="3.2.0",
+app = FastAPI(title="AI Creative Ecosystem", version="3.3.0",
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -197,7 +197,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "3.2.0",
+            {"app": "ai-creative-ecosystem", "version": "3.3.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",

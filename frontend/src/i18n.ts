@@ -1044,3 +1044,26 @@ const STUDIO_TAGLINES: Partial<Record<Lang, Record<string, string>>> = {
 export function studioTagline(id: string, fallback: string): string {
   return STUDIO_TAGLINES[currentLang()]?.[id] ?? fallback;
 }
+
+// Chip kebutuhan di Beranda per bahasa (fallback Indonesia).
+const CHIP_LABELS: Partial<Record<Lang, Record<string, string>>> = {
+  en: { content: '🎬 Make content & captions', media: '✂️ Cut / convert video & images', affiliate: '🛒 Sell & affiliate', music: '🎵 Music & lyrics', design: '🎨 Design & logos', writing: '✍️ Writing & documents' },
+  ja: { content: '🎬 コンテンツとキャプション', media: '✂️ 動画・画像を編集', affiliate: '🛒 販売・アフィリエイト', music: '🎵 音楽と歌詞', design: '🎨 デザインとロゴ', writing: '✍️ 文章と文書' },
+  zh: { content: '🎬 做内容和文案', media: '✂️ 剪辑/转换视频图片', affiliate: '🛒 带货与联盟', music: '🎵 音乐与歌词', design: '🎨 设计与标志', writing: '✍️ 写作与文档' },
+  fil: { content: '🎬 Gumawa ng content at caption', media: '✂️ Mag-cut / convert ng video at larawan', affiliate: '🛒 Magbenta at affiliate', music: '🎵 Musika at liriko', design: '🎨 Disenyo at logo', writing: '✍️ Pagsulat at dokumento' },
+  th: { content: '🎬 ทำคอนเทนต์และแคปชั่น', media: '✂️ ตัด/แปลงวิดีโอและรูป', affiliate: '🛒 ขายของและแอฟฟิลิเอต', music: '🎵 เพลงและเนื้อร้อง', design: '🎨 ออกแบบและโลโก้', writing: '✍️ เขียนและเอกสาร' },
+  vi: { content: '🎬 Làm nội dung & chú thích', media: '✂️ Cắt / chuyển video & ảnh', affiliate: '🛒 Bán hàng & affiliate', music: '🎵 Nhạc & lời', design: '🎨 Thiết kế & logo', writing: '✍️ Viết & tài liệu' },
+  ko: { content: '🎬 콘텐츠와 캡션 만들기', media: '✂️ 동영상·이미지 편집', affiliate: '🛒 판매와 제휴', music: '🎵 음악과 가사', design: '🎨 디자인과 로고', writing: '✍️ 글쓰기와 문서' },
+  ms: { content: '🎬 Buat kandungan & kapsyen', media: '✂️ Potong / tukar video & imej', affiliate: '🛒 Jualan & affiliate', music: '🎵 Muzik & lirik', design: '🎨 Reka bentuk & logo', writing: '✍️ Penulisan & dokumen' },
+  es: { content: '🎬 Crear contenido y textos', media: '✂️ Cortar / convertir video e imágenes', affiliate: '🛒 Vender y afiliados', music: '🎵 Música y letras', design: '🎨 Diseño y logos', writing: '✍️ Escritura y documentos' },
+  hi: { content: '🎬 कंटेंट और कैप्शन बनाएं', media: '✂️ वीडियो और छवि काटें/बदलें', affiliate: '🛒 बिक्री और एफिलिएट', music: '🎵 संगीत और गीत', design: '🎨 डिज़ाइन और लोगो', writing: '✍️ लेखन और दस्तावेज़' },
+  ar: { content: '🎬 إنشاء محتوى وتعليقات', media: '✂️ قص / تحويل الفيديو والصور', affiliate: '🛒 البيع والتسويق بالعمولة', music: '🎵 الموسيقى وكلمات الأغاني', design: '🎨 التصميم والشعارات', writing: '✍️ الكتابة والمستندات' },
+  ur: { content: '🎬 مواد اور کیپشن بنائیں', media: '✂️ ویڈیو اور تصویر کاٹیں/بدلیں', affiliate: '🛒 فروخت اور ایفیلیٹ', music: '🎵 موسیقی اور بول', design: '🎨 ڈیزائن اور لوگو', writing: '✍️ تحریر اور دستاویزات' },
+  bn: { content: '🎬 কনটেন্ট ও ক্যাপশন তৈরি', media: '✂️ ভিডিও ও ছবি কাটুন/রূপান্তর', affiliate: '🛒 বিক্রি ও অ্যাফিলিয়েট', music: '🎵 সঙ্গীত ও গানের কথা', design: '🎨 ডিজাইন ও লোগো', writing: '✍️ লেখা ও নথি' },
+  my: { content: '🎬 အကြောင်းအရာနှင့် စာတန်းများ', media: '✂️ ဗီဒီယိုနှင့် ပုံများ ဖြတ်/ပြောင်း', affiliate: '🛒 ရောင်းချမှုနှင့် affiliate', music: '🎵 ဂီတနှင့် သီချင်းစာသား', design: '🎨 ဒီဇိုင်းနှင့် လိုဂို', writing: '✍️ စာရေးခြင်းနှင့် စာရွက်စာတမ်း' },
+  km: { content: '🎬 បង្កើតមាតិកា និងចំណងជើង', media: '✂️ កាត់/បម្លែងវីដេអូ និងរូបភាព', affiliate: '🛒 លក់ និង affiliate', music: '🎵 តន្ត្រី និងទំនុកច្រៀង', design: '🎨 ការរចនា និងឡូហ្គោ', writing: '✍️ ការសរសេរ និងឯកសារ' },
+  lo: { content: '🎬 ສ້າງເນື້ອຫາ ແລະ ຄຳບັນຍາຍ', media: '✂️ ຕັດ/ປ່ຽນວິດີໂອ ແລະ ຮູບ', affiliate: '🛒 ຂາຍ ແລະ affiliate', music: '🎵 ດົນຕີ ແລະ ເນື້ອເພງ', design: '🎨 ອອກແບບ ແລະ ໂລໂກ້', writing: '✍️ ການຂຽນ ແລະ ເອກະສານ' },
+};
+export function chipLabel(id: string, fallback: string): string {
+  return CHIP_LABELS[currentLang()]?.[id] ?? fallback;
+}

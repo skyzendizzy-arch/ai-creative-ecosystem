@@ -5,7 +5,7 @@ import {
   type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
 } from './api';
 import { Markdown } from './markdown';
-import { t, LANGUAGES, currentLang, opLabel, studioTagline } from './i18n';
+import { t, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel } from './i18n';
 
 const studios = catalogData.studios as Studio[];
 const tools = catalogData.tools as unknown as Tool[];
@@ -319,17 +319,17 @@ function Dashboard({ go }: { go: Go }) {
       <h2 className="section-title">{t('startNeed')}</h2>
       <div className="filters">
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'creator' })}>
-          🎬 Buat konten & caption</button>
+          {chipLabel('content', '🎬 Buat konten & caption')}</button>
         <button className="chip" onClick={() => go({ kind: 'media' })}>
-          ✂️ Potong / ubah video & gambar</button>
+          {chipLabel('media', '✂️ Potong / ubah video & gambar')}</button>
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'affiliate' })}>
-          🛒 Jualan & affiliate</button>
+          {chipLabel('affiliate', '🛒 Jualan & affiliate')}</button>
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'music' })}>
-          🎵 Musik & lirik</button>
+          {chipLabel('music', '🎵 Musik & lirik')}</button>
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'design' })}>
-          🎨 Desain & logo</button>
+          {chipLabel('design', '🎨 Desain & logo')}</button>
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'writing' })}>
-          ✍️ Menulis & dokumen</button>
+          {chipLabel('writing', '✍️ Menulis & dokumen')}</button>
       </div>
 
       <h2 className="section-title">{t('mostNeeded')}</h2>
