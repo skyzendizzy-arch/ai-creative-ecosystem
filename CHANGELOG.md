@@ -5,6 +5,11 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [4.2.0] - 2026-12-18
+
+### Added
+- Tes E2E Media Lab (total 6 tes E2E, semua lulus).
+
 ## [4.1.0] - 2026-12-18
 
 ### Added
