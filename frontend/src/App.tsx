@@ -298,7 +298,8 @@ function QuickUtilities() {
 }
 
 // Saran tool dari kalimat kebutuhan bebas (v5.27.0; dua kebutuhan
-// dipisah per kelompok sejak v5.28.0): pengguna menulis apa adanya,
+// dipisah per kelompok sejak v5.28.0, tanpa kata penghubung pun
+// sejak v5.29.0): pengguna menulis apa adanya,
 // aturan tetap (bukan AI) menyarankan tool.
 function NeedFinder({ go }: { go: Go }) {
   const [sentence, setSentence] = useState('');
@@ -307,7 +308,7 @@ function NeedFinder({ go }: { go: Go }) {
     'aku mau jualan di tiktok',
     'pengen bikin lagu buat ultah pacar',
     'vidio panjangku mau dipotong jadi klip',
-    'mau jualan di tiktok sekalian bikin lagu ultah',
+    'jualan tiktok lagu ultah',
   ];
   const run = (text: string) => {
     setSentence(text);
@@ -316,7 +317,7 @@ function NeedFinder({ go }: { go: Go }) {
   return (
     <div className="panel need-finder">
       <h3>🧭 {L('Ceritakan kebutuhanmu, kami carikan tool-nya')}</h3>
-      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua kebutuhan sekaligus juga boleh, mis. "mau jualan di tiktok sekalian bikin lagu ultah".')}</p>
+      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah".')}</p>
       <div className="actions wrap">
         <input className="grow" value={sentence}
                placeholder={L('Mis. aku mau jualan di tiktok…')}
@@ -1432,6 +1433,31 @@ function MediaPage() {
   const [opSentence, setOpSentence] = useState('');
   const [opSuggestions, setOpSuggestions] =
     useState<MediaOpSuggestion[] | null>(null);
+  // Operasi berpanel sendiri (v5.29.0): saran 'panel:...' membuka
+  // panelnya (scroll + fokus + sorotan), bukan memilih operasi daftar.
+  const [focusedPanel, setFocusedPanel] = useState('');
+  const panelSuggestions: Record<string, { label: string; targetId: string;
+      focusId?: string }> = {
+    'panel:transcription': {
+      label: L('Transkripsi & Subtitle Lokal (Whisper)'),
+      targetId: 'media-panel-transcription' },
+    'panel:remove-background': {
+      label: L('Hapus Latar Gambar Lokal (U2Net)'),
+      targetId: 'media-panel-remove-background' },
+    'panel:watermark': {
+      label: L('Watermark teks'),
+      targetId: 'media-panel-watermark', focusId: 'media-watermark-text' },
+  };
+  const openPanelSuggestion = (opId: string) => {
+    const panel = panelSuggestions[opId];
+    if (!panel) return;
+    setFocusedPanel(opId);
+    document.getElementById(panel.targetId)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => {
+      document.getElementById(panel.focusId ?? panel.targetId)?.focus();
+    }, 350);
+  };
   const [probe, setProbe] = useState('');
   const [transcript, setTranscript] = useState('');
   type ClipSuggestion = { rank: number; start: number; end: number;
@@ -2020,10 +2046,12 @@ function MediaPage() {
                    onChange={(e) => setOpSentence(e.target.value)}
                    onKeyDown={(e) => { if (e.key === 'Enter') setOpSuggestions(
                      suggestMediaOps(opSentence,
-                       new Set(operations.map(([v]) => v)))); }} />
+                       new Set([...operations.map(([v]) => v),
+                         ...Object.keys(panelSuggestions)]))); }} />
             <button className="btn" onClick={() => setOpSuggestions(
               suggestMediaOps(opSentence,
-                new Set(operations.map(([v]) => v))))}>
+                new Set([...operations.map(([v]) => v),
+                         ...Object.keys(panelSuggestions)])))}>
               {L('Carikan operasinya')}</button>
           </span></label>
         {opSuggestions !== null && opSuggestions.length > 0 && (
@@ -2031,13 +2059,17 @@ function MediaPage() {
             <div className="filters">
               {opSuggestions.map((s) => (
                 <button key={s.opId} className="chip"
-                        onClick={() => { setOperation(s.opId); setOpSearch(''); }}>
-                  {opLabel(s.opId,
+                        onClick={() => {
+                          if (panelSuggestions[s.opId]) {
+                            openPanelSuggestion(s.opId);
+                          } else { setOperation(s.opId); setOpSearch(''); }
+                        }}>
+                  {panelSuggestions[s.opId]?.label ?? opLabel(s.opId,
                     operations.find(([v]) => v === s.opId)?.[1] ?? s.opId)}
                   {' — '}{currentLang() === 'en' ? s.reasonEn : s.reasonId}
                 </button>))}
             </div>
-            <p className="muted small">{L('Klik saran untuk langsung memilih operasinya di bawah. Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI.')}</p>
+            <p className="muted small">{L('Klik saran untuk langsung memilih operasinya, atau membuka panelnya bila operasinya berpanel sendiri. Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI.')}</p>
           </>)}
         {opSuggestions !== null && opSuggestions.length === 0 && (
           <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan file-mu mau diapakan, mis. "suara rekamanku berisik" atau "foto ini mau dibikin tegak buat story", atau cari operasinya di bawah.')}</p>)}
@@ -2068,7 +2100,8 @@ function MediaPage() {
       <BatchQueue operation={operation}
                   operationLabel={opLabel(operation, operations.find(([v]) => v === operation)?.[1] ?? operation)} />
       <ReviewPanel file={file} />
-      <div className="panel">
+      <div className={`panel${focusedPanel === 'panel:transcription' ? ' focused-panel' : ''}`}
+           id="media-panel-transcription" tabIndex={-1}>
         <h3>{L('Transkripsi & Subtitle Lokal (Whisper)')}</h3>
         <p className="muted">{L('Speech-to-text sepenuhnya di perangkat Anda via faster-whisper.')}{whisper
             ? whisper.installed
@@ -2092,7 +2125,8 @@ function MediaPage() {
         </div>
         {transcript && <pre className="prompt-box">{transcript}</pre>}
       </div>
-      <div className="panel">
+      <div className={`panel${focusedPanel === 'panel:remove-background' ? ' focused-panel' : ''}`}
+           id="media-panel-remove-background" tabIndex={-1}>
         <h3>{L('Hapus Latar Gambar Lokal (U2Net)')}</h3>
         <p className="muted">{L('Pilih file gambar di atas, lalu hapus latarnya menjadi PNG transparan — diproses di perangkat Anda (model U2Net terunduh sekali ±170 MB).')}</p>
         <button className="btn primary" disabled={busy || !file} onClick={runRemoveBg}>
@@ -2124,8 +2158,10 @@ function MediaPage() {
           <button className="btn" disabled={busy || !srtText.includes('-->')}
             onClick={runShift}>{L('Geser Waktu Subtitle (detik) & Unduh SRT+VTT')}</button>
         </div>
-        <label className="field"><span>{L('Watermark teks (mis. @username Anda)')}</span>
-          <input value={wmText} onChange={(e) => setWmText(e.target.value)}
+        <label className={`field${focusedPanel === 'panel:watermark' ? ' focused-panel' : ''}`}
+               id="media-panel-watermark"><span>{L('Watermark teks (mis. @username Anda)')}</span>
+          <input id="media-watermark-text" value={wmText}
+                 onChange={(e) => setWmText(e.target.value)}
                  placeholder="@kanalanda" /></label>
         <div className="row">
           <select value={wmPos} onChange={(e) => setWmPos(e.target.value)}>

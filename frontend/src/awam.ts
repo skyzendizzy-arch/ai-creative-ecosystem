@@ -1,4 +1,4 @@
-// Memahami bahasa pengguna (v5.26.0, diperluas v5.27.0–v5.28.0): pengguna paham perintah di
+// Memahami bahasa pengguna (v5.26.0, diperluas v5.27.0–v5.29.0): pengguna paham perintah di
 // aplikasi, tetapi belum tentu menuliskan keinginannya dengan kata
 // baku. Modul ini aturan tetap (bukan AI): pencarian memahami kata
 // santai, singkatan, campuran Indonesia-Inggris, dan salah ketik
@@ -138,6 +138,12 @@ const SYNONYMS: Record<string, string[]> = {
   ambil: ['ekstrak', 'extract'], pisahin: ['pisah', 'split', 'ekstrak'],
   suaranya: ['audio', 'suara'], lagunya: ['audio', 'musik'],
   fotonya: ['gambar', 'image'], vidionya: ['video'],
+  // v5.29.0: kata sehari-hari panel khusus Media Lab.
+  dihilangin: ['hapus', 'remove'], latarnya: ['latar', 'background'],
+  backgroundnya: ['background', 'latar'], transparan: ['latar', 'background'],
+  rapat: ['transkrip', 'transcription'], rapatku: ['transkrip', 'transcription'],
+  transkripsi: ['transkrip', 'transcription'], transcribe: ['transkrip'],
+  watermark: ['watermark', 'tanda', 'air'],
 };
 
 export function normalizeWords(text: string): string[] {
@@ -574,6 +580,131 @@ const NEED_CONNECTORS = [
   'terus', 'trus', 'lalu', 'kemudian', ';',
 ];
 
+
+/* Pemecahan TANPA kata penghubung (v5.29.0): "jualan tiktok lagu
+ * ultah", "bikin caption jualan bikin lagu ultah", "sell on tiktok
+ * birthday song". Aman-aturan: hanya pecah bila kedua sisi punya
+ * kata kepala kebutuhan yang kuat dari keluarga berbeda, saran
+ * kedua sisi terbaca, dan batasnya bukan kata tujuan ("buat ultah
+ * pacar" adalah tujuan kebutuhan pertama, bukan kebutuhan kedua).
+ * Keluarga yang lazim jadi satu kebutuhan (caption untuk jualan,
+ * hashtag untuk caption, akor untuk lagu) tidak dipecah kecuali
+ * ada kata kerja pembuat yang diulang ("bikin caption ... bikin
+ * hashtag ..."). Bila ragu, kalimat utuh tetap dipakai. */
+const HEAD_FAMILIES: Record<string, string> = {
+  jualan: 'selling', dagang: 'selling', olshop: 'selling',
+  sell: 'selling', selling: 'selling', affiliate: 'selling',
+  afiliate: 'selling', lapak: 'selling',
+  lagu: 'song', lirik: 'song', song: 'song', lyrics: 'song',
+  nyanyi: 'song',
+  caption: 'caption', kapsyen: 'caption', kepsyen: 'caption',
+  hashtag: 'hashtag', hasteg: 'hashtag', hastag: 'hashtag',
+  klip: 'clip', clip: 'clip', clips: 'clip', cuplikan: 'clip',
+  logo: 'logo', lambang: 'logo',
+  poster: 'poster', thumbnail: 'poster', spanduk: 'poster',
+  banner: 'poster', sampul: 'poster',
+  email: 'email', surel: 'email',
+  cerita: 'story', dongeng: 'story', story: 'story', puisi: 'story',
+  artikel: 'article', blog: 'article', karangan: 'article',
+  subtitle: 'subtitle', subtitel: 'subtitle',
+  akor: 'chord', chord: 'chord', gitar: 'chord',
+  warna: 'color', palet: 'color', palette: 'color', pastel: 'color',
+  naskah: 'script', skrip: 'script', script: 'script',
+  hook: 'hook', review: 'review', ulasan: 'review',
+  terjemahin: 'translate', terjemah: 'translate', translate: 'translate',
+  ringkas: 'summarize', rangkum: 'summarize', summarize: 'summarize',
+  bekgron: 'background',
+};
+const RELATED_FAMILIES = new Set([
+  'caption|selling', 'hashtag|selling', 'caption|hashtag',
+  'hook|selling', 'caption|hook', 'logo|selling', 'poster|selling',
+  'chord|song', 'color|logo', 'color|poster', 'clip|script',
+  'clip|subtitle', 'clip|poster', 'article|summarize',
+  'article|translate', 'email|translate', 'review|selling',
+]);
+const ACTION_VERBS = new Set([
+  'bikin', 'bikinin', 'buat', 'buatin', 'membuat', 'make', 'write',
+  'create', 'generate',
+]);
+const PURPOSE_WORDS = new Set([
+  'buat', 'untuk', 'for', 'di', 'ke', 'dari', 'at', 'on', 'in', 'to',
+]);
+const PLATFORM_WORDS = new Set([
+  'tiktok', 'ig', 'instagram', 'youtube', 'reels', 'shorts', 'fb',
+  'facebook', 'wa', 'whatsapp',
+]);
+
+function familiesOf(tokens: string[]): Set<string> {
+  const fams = new Set<string>();
+  for (const t of tokens) {
+    const fam = HEAD_FAMILIES[t];
+    if (fam) fams.add(fam);
+  }
+  return fams;
+}
+
+function dedupeGroups(groups: ToolSuggestionGroup[]): ToolSuggestionGroup[] {
+  const seen = new Set<string>();
+  for (const group of groups) {
+    group.suggestions = group.suggestions.filter((s) => {
+      if (seen.has(s.toolId)) return false;
+      seen.add(s.toolId);
+      return true;
+    });
+  }
+  return groups.filter((g) => g.suggestions.length > 0);
+}
+
+function splitWithoutConnector(
+  sentence: string, validToolIds: Set<string>): ToolSuggestionGroup[] | null {
+  const words = sentence.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 3) return null;
+  const tokens = words.map((w) => casualTokens(w)[0] ?? '');
+  let best: { score: number; groups: ToolSuggestionGroup[] } | null = null;
+  for (let i = 1; i < words.length; i += 1) {
+    const leftTokens = tokens.slice(0, i);
+    const rightTokens = tokens.slice(i);
+    // Batas kata tujuan/preposisi: sisi kanan adalah tujuan atau
+    // keterangan kebutuhan kiri ("jualan ... buat ultah pacar").
+    if (PURPOSE_WORDS.has(leftTokens[leftTokens.length - 1])) continue;
+    if (ACTION_VERBS.has(leftTokens[leftTokens.length - 1])) continue;
+    if (PURPOSE_WORDS.has(rightTokens[0]) && rightTokens[0] !== 'buat') continue;
+    if (PLATFORM_WORDS.has(rightTokens[0])) continue;
+    // "buat lagu ..." = kata kerja; "buat ultah ..." = tujuan.
+    if (rightTokens[0] === 'buat' && !HEAD_FAMILIES[rightTokens[1] ?? '']) continue;
+    const leftFams = familiesOf(leftTokens);
+    const rightFams = familiesOf(rightTokens);
+    if (leftFams.size === 0 || rightFams.size === 0) continue;
+    if ([...leftFams].some((f) => rightFams.has(f))) continue;
+    const repeatedVerb = ACTION_VERBS.has(rightTokens[0]);
+    const related = [...leftFams].some((a) => [...rightFams].some((b) =>
+      RELATED_FAMILIES.has([a, b].sort().join('|'))));
+    if (related && !repeatedVerb) continue;
+    const leftLabel = words.slice(0, i).join(' ');
+    const rightLabel = words.slice(i).join(' ');
+    const leftSug = suggestTools(leftLabel, validToolIds);
+    const rightSug = suggestTools(rightLabel, validToolIds);
+    if (!leftSug.length || !rightSug.length) continue;
+    if (leftSug[0].toolId === rightSug[0].toolId) continue;
+    const minTop = Math.min(leftSug[0].score, rightSug[0].score);
+    const maxTop = Math.max(leftSug[0].score, rightSug[0].score);
+    // Kedua sisi harus terbaca kuat; minimal satu sisi frasa kuat.
+    if (minTop < 10 || maxTop < 20) continue;
+    let score = minTop * 2 + leftSug[0].score + rightSug[0].score;
+    if (repeatedVerb) score += 20;
+    if (HEAD_FAMILIES[rightTokens[0]]) score += 15;
+    if (!best || score > best.score) {
+      best = { score, groups: [
+        { label: leftLabel, suggestions: leftSug },
+        { label: rightLabel, suggestions: rightSug },
+      ] };
+    }
+  }
+  if (!best) return null;
+  const groups = dedupeGroups(best.groups);
+  return groups.length >= 2 ? groups : null;
+}
+
 export function suggestToolGroups(
   sentence: string, validToolIds: Set<string>): ToolSuggestionGroup[] {
   let parts = [sentence];
@@ -595,22 +726,16 @@ export function suggestToolGroups(
       .filter((g) => g.suggestions.length > 0);
     if (groups.length >= 2) {
       // Tool yang sama tidak diulang di kelompok berikutnya.
-      const seen = new Set<string>();
-      for (const group of groups) {
-        group.suggestions = group.suggestions.filter((s) => {
-          if (seen.has(s.toolId)) return false;
-          seen.add(s.toolId);
-          return true;
-        });
-      }
-      return groups.filter((g) => g.suggestions.length > 0);
+      return dedupeGroups(groups);
     }
   }
+  const juxtaposed = splitWithoutConnector(sentence, validToolIds);
+  if (juxtaposed) return juxtaposed;
   const whole = suggestTools(sentence, validToolIds);
   return whole.length ? [{ label: sentence.trim(), suggestions: whole }] : [];
 }
 
-/* ---------- Saran operasi Media Lab dari kalimat bebas (v5.28.0) --
+/* ---------- Saran operasi Media Lab dari kalimat bebas (v5.28.0, panel khusus v5.29.0) --
  * Pengguna menceritakan file-nya mau diapakan ("vidio ku kegedean
  * mau dikecilin", "suara rekamanku berisik banget", "foto ini mau
  * dibikin tegak buat story") dan aplikasi menyarankan operasi
@@ -941,6 +1066,41 @@ const OP_INTENTS: OpIntent[] = [
       ['audio-to-wav',
         'Ubah audio jadi WAV.',
         'Convert the audio to WAV.'],
+    ] },
+  // v5.29.0: operasi berpanel sendiri — saran membuka panelnya
+  // (id 'panel:...' diarahkan App.tsx dengan scroll + fokus).
+  { phrases: ['jadi tulisan', 'jadi teks', 'rekaman rapat', 'rapatku mau',
+      'omongan jadi', 'suara jadi teks', 'ketikin rekaman',
+      'speech to text', 'audio to text', 'voice to text',
+      'meeting recording', 'recording into text', 'transcribe my',
+      'transkripsi rekaman', 'rekaman jadi'],
+    words: ['transkripsi', 'transkrip', 'transcribe', 'transcription'],
+    ops: [
+      ['panel:transcription',
+        'Buka panel Transkripsi & Subtitle Lokal — omongan di rekamanmu diubah jadi teks di perangkatmu.',
+        'Open the Local Transcription & Subtitles panel — speech in your recording becomes text on your device.'],
+    ] },
+  { phrases: ['hapus latar', 'hilangin latar', 'latarnya dihilangin',
+      'latarnya mau dihilangin', 'latarnya hilangin',
+      'backgroundnya dihilangin', 'hapus background',
+      'hilangin background', 'remove background',
+      'remove the background', 'jadi transparan', 'latarnya dibuang',
+      'background remover'],
+    words: ['bekgron'],
+    ops: [
+      ['panel:remove-background',
+        'Buka panel Hapus Latar Gambar Lokal — latar fotomu jadi PNG transparan di perangkatmu.',
+        'Open the Local Image Background Remover panel — your photo background becomes a transparent PNG on your device.'],
+    ] },
+  { phrases: ['tanda air', 'kasih watermark', 'tambah watermark',
+      'add a watermark', 'watermark my video', 'logo di videoku',
+      'logo di video', 'nama di video', 'username di video',
+      'kasih logo di'],
+    words: ['watermark'],
+    ops: [
+      ['panel:watermark',
+        'Buka bagian Watermark teks — tulis nama/@username yang mau tampil di videomu (teks, bukan gambar logo).',
+        'Open the text Watermark section — type the name/@username to show on your video (text, not a logo image).'],
     ] },
 ];
 

@@ -108,14 +108,48 @@ menafsirkan maksud pengguna dengan benar.
   persegi/kotak, melebar, dll.).
 - **Tes otomatis**: +3 E2E di `frontend/e2e/app.spec.ts`.
 
+## Yang sudah berjalan (tahap keempat, v5.29.0)
+
+- **Dua kebutuhan tanpa kata penghubung dipisah per kebutuhan**
+  (`splitWithoutConnector` di `frontend/src/awam.ts`): "jualan
+  tiktok lagu ultah" → kelompok "jualan tiktok" + "lagu ultah";
+  "bikin caption jualan bikin lagu ultah" → kelompok caption +
+  kelompok lagu; English "sell on tiktok birthday song" juga
+  terpisah. Pengaman aturan tetap: hanya pecah bila kedua sisi
+  punya kata kepala kebutuhan kuat dari keluarga berbeda dan
+  saran kedua sisi terbaca; batas kata tujuan ("buat ultah
+  pacar") dan keluarga yang lazim satu kebutuhan (caption untuk
+  jualan, akor untuk lagu) tidak dipecah kecuali kata kerja
+  pembuat diulang. Kasus negatif yang diuji E2E: "jualan di
+  tiktok buat ultah pacar" dan "bikin caption jualan di tiktok"
+  tetap satu kelompok. Bila ragu, kalimat utuh tetap dipakai.
+- **Saran Media Lab mencakup panel khusus** (`panel:...` di
+  `suggestMediaOps` + `openPanelSuggestion` di `App.tsx`):
+  transkripsi ("rekaman rapatku mau jadi tulisan", "my meeting
+  recording into text"), hapus latar ("foto produkku latarnya
+  mau dihilangin", "remove the background from my product
+  photo"), dan watermark ("kasih tanda air di videoku", "add a
+  watermark to my video"). Klik saran menggeser halaman ke panel
+  yang benar, menyorotnya, dan memfokuskannya (watermark langsung
+  ke kolom teksnya) — diuji E2E sampai panel benar terfokus.
+  Watermark yang tersedia adalah teks nama/@username, dinyatakan
+  di saran (bukan gambar logo); panel transkripsi/hapus latar
+  tetap menyatakan apa adanya bila komponen opsionalnya belum
+  terpasang. Aturan tetap, dilabeli bukan AI.
+- **Tes otomatis**: +4 E2E di `frontend/e2e/app.spec.ts`.
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
   tulisan pengguna nyata yang masuk (belum ada telemetri —
   penambahan berdasarkan contoh yang dilaporkan pengguna).
-- Pemecahan dua kebutuhan baru mengenali kata penghubung yang
-  jelas; kalimat majemuk tanpa penghubung ("jualan tiktok lagu
-  ultah") masih disarankan sebagai gabungan.
-- Saran operasi Media Lab mencakup operasi konversi utama;
-  operasi khusus (transkripsi, hapus latar, watermark, dll. yang
-  panelnya sendiri) belum disarankan dari kalimat bebas.
+- Pemecahan tanpa penghubung hanya untuk dua kebutuhan yang
+  kedua sisinya kuat dan jelas berbeda; kalimat samar, tiga
+  kebutuhan tanpa penghubung, atau kebutuhan kedua yang hanya
+  disebut samar masih bisa tersaji sebagai gabungan (saran tetap
+  tampil, tidak hilang).
+- Saran Media Lab mencakup operasi konversi utama + panel
+  transkripsi, hapus latar, dan watermark; panel khusus lain
+  (PDF Assistant, OCR, meme, slideshow/kolase, gabung video,
+  potong segmen, auto-clipper, smart crop, generator musik,
+  kartu kutipan, dll.) belum disarankan dari kalimat bebas.

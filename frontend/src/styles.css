@@ -157,6 +157,9 @@ html[data-theme="dark"] .mode-badge.llm { color: #c4b5fd; }
 .panel { background: var(--surface); border: 1px solid var(--border);
          border-radius: var(--radius); padding: 20px; margin: 14px 0; }
 .workspace .panel { margin: 0; }
+/* Panel tujuan saran kalimat bebas Media Lab (v5.29.0). */
+.focused-panel { outline: 2px solid var(--accent-2); outline-offset: 3px;
+                 border-radius: var(--radius); }
 .field { display: block; margin-bottom: 14px; }
 .field > span { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
 .field input, .field select, .field textarea, .actions input.grow {

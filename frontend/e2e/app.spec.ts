@@ -1126,6 +1126,92 @@ test('media lab operation finder works in English', async ({ page }) => {
   await expect(page.getByText(/Tap a suggestion to select/)).toBeVisible();
 });
 
+test('home need finder splits two needs without a connecting word', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  // Tanpa kata penghubung: dua kelompok berlabel potongan pengguna.
+  await box.fill('jualan tiktok lagu ultah');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:.*jualan tiktok/)).toBeVisible();
+  await expect(page.getByText(/Untuk kebutuhan:.*lagu ultah/)).toBeVisible();
+  await expect(page.getByText('Affiliate Caption Generator').first()).toBeVisible();
+  await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
+  // Kata kerja pembuat yang diulang juga memisah dua kebutuhan.
+  await box.fill('bikin caption jualan bikin lagu ultah');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:.*bikin caption jualan/))
+    .toBeVisible();
+  await expect(page.getByText(/Untuk kebutuhan:.*bikin lagu ultah/))
+    .toBeVisible();
+  // Kasus negatif: "buat ultah pacar" adalah tujuan satu kebutuhan,
+  // tidak boleh salah pecah jadi dua kelompok.
+  await box.fill('jualan di tiktok buat ultah pacar');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText('Affiliate Caption Generator').first()).toBeVisible();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  // Satu kebutuhan caption jualan juga tidak dipecah.
+  await box.fill('bikin caption jualan di tiktok');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+});
+
+test('home need finder splits two needs without a connector in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByPlaceholder(/I want to sell on TikTok/)
+    .fill('sell on tiktok birthday song');
+  await page.getByRole('button', { name: /Find my tool/ }).click();
+  await expect(page.getByText(/For this need:.*sell on tiktok/)).toBeVisible();
+  await expect(page.getByText(/For this need:.*birthday song/)).toBeVisible();
+  await expect(page.getByText('Affiliate Caption Generator').first()).toBeVisible();
+  await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
+});
+
+test('media lab sentence finder opens dedicated panels', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const box = page.getByPlaceholder(/vidio ku kegedean/);
+  // Transkripsi: klik saran membuka + memfokuskan panel transkripsi.
+  await box.fill('rekaman rapatku mau jadi tulisan');
+  await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+  await page.getByRole('button', { name: /Transkripsi & Subtitle Lokal/ })
+    .first().click();
+  await expect(page.locator('#media-panel-transcription')).toBeFocused();
+  await expect(page.locator('#media-panel-transcription'))
+    .toContainText('Transkripsi & Subtitle Lokal');
+  // Hapus latar: klik saran membuka panel hapus latar.
+  await box.fill('foto produkku latarnya mau dihilangin');
+  await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+  await page.getByRole('button', { name: /Hapus Latar Gambar Lokal/ })
+    .first().click();
+  await expect(page.locator('#media-panel-remove-background')).toBeFocused();
+  await expect(page.locator('#media-panel-remove-background'))
+    .toContainText('PNG transparan');
+  // Watermark: klik saran memfokuskan kolom teks watermark.
+  await box.fill('kasih tanda air di videoku');
+  await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+  await page.getByRole('button', { name: /Watermark teks/ }).first().click();
+  await expect(page.locator('#media-watermark-text')).toBeFocused();
+  await page.locator('#media-watermark-text').fill('@tokoku');
+  await expect(page.locator('#media-watermark-text')).toHaveValue('@tokoku');
+});
+
+test('media lab panel finder works in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const box = page.getByPlaceholder(/my video is too big/);
+  await box.fill('remove the background from my product photo');
+  await page.getByRole('button', { name: /Find the operation/ }).click();
+  await page.getByRole('button', { name: /Local Image Background Removal/ })
+    .first().click();
+  await expect(page.locator('#media-panel-remove-background')).toBeFocused();
+  await box.fill('add a watermark to my video');
+  await page.getByRole('button', { name: /Find the operation/ }).click();
+  await page.getByRole('button', { name: /Text watermark/ }).first().click();
+  await expect(page.locator('#media-watermark-text')).toBeFocused();
+});
+
 test('local tools understand casual key and color words', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();

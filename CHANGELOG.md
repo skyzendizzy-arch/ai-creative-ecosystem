@@ -5,6 +5,34 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.29.0] - 2026-12-19
+
+### Added
+- Tool paham bahasa pengguna, tahap keempat — menutup dua batas
+  jujur v5.28.0. Pertama: dua kebutuhan TANPA kata penghubung kini
+  dipisah per kelompok di Beranda ("jualan tiktok lagu ultah" →
+  kelompok jualan + kelompok lagu ultah; "bikin caption jualan
+  bikin lagu ultah" → kelompok caption + kelompok lagu; English
+  "sell on tiktok birthday song" juga terpisah), masing-masing
+  berlabel potongan kalimat pengguna. Aturannya aman: hanya pecah
+  bila kedua sisi punya kata kepala kebutuhan kuat dari keluarga
+  berbeda; kalimat satu kebutuhan tidak salah pecah ("jualan di
+  tiktok buat ultah pacar" dan "bikin caption jualan di tiktok"
+  tetap satu kelompok — diuji E2E sebagai kasus negatif).
+- Kedua: saran operasi Media Lab dari kalimat bebas kini mencakup
+  operasi berpanel sendiri — transkripsi ("rekaman rapatku mau
+  jadi tulisan"), hapus latar ("foto produkku latarnya mau
+  dihilangin"), dan watermark ("kasih tanda air di videoku",
+  English juga). Klik saran benar-benar membuka panelnya: halaman
+  bergeser ke panel yang benar, panel disorot dan difokuskan
+  (watermark langsung memfokuskan kolom teksnya). Watermark yang
+  ada adalah teks nama/@username, dinyatakan apa adanya di saran
+  (bukan gambar logo). Aturan tetap, dilabeli bukan AI.
+- Tes otomatis: +4 E2E (dua kebutuhan tanpa penghubung id +
+  kasus negatif, English tanpa penghubung, klik saran membuka
+  panel transkripsi/hapus latar/watermark, panel English) di
+  `frontend/e2e/app.spec.ts`.
+
 ## [5.28.0] - 2026-12-19
 
 ### Added
