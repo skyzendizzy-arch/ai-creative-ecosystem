@@ -473,6 +473,10 @@ interface RenderHistoryItem {
   // When the user marked this episode as posted. This is the user's
   // own note in this browser — nothing checks any platform.
   postedAt?: number;
+  // Series preset that was active at render time (from v5.20.0), so
+  // the history can be filtered per series. Older items do not have
+  // it; they group under "tanpa preset" instead of being guessed.
+  presetName?: string;
 }
 
 /** The exact text copied for posting: final title, blank line, then
@@ -583,6 +587,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [historyReviews, setHistoryReviews] =
     useState<Record<string, Review>>({});
   const [historyBusy, setHistoryBusy] = useState('');
+  // '' = semua seri, '__none__' = render tanpa preset, otherwise a
+  // preset name. The list and the series summary follow this filter.
+  const [historyFilter, setHistoryFilter] = useState('');
   const [seriesNote, setSeriesNote] = useState('');
   const [presets, setPresets] = useState<SeriesPreset[]>([]);
   const [activePresetName, setActivePresetName] = useState('');
@@ -817,6 +824,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         || 'Video pendek tanpa judul') + suffix,
       createdAt: Date.now(), aspect, blob,
       ...(postingText ? { postingText } : {}),
+      ...(activePresetName ? { presetName: activePresetName } : {}),
       settings: {
         aspect, captionPosition, captionSize,
         music: musicStyle === 'none' ? null : {
@@ -1180,13 +1188,80 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   // renders whose title matches that series are counted; otherwise
   // every render in the history is counted and labelled as such.
   const activePreset = presets.find((p) => p.name === activePresetName);
-  const summaryItems = activePreset
-    ? history.filter((h) => (activePreset.titlePattern
-        && h.title.includes(activePreset.titlePattern))
-        || h.title.includes(activePreset.name))
-    : history;
+  // History filter per series/preset. Options come only from what
+  // is really in the history: preset names recorded at render time,
+  // plus "tanpa preset" when some render has none recorded.
+  const historyPresetNames = [...new Set(
+    history.map((h) => h.presetName).filter(Boolean))] as string[];
+  const historyHasNoPreset = history.some((h) => !h.presetName);
+  const filteredHistory = historyFilter === ''
+    ? history
+    : history.filter((h) => historyFilter === '__none__'
+        ? !h.presetName
+        : h.presetName === historyFilter);
+  // The summary follows the filter when one is picked; otherwise it
+  // counts the active preset's series, or every render when no
+  // preset is active.
+  const summaryItems = historyFilter !== ''
+    ? filteredHistory
+    : activePreset
+      ? history.filter((h) => h.presetName === activePreset.name
+          || (activePreset.titlePattern
+            && h.title.includes(activePreset.titlePattern))
+          || h.title.includes(activePreset.name))
+      : history;
   const summaryPosted = summaryItems.filter((h) => h.postedAt).length;
   const summaryUnposted = summaryItems.length - summaryPosted;
+  const summarySeriesName = historyFilter === '__none__'
+    ? 'Render tanpa preset seri'
+    : historyFilter !== ''
+      ? historyFilter
+      : activePreset
+        ? activePreset.name
+        : 'Semua render di riwayat browser ini';
+
+  /**
+   * Download the series summary as a plain text file, so the record
+   * survives clearing browser data. It is built only from the real
+   * history in this browser, and the file itself states that limit.
+   */
+  const downloadSummaryText = () => {
+    const lines = [
+      `Ringkasan Seri — ${summarySeriesName}`,
+      `Dibuat: ${new Date().toLocaleString('id-ID')}`,
+      '',
+      `Sudah diposting: ${summaryPosted} episode`,
+      `Belum diposting: ${summaryUnposted} episode`,
+      `Total render tercatat: ${summaryItems.length}`,
+      ...(episodeEnabled
+        ? [`Episode berikutnya: Episode ${episodeNext}`] : []),
+      ...(scheduleNote.trim()
+        ? [`Pengingat jadwal: ${scheduleNote.trim()}`] : []),
+      '',
+      'Daftar episode (terbaru dulu):',
+      ...summaryItems.map((h) => `- ${h.title} — `
+        + (h.postedAt
+          ? `sudah diposting (ditandai `
+            + `${new Date(h.postedAt).toLocaleString('id-ID')})`
+          : 'belum diposting')
+        + ` · dibuat ${new Date(h.createdAt).toLocaleString('id-ID')}`),
+      '',
+      'Catatan: ringkasan ini dihitung dari riwayat render dan tanda',
+      'postingmu sendiri di browser perangkat ini. Riwayat hanya',
+      'menyimpan render terakhir, jadi ringkasan ini hanya sejauh',
+      'data itu — episode yang lebih lama dari riwayat tidak ikut',
+      'terhitung. Tanda posting adalah catatanmu sendiri; aplikasi',
+      'tidak memeriksa atau memposting ke platform mana pun.',
+    ];
+    const blob = new Blob([lines.join('\n') + '\n'],
+      { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ringkasan-seri.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
 
   const checkLabels = [
     'Saya sudah membaca naskahnya — tidak ada harga, spesifikasi, atau janji yang saya karang.',
@@ -1292,23 +1367,32 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         <h3>Ringkasan Seri — posisi serimu sekilas</h3>
         {summaryItems.length === 0 ? (
           <p className="muted small">
-            {activePreset
-              ? `Belum ada episode seri “${activePreset.name}” di `
-                + 'riwayat render browser ini. Buat episode pertamamu '
-                + 'di Langkah 1–3 di bawah — setelah render, '
-                + 'ringkasannya terisi sendiri dari riwayat itu.'
-              : 'Belum ada render di riwayat browser ini. Buat video '
-                + 'pertamamu di Langkah 1–3 di bawah — setelah render, '
-                + 'ringkasannya terisi sendiri dari riwayat itu. '
-                + 'Punya seri harian? Simpan preset di panel di atas '
-                + 'supaya ringkasan ini khusus menghitung serimu.'}
+            {historyFilter !== ''
+              ? 'Tidak ada render yang cocok dengan saringan seri di '
+                + 'panel Hasil Render Terakhir di bawah. Ganti '
+                + 'saringannya ke “Semua seri” untuk melihat seluruh '
+                + 'riwayat, atau buat episode seri itu di Langkah 1–3.'
+              : activePreset
+                ? `Belum ada episode seri “${activePreset.name}” di `
+                  + 'riwayat render browser ini. Buat episode pertamamu '
+                  + 'di Langkah 1–3 di bawah — setelah render, '
+                  + 'ringkasannya terisi sendiri dari riwayat itu.'
+                : 'Belum ada render di riwayat browser ini. Buat video '
+                  + 'pertamamu di Langkah 1–3 di bawah — setelah render, '
+                  + 'ringkasannya terisi sendiri dari riwayat itu. '
+                  + 'Punya seri harian? Simpan preset di panel di atas '
+                  + 'supaya ringkasan ini khusus menghitung serimu.'}
           </p>
         ) : (
           <>
             <p className="small">
-              {activePreset
-                ? `Seri “${activePreset.name}”: `
-                : 'Semua render di riwayat browser ini: '}
+              {historyFilter === '__none__'
+                ? 'Render tanpa preset seri: '
+                : historyFilter !== ''
+                  ? `Seri “${historyFilter}”: `
+                  : activePreset
+                    ? `Seri “${activePreset.name}”: `
+                    : 'Semua render di riwayat browser ini: '}
               <strong>{summaryPosted} episode sudah diposting</strong>
               {' '}· <strong>{summaryUnposted} belum diposting</strong>
               {' '}dari {summaryItems.length} render tercatat.
@@ -1326,6 +1410,13 @@ export function ShortVideoPage({ goToTool, initialScript = '',
               ini hanya sejauh data itu. Episode yang lebih lama dari
               riwayat tidak ikut terhitung, dan aplikasi tidak
               memeriksa platform mana pun.</p>
+            <div className="actions wrap">
+              <button className="btn small" onClick={downloadSummaryText}>
+                Unduh Ringkasan Seri (Teks)</button>
+              <span className="muted small">File teks berisi posisi
+                serimu dan daftar episodenya, supaya catatan ini tidak
+                hilang saat data browser dibersihkan.</span>
+            </div>
           </>
         )}
       </div>
@@ -1648,12 +1739,42 @@ export function ShortVideoPage({ goToTool, initialScript = '',
           diposting. Penanda itu catatanmu sendiri di browser ini —
           aplikasi tidak memeriksa atau memposting ke platform mana pun.
         </p>
+        {history.length > 0 && (
+          <div className="actions wrap">
+            <label className="field grow"><span>Saring riwayat per seri</span>
+              <select value={historyFilter}
+                      onChange={(e) => setHistoryFilter(e.target.value)}>
+                <option value="">Semua seri</option>
+                {historyPresetNames.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+                {historyHasNoPreset && (
+                  <option value="__none__">Tanpa preset seri</option>
+                )}
+              </select></label>
+            <span className="muted small">Menampilkan
+              {' '}{filteredHistory.length} dari {history.length} render.
+              Ringkasan Seri di atas mengikuti saringan ini. Render lama
+              yang presetnya belum tercatat masuk kelompok “Tanpa preset
+              seri”.</span>
+          </div>
+        )}
         {history.length === 0 ? (
           <p className="muted">Belum ada hasil render. Buat video pertamamu
             di Langkah 3 — hasilnya otomatis tercatat di sini.</p>
+        ) : filteredHistory.length === 0 ? (
+          <div>
+            <p className="muted">Tidak ada render untuk saringan ini —
+              mungkin rendernya sudah dihapus atau tergeser render yang
+              lebih baru. Ganti saringan ke “Semua seri”, atau buat
+              episode baru di Langkah 1–3.</p>
+            <button className="btn small"
+                    onClick={() => setHistoryFilter('')}>
+              Tampilkan Semua Seri</button>
+          </div>
         ) : (
           <div className="list">
-            {history.map((item) => (
+            {filteredHistory.map((item) => (
               <div key={item.id}>
                 <div className="list-row">
                   <div className="grow">
@@ -1661,7 +1782,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                     <div className="muted small">
                       {new Date(item.createdAt).toLocaleString('id-ID')}
                       {' · '}{item.aspect}
-                      {' · '}{fmtFileSize(item.blob.size)}</div>
+                      {' · '}{fmtFileSize(item.blob.size)}
+                      {item.presetName
+                        ? ` · seri “${item.presetName}”` : ''}</div>
                   </div>
                   <button className="btn small"
                           onClick={() => downloadHistoryItem(item)}>

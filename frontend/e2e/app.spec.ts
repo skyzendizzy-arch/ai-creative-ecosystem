@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('dashboard loads with studios and stats', async ({ page }) => {
@@ -666,4 +667,61 @@ test('series summary counts posted and unposted episodes', async ({ page }) => {
     .first().click();
   await expect(page.getByText(/1 episode sudah diposting/)).toBeVisible();
   await expect(page.getByText(/1 belum diposting/)).toBeVisible();
+});
+
+test('history filters per series and summary downloads as text', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  const boxes = page.locator('input[type="checkbox"]');
+  // Episode of series A, with its preset active at render time.
+  await page.getByLabel(/Judul video/).fill('Seri Alfa');
+  await page.getByLabel(/Nama preset/).fill('Seri Alfa');
+  await page.getByRole('button', { name: /Simpan Preset/ }).click();
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Episode seri alfa.\nIsinya sederhana saja.');
+  await page.locator('input[accept="image/*"]').first().setInputFiles({
+    name: 'foto.png', mimeType: 'image/png', buffer: png,
+  });
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByText(/Judul final: “Seri Alfa”/))
+    .toBeVisible({ timeout: 45_000 });
+  // Episode of series B.
+  await page.getByLabel(/Judul video/).fill('Seri Beta');
+  await page.getByLabel(/Nama preset/).fill('Seri Beta');
+  await page.getByRole('button', { name: /Simpan Preset/ }).click();
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Episode seri beta.\nIsinya juga sederhana.');
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByText(/Judul final: “Seri Beta”/))
+    .toBeVisible({ timeout: 45_000 });
+  // Filter to series A: only its render stays in the history list,
+  // and the summary counts only that series.
+  const historyPanel = page.locator('.panel',
+    { hasText: 'Hasil Render Terakhir' });
+  await page.getByLabel(/Saring riwayat per seri/)
+    .selectOption('Seri Alfa');
+  await expect(historyPanel.locator('strong', { hasText: 'Seri Alfa' }))
+    .toBeVisible();
+  await expect(historyPanel.locator('strong', { hasText: 'Seri Beta' }))
+    .toHaveCount(0);
+  await expect(page.getByText(/Menampilkan 1 dari 2 render/))
+    .toBeVisible();
+  await expect(page.getByText(/Seri “Seri Alfa”: /)).toBeVisible();
+  await expect(page.getByText(/1 belum diposting/)).toBeVisible();
+  // The downloaded text summary carries the same real data and its
+  // stated limit.
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Unduh Ringkasan Seri/ }).click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  const text = await readFile(path as string, 'utf8');
+  expect(text).toContain('Ringkasan Seri — Seri Alfa');
+  expect(text).toContain('Belum diposting: 1 episode');
+  expect(text).toContain('- Seri Alfa — belum diposting');
+  expect(text).not.toContain('Seri Beta');
+  expect(text).toContain('hanya sejauh');
 });

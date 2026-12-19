@@ -5,6 +5,22 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.20.0] - 2026-12-19
+
+### Added
+- Riwayat render Video Pendek bisa disaring per seri/preset:
+  pilihan saringan (semua seri / tiap preset yang tercatat di
+  riwayat / tanpa preset seri) di panel Hasil Render Terakhir, dan
+  Ringkasan Seri mengikuti saringan itu. Preset aktif saat render
+  kini ikut tercatat di riwayat; render lama yang presetnya belum
+  tercatat masuk kelompok "Tanpa preset seri", bukan ditebak.
+  Saringan yang kosong menampilkan langkah berikutnya.
+- Ringkasan seri bisa diunduh sebagai file teks siap simpan
+  (nama seri, sudah/belum diposting, episode berikutnya, pengingat
+  jadwal, daftar episode dengan status postingnya), dihitung dari
+  riwayat browser ini dengan catatan batasnya di dalam file —
+  supaya catatan seri tidak hilang saat data browser dibersihkan.
+
 ## [5.19.0] - 2026-12-19
 
 ### Removed
