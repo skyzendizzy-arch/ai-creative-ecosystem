@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import catalogData from '../../shared/tools.json';
 import {
   api, apiUrl, ApiError, authHeaders, downloadName, fetchPlain, setToken,
@@ -385,7 +385,7 @@ function NeedFinder({ go }: { go: Go }) {
   return (
     <div className="panel need-finder">
       <h3>🧭 {L('Ceritakan kebutuhanmu, kami carikan tool-nya')}</h3>
-      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua sampai enam kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig logo toko email kantor artikel blog".')}</p>
+      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua sampai tujuh kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig logo toko email kantor artikel blog palet warna".')}</p>
       <div className="actions wrap">
         <input className="grow" value={sentence}
                placeholder={L('Mis. aku mau jualan di tiktok…')}
@@ -1431,19 +1431,30 @@ function HistoryPage({ go }: { go: Go }) {
   } | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Penanda permintaan: jawaban muat-berikutnya yang datang setelah
+  // saringan/pencarian berubah tidak boleh mencampuri daftar baru.
+  const requestRef = useRef(0);
   const { focusedSection, openSection } = useSectionFocus({
     'hist-hapus': 'hist-daftar' });
   // Saringan studio + pencarian dikerjakan server atas seluruh
-  // riwayat; yang tampil maks. 1.000 terbaru yang cocok. Pencarian
-  // ditunda sebentar agar tidak meminta server tiap ketikan.
+  // riwayat; yang tampil 200 terbaru yang cocok dulu, lalu tombol
+  // "Muat riwayat berikutnya" di bawah daftar memuat 200 lagi yang
+  // lebih lama (v5.38.0) sampai semua yang cocok terjangkau —
+  // termasuk melebihi 1.000. Pencarian ditunda sebentar agar tidak
+  // meminta server tiap ketikan.
+  const PAGE_SIZE = 200;
   const load = useCallback(() => {
-    const params = new URLSearchParams({ limit: '1000' });
+    const token = ++requestRef.current;
+    setLoadingMore(false);
+    const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
     if (studioFilter !== 'all') params.set('studio', studioFilter);
     if (query.trim()) params.set('q', query.trim());
     api<{ executions: Execution[]; total?: number; matched?: number;
           studio_counts?: Record<string, number> }>(
       `/api/executions?${params.toString()}`)
       .then((d) => {
+        if (requestRef.current !== token) return;
         setItems(d.executions);
         setTotal(d.total ?? d.executions.length);
         setMatched(typeof d.matched === 'number' ? d.matched : null);
@@ -1456,6 +1467,39 @@ function HistoryPage({ go }: { go: Go }) {
     const timer = setTimeout(load, query ? 300 : 0);
     return () => clearTimeout(timer);
   }, [load, query]);
+  const loadMore = () => {
+    if (loadingMore) return;
+    const token = requestRef.current;
+    const params = new URLSearchParams({
+      limit: String(PAGE_SIZE), offset: String(items.length) });
+    if (studioFilter !== 'all') params.set('studio', studioFilter);
+    if (query.trim()) params.set('q', query.trim());
+    setLoadingMore(true);
+    setError('');
+    api<{ executions: Execution[]; total?: number; matched?: number;
+          studio_counts?: Record<string, number> }>(
+      `/api/executions?${params.toString()}`)
+      .then((d) => {
+        if (requestRef.current !== token) return;
+        setItems((prev) => {
+          const seen = new Set(prev.map((item) => item.id));
+          return [...prev,
+            ...d.executions.filter((item) => !seen.has(item.id))];
+        });
+        setTotal(d.total ?? total);
+        setMatched(typeof d.matched === 'number' ? d.matched : matched);
+        setStudioCounts(d.studio_counts ?? studioCounts);
+      })
+      .catch(() => {
+        if (requestRef.current === token) {
+          setError(L('Riwayat berikutnya belum bisa dimuat. ' +
+            'Coba lagi sebentar lagi.'));
+        }
+      })
+      .finally(() => {
+        if (requestRef.current === token) setLoadingMore(false);
+      });
+  };
   const studioOfItem = (item: Execution): string => {
     if (item.studio && studioOf(item.studio)) return item.studio;
     return toolOf(item.tool_id)?.studio ?? 'unknown';
@@ -1605,7 +1649,7 @@ function HistoryPage({ go }: { go: Go }) {
           </span>
         </div>)}
       {matchedCount > visible.length && (
-        <p className="muted small">{Lf('Ada {0} riwayat yang cocok; yang tampil {1} terbaru. Persempit saringan atau pencarian untuk melihat yang lebih lama.', matchedCount, visible.length)}</p>)}
+        <p className="muted small">{Lf('Ada {0} riwayat yang cocok; yang tampil {1} terbaru. Klik tombol Muat riwayat berikutnya di bawah daftar untuk melihat yang lebih lama, atau persempit saringan/pencarian.', matchedCount, visible.length)}</p>)}
       {notice && <div className="banner ok">{notice}</div>}
       {error && <div className="banner warn">{error}</div>}
       <div className={`list${['hist-daftar', 'hist-hapus']
@@ -1649,6 +1693,16 @@ function HistoryPage({ go }: { go: Go }) {
             }}>{L('Tampilkan semua riwayat')}</button>
           </div>)}
       </div>
+      {matchedCount > items.length && (
+        <div className="actions" style={{ marginTop: 12 }}>
+          <button className="btn" disabled={loadingMore}
+                  onClick={loadMore}>
+            {loadingMore
+              ? L('Memuat riwayat berikutnya…')
+              : Lf('Muat {0} riwayat berikutnya (sisa {1})',
+                   Math.min(PAGE_SIZE, matchedCount - items.length),
+                   matchedCount - items.length)}</button>
+        </div>)}
     </section>
   );
 }

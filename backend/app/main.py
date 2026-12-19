@@ -43,7 +43,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.37.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.38.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -219,7 +219,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.37.0",
+            {"app": "ai-creative-ecosystem", "version": "5.38.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -832,15 +832,19 @@ def _history_matching_ids(conn, studio: str, q: str) -> tuple[list, dict]:
 
 
 @app.get("/api/executions")
-def list_executions(limit: int = 50, studio: str = "", q: str = ""):
+def list_executions(limit: int = 50, offset: int = 0,
+                    studio: str = "", q: str = ""):
     """Daftar riwayat terbaru yang cocok dengan saringan studio dan
-    pencarian (maks. 1.000 baris tampil), plus total sebenarnya,
-    jumlah yang cocok (matched), dan hitungan per studio dari
-    SELURUH riwayat — akurat melebihi 1.000 riwayat terbaru."""
+    pencarian (maks. 1.000 baris per permintaan; offset untuk memuat
+    kelompok berikutnya yang lebih lama, v5.38.0), plus total
+    sebenarnya, jumlah yang cocok (matched), dan hitungan per
+    studio dari SELURUH riwayat — akurat melebihi 1.000 riwayat
+    terbaru, dan semua riwayat terjangkau bertahap."""
     with db.connect() as conn:
         matched_ids, counts = _history_matching_ids(conn, studio, q)
         total = sum(counts.values())
-        page_ids = matched_ids[:max(1, min(limit, 1000))]
+        start = max(0, offset)
+        page_ids = matched_ids[start:start + max(1, min(limit, 1000))]
         rows_by_id = {}
         if page_ids:
             marks = ",".join("?" for _ in page_ids)
@@ -850,6 +854,8 @@ def list_executions(limit: int = 50, studio: str = "", q: str = ""):
         rows = [rows_by_id[i] for i in page_ids if i in rows_by_id]
     return {"executions": db.rows_to_dicts(rows, ("inputs_json",)),
             "total": total, "matched": len(matched_ids),
+            "offset": start,
+            "has_more": start + len(page_ids) < len(matched_ids),
             "studio_counts": counts}
 
 

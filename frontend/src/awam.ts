@@ -473,7 +473,8 @@ const INTENTS: Intent[] = [
         'Bantu cari rima untuk puisi atau lirikmu.',
         'Help finding rhymes for your poem or lyrics.'],
     ] },
-  { phrases: ['artikel blog', 'bikin artikel', 'write a blog', 'tulisan blog'],
+  { phrases: ['artikel blog', 'bikin artikel', 'write a blog', 'blog article',
+      'tulisan blog'],
     words: ['blog', 'artikel', 'karangan'],
     tools: [
       ['creator-blog-writer',
@@ -706,11 +707,12 @@ function splitWithoutConnector(
   return groups.length >= 2 ? groups : null;
 }
 
-/* Tiga/empat/lima/enam kebutuhan (v5.30.0/v5.31.0/v5.35.0/
- * v5.37.0): "jualan tiktok lagu ultah caption ig" dipisah tiga
- * kelompok, "jualan tiktok lagu ultah caption ig logo toko"
- * empat kelompok, "... email kantor" lima kelompok, dan
- * "... artikel blog" enam kelompok, hanya bila semua
+/* Tiga/empat/lima/enam/tujuh kebutuhan (v5.30.0/v5.31.0/v5.35.0/
+ * v5.37.0/v5.38.0): "jualan tiktok lagu ultah caption ig" dipisah
+ * tiga kelompok, "jualan tiktok lagu ultah caption ig logo toko"
+ * empat kelompok, "... email kantor" lima kelompok,
+ * "... artikel blog" enam kelompok, dan "... palet warna" tujuh
+ * kelompok, hanya bila semua
  * potongan sama-sama kuat (skor teratas tiap potongan >= 20),
  * keluarga kebutuhannya berbeda semua, dan batasnya lolos
  * pengaman yang sama seperti pemecahan dua kebutuhan. Keluarga
@@ -801,12 +803,13 @@ export function suggestToolGroups(
   if (cleaned.length >= 2) {
     // Tiap potongan penghubung masih boleh berisi beberapa
     // kebutuhan tanpa penghubung ("jualan tiktok sekalian lagu
-    // ultah caption ig" -> tiga kelompok; potongan berisi lima
-    // kebutuhan + satu kebutuhan lain -> enam kelompok), dengan
+    // ultah caption ig" -> tiga kelompok; potongan berisi enam
+    // kebutuhan + satu kebutuhan lain -> tujuh kelompok), dengan
     // pengaman yang sama.
     const groups: ToolSuggestionGroup[] = [];
     for (const label of cleaned) {
-      const sub = splitManyWithoutConnector(label, validToolIds, 5)
+      const sub = splitManyWithoutConnector(label, validToolIds, 6)
+        ?? splitManyWithoutConnector(label, validToolIds, 5)
         ?? splitManyWithoutConnector(label, validToolIds, 4)
         ?? splitManyWithoutConnector(label, validToolIds, 3)
         ?? splitWithoutConnector(label, validToolIds);
@@ -821,6 +824,8 @@ export function suggestToolGroups(
       return dedupeGroups(groups);
     }
   }
+  const seven = splitManyWithoutConnector(sentence, validToolIds, 7);
+  if (seven) return seven;
   const six = splitManyWithoutConnector(sentence, validToolIds, 6);
   if (six) return six;
   const five = splitManyWithoutConnector(sentence, validToolIds, 5);

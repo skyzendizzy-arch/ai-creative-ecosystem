@@ -363,13 +363,50 @@ menafsirkan maksud pengguna dengan benar.
 - **Tes otomatis**: +1 tes backend di `backend/tests/test_api.py`
   + 3 E2E baru di `frontend/e2e/app.spec.ts`.
 
+## Yang sudah berjalan (tahap kedua belas, v5.38.0)
+
+- **Daftar Riwayat tampil bertahap sampai yang terlama**
+  (menuntaskan batas jujur tahap kesebelas "yang tampil maks.
+  1.000 terbaru"): yang tampil 200 terbaru yang cocok
+  saringan/pencarian dulu — halaman lebih ringan dibuka — lalu
+  tombol "Muat {n} riwayat berikutnya (sisa {m})" di bawah daftar
+  memuat 200 lagi yang lebih lama (id/en) sampai semua yang cocok
+  terjangkau, termasuk melebihi 1.000; tombol hilang bila sudah
+  semua tampil. Backend menerima `offset` pada daftar riwayat dan
+  melaporkan `has_more`; hitungan per studio, jumlah yang cocok,
+  dan "Hapus semua yang cocok" tetap angka sebenarnya dari
+  seluruh riwayat. Contoh teruji: 1.010 riwayat dimuat bertahap
+  200 → 400 → … → 1.010 sampai riwayat terlama tampil (E2E id),
+  250 riwayat English sampai tombol hilang, dan tes backend
+  offset tanpa tumpang tindih antar kelompok.
+- **Tujuh kebutuhan dalam satu kalimat dipisah per kelompok**
+  (lanjutan pola dua–enam kebutuhan, `splitManyWithoutConnector`
+  kini dicoba untuk tujuh dulu dan potongan penghubung boleh
+  berisi sampai enam kebutuhan): "jualan tiktok lagu ultah
+  caption ig logo toko email kantor artikel blog palet warna" →
+  tujuh kelompok; "jualan tiktok sekalian lagu ultah caption ig
+  logo toko email kantor artikel blog palet warna" → tujuh
+  kelompok; English "sell on tiktok birthday song make a logo
+  write an email hashtag ig color palette blog article" → tujuh
+  kelompok (frasa penanda "blog article" ditambah ke kamus niat).
+  Pengaman anti salah-pecah yang sama: semua potongan skor
+  teratasnya ≥ 20, keluarga kebutuhan berbeda semua, keluarga
+  terkait hanya menghalangi potongan bersebelahan kecuali kata
+  kerja pembuat diulang, batas kata tujuan dijaga ("jualan di
+  tiktok buat ultah pacar" dan "bikin caption jualan di tiktok"
+  tetap satu kelompok — diuji E2E). Teks panel Beranda
+  diperbarui menjadi "Dua sampai tujuh kebutuhan" (id/en).
+- **Tes otomatis**: tes backend riwayat >1.000 diperluas di
+  `backend/tests/test_api.py` + 4 E2E baru di
+  `frontend/e2e/app.spec.ts`.
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
   tulisan pengguna nyata yang masuk (belum ada telemetri —
   penambahan berdasarkan contoh yang dilaporkan pengguna).
 - Pemecahan kebutuhan hanya bila tiap potongan kuat dan jelas
-  berbeda (dua sampai enam kebutuhan); kalimat samar, tujuh
+  berbeda (dua sampai tujuh kebutuhan); kalimat samar, delapan
   kebutuhan atau lebih, atau kebutuhan lanjutan yang hanya
   disebut samar masih bisa tersaji sebagai gabungan (saran
   tetap tampil, tidak hilang).

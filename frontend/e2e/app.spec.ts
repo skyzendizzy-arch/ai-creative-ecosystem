@@ -2106,3 +2106,114 @@ test('history studio counts stay accurate beyond loaded rows',
     await expect(page.getByRole('button', { name: /Semua \(5\)/ }))
       .toBeVisible();
   });
+
+test('home need finder splits seven needs with guards', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  // Tujuh kebutuhan tanpa kata penghubung, semuanya kuat.
+  await box.fill('jualan tiktok lagu ultah caption ig logo toko ' +
+    'email kantor artikel blog palet warna');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(7);
+  await expect(page.getByText(/Untuk kebutuhan:.*palet warna/))
+    .toBeVisible();
+  // Campuran: satu penghubung + enam kebutuhan tanpa penghubung.
+  await box.fill('jualan tiktok sekalian lagu ultah caption ig logo ' +
+    'toko email kantor artikel blog palet warna');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(7);
+  // Pengaman anti salah-pecah tetap berlaku.
+  await box.fill('jualan di tiktok buat ultah pacar');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await box.fill('bikin caption jualan di tiktok');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+});
+
+test('home need finder splits seven needs in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByPlaceholder(/I want to sell on TikTok/)
+    .fill('sell on tiktok birthday song make a logo write an email ' +
+      'hashtag ig color palette blog article');
+  await page.getByRole('button', { name: /Find my tool/ }).click();
+  await expect(page.getByText(/For this need:/)).toHaveCount(7);
+  await expect(page.getByText(/For this need:.*blog article/))
+    .toBeVisible();
+});
+
+test('history loads older entries in batches beyond 1000',
+  async ({ page }) => {
+    // 1.010 riwayat: tampil 200 dulu, tombol muat berikutnya
+    // menambah 200 yang lebih lama sampai yang terlama terjangkau.
+    const entries = Array.from({ length: 1010 }, (_, i) => ({
+      id: `h-${i}`, skill_id: 'skill-music-lyrics-generator',
+      tool_id: 'music-lyrics-generator', studio: 'music',
+      output: `lirik nomor ${i}`, status: 'completed',
+      provider: 'local-rule-based', model: '-',
+      created_at: '2026-12-19T10:00:00Z', inputs: {} }));
+    await page.route('**/api/executions**', async (route) => {
+      const url = new URL(route.request().url());
+      const limit = Number(url.searchParams.get('limit') ?? 50);
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      await route.fulfill({ json: {
+        executions: entries.slice(offset, offset + limit),
+        total: entries.length, matched: entries.length,
+        offset, has_more: offset + limit < entries.length,
+        studio_counts: { music: entries.length } } });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: /Riwayat/ }).click();
+    await expect(page.getByText('Menampilkan 200 dari 1010 riwayat.'))
+      .toBeVisible();
+    await expect(page.getByText(/Ada 1010 riwayat yang cocok/))
+      .toBeVisible();
+    const more = page.getByRole('button',
+      { name: /Muat 200 riwayat berikutnya \(sisa 810\)/ });
+    await expect(more).toBeVisible();
+    await more.click();
+    await expect(page.getByText('Menampilkan 400 dari 1010 riwayat.'))
+      .toBeVisible();
+    // Lanjutkan sampai kelompok terakhir (10 riwayat terlama).
+    for (const shown of [600, 800, 1000, 1010]) {
+      await page.getByRole('button',
+        { name: /Muat \d+ riwayat berikutnya/ }).click();
+      await expect(page.getByText(
+        `Menampilkan ${shown} dari 1010 riwayat.`)).toBeVisible();
+    }
+    await expect(page.getByText('Menampilkan 1010 dari 1010 riwayat.'))
+      .toBeVisible();
+    await expect(page.getByText('lirik nomor 1009')).toBeVisible();
+    await expect(page.getByRole('button',
+      { name: /Muat \d+ riwayat berikutnya/ })).toHaveCount(0);
+  });
+
+test('history load more works in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  const entries = Array.from({ length: 250 }, (_, i) => ({
+    id: `h-${i}`, skill_id: 'skill-music-lyrics-generator',
+    tool_id: 'music-lyrics-generator', studio: 'music',
+    output: `lyric number ${i}`, status: 'completed',
+    provider: 'local-rule-based', model: '-',
+    created_at: '2026-12-19T10:00:00Z', inputs: {} }));
+  await page.route('**/api/executions**', async (route) => {
+    const url = new URL(route.request().url());
+    const limit = Number(url.searchParams.get('limit') ?? 50);
+    const offset = Number(url.searchParams.get('offset') ?? 0);
+    await route.fulfill({ json: {
+      executions: entries.slice(offset, offset + limit),
+      total: entries.length, matched: entries.length,
+      offset, has_more: offset + limit < entries.length,
+      studio_counts: { music: entries.length } } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /History/ }).click();
+  await expect(page.getByText(/250 history entries match/)).toBeVisible();
+  await page.getByRole('button',
+    { name: /Load the next 50 history entries \(50 remaining\)/ })
+    .click();
+  await expect(page.getByText('lyric number 249')).toBeVisible();
+  await expect(page.getByRole('button',
+    { name: /Load the next/ })).toHaveCount(0);
+});

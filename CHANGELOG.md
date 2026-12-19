@@ -5,6 +5,38 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.38.0] - 2026-12-20
+
+### Added
+- Daftar Riwayat tampil bertahap (menuntaskan batas jujur v5.37.0
+  "daftar maks. 1.000 baris tampil"): yang tampil 200 terbaru yang
+  cocok saringan/pencarian dulu, tombol "Muat {n} riwayat
+  berikutnya (sisa {m})" di bawah daftar memuat 200 lagi yang
+  lebih lama sampai semua yang cocok terjangkau — termasuk
+  melebihi 1.000 (id/en). Backend `/api/executions` menerima
+  `offset` dan melaporkan `has_more`; hitungan per studio, jumlah
+  yang cocok, dan hapus semua yang cocok tetap memakai angka
+  sebenarnya dari seluruh riwayat. Jawaban muat-berikutnya yang
+  datang setelah saringan/pencarian berubah tidak mencampuri
+  daftar baru; kegagalan memuat dinyatakan bahasa awam.
+- Tujuh kebutuhan dalam satu kalimat di Beranda kini dipisah per
+  kelompok (lanjutan pola dua–enam kebutuhan): "jualan tiktok lagu
+  ultah caption ig logo toko email kantor artikel blog palet
+  warna" → tujuh kelompok, campuran satu penghubung + enam
+  kebutuhan tanpa penghubung juga bisa, English "sell on tiktok
+  birthday song make a logo write an email hashtag ig color
+  palette blog article" → tujuh kelompok (frasa penanda "blog
+  article" ditambah). Pengaman anti salah-pecah yang sama tetap
+  berlaku ("jualan di tiktok buat ultah pacar" dan "bikin caption
+  jualan di tiktok" tetap satu kelompok — diuji E2E). Teks panel
+  diperbarui "Dua sampai tujuh kebutuhan" (id/en). Aturan tetap,
+  dilabeli bukan AI.
+- Tes otomatis: tes backend riwayat >1.000 diperluas (offset,
+  tanpa tumpang tindih, kelompok terakhir, offset negatif) +
+  4 E2E baru di `frontend/e2e/app.spec.ts` (tujuh kebutuhan
+  id/en + pengaman, muat bertahap 1.010 riwayat sampai terlama,
+  muat berikutnya English).
+
 ## [5.37.0] - 2026-12-20
 
 ### Added

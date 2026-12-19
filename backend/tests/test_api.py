@@ -1392,6 +1392,28 @@ def test_history_counts_accurate_beyond_1000():
     by_name = client.get("/api/executions?q=lyrics").json()
     assert by_name["matched"] == 1005
 
+    # v5.38.0: muat bertahap (offset) menjangkau riwayat terlama
+    # melebihi 1.000 pertama, tanpa tumpang tindih antar kelompok.
+    first = client.get("/api/executions?limit=200").json()
+    assert len(first["executions"]) == 200 and first["has_more"] is True
+    second = client.get("/api/executions?limit=200&offset=200").json()
+    assert len(second["executions"]) == 200
+    assert not ({e["id"] for e in first["executions"]}
+                & {e["id"] for e in second["executions"]})
+    tail = client.get("/api/executions?limit=200&offset=1000").json()
+    assert len(tail["executions"]) == 10 and tail["has_more"] is False
+    assert {e["id"] for e in tail["executions"]} >= {
+        "bulk-desain-0", "bulk-asing-0", "bulk-asing-1"}
+    beyond = client.get("/api/executions?limit=200&offset=1010").json()
+    assert beyond["executions"] == [] and beyond["matched"] == 1010
+    music_tail = client.get(
+        "/api/executions?limit=200&offset=1000&studio=music").json()
+    assert len(music_tail["executions"]) == 5
+    assert music_tail["matched"] == 1005
+    # Offset negatif dijepit ke awal, bukan error.
+    clamped = client.get("/api/executions?limit=5&offset=-3").json()
+    assert clamped["offset"] == 0 and len(clamped["executions"]) == 5
+
     # Mode hapus campur ditolak; hapus yang cocok menghapus semua
     # 1.005 musik walau yang tampil hanya 1.000.
     mixed = client.post("/api/executions/delete",
