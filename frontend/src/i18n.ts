@@ -1,6 +1,8 @@
 // Antarmuka dua bahasa: Bahasa Indonesia dan English (keputusan pemilik,
 // 2026-12-19). Bahasa tersimpan di localStorage 'ace-lang'; pilihan lama
 // di luar dua bahasa ini jatuh dengan aman ke Bahasa Indonesia.
+import { EN_TEXT, EN_PATTERNS } from './i18n-en';
+
 export type Lang = 'id' | 'en';
 export const LANGUAGES: { code: Lang; label: string }[] = [
   { code: 'id', label: 'Bahasa Indonesia' },
@@ -169,4 +171,40 @@ export function firstRunBanner(): [string, string, string] {
   return FIRST_RUN[currentLang()] ?? ['Baru pertama kali?',
     'Kamu sudah bisa langsung memakai Media Lab dan tools tanpa model. Untuk tools yang menulis dengan AI, pasang "otak AI" gratis sekali saja —',
     'lihat panduan langkah demi langkah →'];
+}
+
+// Teks halaman dalam per bahasa (v5.24.0): teks Indonesia di UI adalah
+// sumber kebenaran; saat English dipilih, L() mencari terjemahannya di
+// i18n-en.ts (kunci = teks Indonesia persis, spasi dinormalkan). Bila
+// tidak ada terjemahan, teks Indonesia tampil apa adanya — tidak pernah
+// kosong atau karangan. Pesan mesin aplikasi yang memuat angka/nama
+// diterjemahkan lewat pola EN_PATTERNS.
+export function L(idText: string): string {
+  if (currentLang() !== 'en' || !idText) return idText;
+  const key = idText.replace(/\s+/g, ' ').trim();
+  const hit = EN_TEXT[idText] ?? EN_TEXT[key];
+  if (hit !== undefined) {
+    // Pertahankan spasi tepi fragmen (mis. " fragmen " di tengah kalimat).
+    const lead = /^\s/.test(idText) && !/^\s/.test(hit) ? ' ' : '';
+    const trail = /\s$/.test(idText) && !/\s$/.test(hit) ? ' ' : '';
+    return lead + hit + trail;
+  }
+  for (const [pattern, replacement] of EN_PATTERNS) {
+    if (pattern.test(idText)) return idText.replace(pattern, replacement);
+  }
+  return idText;
+}
+
+/** L() untuk kalimat berparameter: Lf('Halo {0}', nama). */
+export function Lf(idText: string, ...args: (string | number)[]): string {
+  return L(idText).replace(/\{(\d+)\}/g,
+    (_, i: string) => String(args[Number(i)] ?? ''));
+}
+
+/** Deskripsi/deliverable tool katalog per bahasa (fallback Indonesia). */
+export function toolDescription(tool: { description: string; description_en?: string }): string {
+  return currentLang() === 'en' && tool.description_en ? tool.description_en : tool.description;
+}
+export function toolDeliverable(tool: { deliverable: string; deliverable_en?: string }): string {
+  return currentLang() === 'en' && tool.deliverable_en ? tool.deliverable_en : tool.deliverable;
 }

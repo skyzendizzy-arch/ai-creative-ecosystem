@@ -21,10 +21,10 @@ bahasa output AI, dan transkripsi.
 > and English. Quick start: run `mulai.bat` (Windows) or `./mulai.sh`
 > (macOS/Linux), then open the app in your browser.
 
-> Status: **v5.23.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
+> Status: **v5.24.0** — fondasi, Skill Engine, Model Engine, media lokal luas,
 > workflow berurutan/paralel/manual + antrean terjadwal, autentikasi
 > multi-pengguna opsional, installer desktop, mode web statis, cadangan data.
-> Terverifikasi **71 tes backend + 26 tes E2E Playwright**.
+> Terverifikasi **80 tes backend + 31 tes E2E Playwright**.
 >
 > Sudah nyata: transkripsi/subtitle Whisper, auto-clipper, caption burn-in,
 > smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, generator

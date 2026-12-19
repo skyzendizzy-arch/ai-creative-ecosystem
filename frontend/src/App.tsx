@@ -5,7 +5,7 @@ import {
   type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
 } from './api';
 import { Markdown } from './markdown';
-import { t, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner } from './i18n';
+import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
 
 const studios = catalogData.studios as Studio[];
@@ -21,14 +21,14 @@ type View =
   | { kind: 'shortvideo'; script?: string; title?: string; fromTool?: string };
 
 const MODE_LABEL: Record<Tool['execution_mode'], string> = {
-  local: 'Lokal · tanpa model',
-  llm: 'Model AI lokal',
-  media: 'Olahan media',
+  local: L('Lokal · tanpa model'),
+  llm: L('Model AI lokal'),
+  media: L('Olahan media'),
 };
 const MODE_HELP: Record<Tool['execution_mode'], string> = {
-  local: 'Tool ini berjalan 100% di perangkat Anda dengan algoritma deterministik (rule-based) — tanpa model AI, tanpa internet.',
-  llm: 'Tool ini memakai AI Skill khusus yang dijalankan model lokal via Ollama. Jika model belum terpasang, Anda akan melihat prompt yang sudah dirender beserta panduan pemasangan — bukan hasil palsu.',
-  media: 'Tool ini mengolah file nyata (video/audio/gambar/PDF) di Media Lab, langsung di perangkatmu. Isi brief di bawah lalu klik Buat Hasilnya untuk diarahkan ke fitur olah file yang tepat — tidak ada timestamp atau skor karangan.',
+  local: L('Tool ini berjalan 100% di perangkat Anda dengan algoritma deterministik (rule-based) — tanpa model AI, tanpa internet.'),
+  llm: L('Tool ini memakai AI Skill khusus yang dijalankan model lokal via Ollama. Jika model belum terpasang, Anda akan melihat prompt yang sudah dirender beserta panduan pemasangan — bukan hasil palsu.'),
+  media: L('Tool ini mengolah file nyata (video/audio/gambar/PDF) di Media Lab, langsung di perangkatmu. Isi brief di bawah lalu klik Buat Hasilnya untuk diarahkan ke fitur olah file yang tepat — tidak ada timestamp atau skor karangan.'),
 };
 
 function downloadText(name: string, text: string, type = 'text/markdown') {
@@ -51,22 +51,22 @@ function AuthGate({ onDone }: { onDone: () => void }) {
         method: 'POST', body: JSON.stringify({ username, password }),
       });
       setToken(r.token); onDone();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal masuk.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal masuk.')); }
   };
   return (
     <div className="card" style={{ maxWidth: 420, margin: '10vh auto' }}>
-      <h2>{mode === 'login' ? 'Masuk' : 'Buat akun'}</h2>
-      <p className="muted">Akun lokal di perangkat ini — tanpa layanan eksternal.</p>
+      <h2>{mode === 'login' ? L('Masuk') : L('Buat akun')}</h2>
+      <p className="muted">{L('Akun lokal di perangkat ini — tanpa layanan eksternal.')}</p>
       <label>Username<input value={username} onChange={(e) => setUsername(e.target.value)} /></label>
-      <label>Kata sandi<input type="password" value={password}
+      <label>{L('Kata sandi')}<input type="password" value={password}
         onChange={(e) => setPassword(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && submit()} /></label>
       {error && <p className="error">{error}</p>}
       <div className="row">
         <button className="primary" onClick={submit}>
-          {mode === 'login' ? 'Masuk' : 'Daftar & masuk'}</button>
+          {mode === 'login' ? L('Masuk') : 'Daftar & masuk'}</button>
         <button onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-          {mode === 'login' ? 'Belum punya akun?' : 'Sudah punya akun?'}</button>
+          {mode === 'login' ? L('Belum punya akun?') : L('Sudah punya akun?')}</button>
       </div>
     </div>
   );
@@ -151,7 +151,7 @@ export default function App() {
           {navItem(t('workflow'), '⬢', { kind: 'agents' }, view.kind === 'agents')}
           {navItem(t('instructions'), '❖', { kind: 'skills' }, view.kind === 'skills')}
           {navItem('Media Lab', '▣', { kind: 'media' }, view.kind === 'media')}
-          {navItem('Video Pendek', '▶', { kind: 'shortvideo' }, view.kind === 'shortvideo')}
+          {navItem(L('Video Pendek'), '▶', { kind: 'shortvideo' }, view.kind === 'shortvideo')}
           {navItem(t('projects'), '▤', { kind: 'projects' }, view.kind === 'projects')}
           {navItem(t('history'), '↺', { kind: 'history' }, view.kind === 'history')}
           {navItem(t('models'), '⬡', { kind: 'models' }, view.kind === 'models')}
@@ -177,24 +177,20 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <button className="icon-btn menu-btn" onClick={() => setSidebarOpen(!sidebarOpen)}
-                  aria-label="Buka menu">☰</button>
+                  aria-label={L('Buka menu')}>☰</button>
           <div className="search">
             <span>⌕</span>
             <input id="ace-search" value={query} placeholder={`${t('searchTools')} (Ctrl+K)`}
                    onChange={(e) => { setQuery(e.target.value); if (view.kind !== 'explore') go({ kind: 'explore' }); }} />
           </div>
-          <button className="icon-btn" aria-label="Ganti tema"
+          <button className="icon-btn" aria-label={L('Ganti tema')}
                   onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
             {theme === 'dark' ? '☀' : '☾'}
           </button>
         </header>
 
         {backend === 'offline' && (
-          <div className="banner warn">
-            Mesin aplikasi belum menyala, jadi fitur AI dan pemrosesan
-            media belum bisa bekerja — tapi kamu tetap bisa menjelajahi
-            semua tools. Untuk menyalakannya: buka folder proyek di
-            komputermu, lalu klik dua kali file <strong>mulai</strong>.
+          <div className="banner warn">{L('Mesin aplikasi belum menyala, jadi fitur AI dan pemrosesan media belum bisa bekerja — tapi kamu tetap bisa menjelajahi semua tools. Untuk menyalakannya: buka folder proyek di komputermu, lalu klik dua kali file')}<strong>{L('mulai')}</strong>.
           </div>
         )}
 
@@ -228,7 +224,7 @@ function ToolCard({ tool, go }: { tool: Tool; go: Go }) {
         <span className={`mode-badge ${tool.execution_mode}`}>{MODE_LABEL[tool.execution_mode]}</span>
       </div>
       <h3>{tool.name}</h3>
-      <p>{tool.description}</p>
+      <p>{toolDescription(tool)}</p>
     </button>
   );
 }
@@ -244,9 +240,9 @@ function QuickUtilities() {
   const readMinutes = Math.max(1, Math.round(words / 180));
   const speakSeconds = Math.round(words / 2.5);
   const readability = !words ? '—'
-    : Number(avgSentence) <= 12 ? 'Sangat mudah dibaca'
-    : Number(avgSentence) <= 18 ? 'Mudah dibaca'
-    : Number(avgSentence) <= 25 ? 'Sedang — pertimbangkan kalimat lebih pendek'
+    : Number(avgSentence) <= 12 ? L('Sangat mudah dibaca')
+    : Number(avgSentence) <= 18 ? L('Mudah dibaca')
+    : Number(avgSentence) <= 25 ? L('Sedang — pertimbangkan kalimat lebih pendek')
     : 'Berat — pecah kalimat panjang';
   const utm = (() => {
     if (!url.trim()) return '';
@@ -257,33 +253,30 @@ function QuickUtilities() {
       if (campaign.trim()) u.searchParams.set('utm_campaign',
         campaign.trim().toLowerCase().replace(/\s+/g, '-'));
       return u.toString();
-    } catch { return 'URL tidak valid.'; }
+    } catch { return L('URL tidak valid.'); }
   })();
-  const disclosure = 'Disclosure: tautan di konten ini adalah tautan affiliate. ' +
-    'Saya dapat komisi bila Anda membeli melalui tautan tersebut, tanpa biaya ' +
-    'tambahan untuk Anda. Harga dan ketersediaan dapat berubah — cek halaman produk.';
+  const disclosure = L('Disclosure: tautan di konten ini adalah tautan affiliate. ') +
+    L('Saya dapat komisi bila Anda membeli melalui tautan tersebut, tanpa biaya ') +
+    L('tambahan untuk Anda. Harga dan ketersediaan dapat berubah — cek halaman produk.');
   return (
     <div className="panel">
-      <h3>Utilitas Cepat Lokal</h3>
-      <p className="muted">Deterministik, tanpa model AI, tanpa internet.</p>
-      <label className="field"><span>Analisis teks / skrip</span>
+      <h3>{L('Utilitas Cepat Lokal')}</h3>
+      <p className="muted">{L('Deterministik, tanpa model AI, tanpa internet.')}</p>
+      <label className="field"><span>{L('Analisis teks / skrip')}</span>
         <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)}
-          placeholder="Tempel skrip atau caption di sini…" /></label>
-      <p className="muted">{words} kata · {sentences} kalimat · rata-rata {avgSentence} kata/kalimat ·
-        ±{readMinutes} menit baca · ±{speakSeconds} detik dibacakan · {readability}</p>
+          placeholder={L('Tempel skrip atau caption di sini…')} /></label>
+      <p className="muted">{words}{L(' kata · ')}{sentences}{L(' kalimat · rata-rata ')}{avgSentence}{L('kata/kalimat · ±')}{readMinutes}{L(' menit baca · ±')}{speakSeconds}{L(' detik dibacakan · ')}{readability}</p>
       <div className="actions wrap">
-        <input className="grow" placeholder="URL produk untuk UTM affiliate"
+        <input className="grow" placeholder={L('URL produk untuk UTM affiliate')}
                value={url} onChange={(e) => setUrl(e.target.value)} />
-        <input placeholder="Nama kampanye" value={campaign}
+        <input placeholder={L('Nama kampanye')} value={campaign}
                onChange={(e) => setCampaign(e.target.value)} />
       </div>
       {utm && <pre className="prompt-box">{utm}</pre>}
       <div className="actions">
-        <button className="btn small" onClick={() => navigator.clipboard.writeText(disclosure)}>
-          Salin Disclosure Affiliate</button>
+        <button className="btn small" onClick={() => navigator.clipboard.writeText(disclosure)}>{L('Salin Disclosure Affiliate')}</button>
         {utm.startsWith('http') && (
-          <button className="btn small" onClick={() => navigator.clipboard.writeText(utm)}>
-            Salin URL UTM</button>)}
+          <button className="btn small" onClick={() => navigator.clipboard.writeText(utm)}>{L('Salin URL UTM')}</button>)}
         {(utm.startsWith('http') || url.trim()) && (
           <button className="btn small" onClick={async () => {
             const target = utm.startsWith('http') ? utm : url.trim();
@@ -296,7 +289,7 @@ function QuickUtilities() {
             const link = document.createElement('a');
             link.href = objUrl; link.download = 'ace-qr.png'; link.click();
             URL.revokeObjectURL(objUrl);
-          }}>Unduh QR Code Link</button>)}
+          }}>{L('Unduh QR Code Link')}</button>)}
       </div>
     </div>
   );
@@ -339,9 +332,9 @@ function Dashboard({ go }: { go: Go }) {
           <div><strong>{tools.length}</strong><span>tools</span></div>
           <div><strong>{studios.length}</strong><span>studio</span></div>
           <div><strong>{tools.length}</strong><span>AI Skills</span></div>
-          <div><strong>{localTools.length}</strong><span>jalan tanpa model</span></div>
+          <div><strong>{localTools.length}</strong><span>{L('jalan tanpa model')}</span></div>
           <div><strong>{ollama?.available ? ollama.models?.length ?? 0 : '—'}</strong>
-               <span>model Ollama terdeteksi</span></div>
+               <span>{L('model Ollama terdeteksi')}</span></div>
         </div>
       </div>
 
@@ -352,12 +345,11 @@ function Dashboard({ go }: { go: Go }) {
             {firstRunBanner()[2]}</button>
         </div>)}
 
-      <h2 className="section-title">Mulai dari sini</h2>
+      <h2 className="section-title">{L('Mulai dari sini')}</h2>
       <ReadinessPanel />
       <h2 className="section-title">{t('startNeed')}</h2>
       <div className="filters">
-        <button className="chip" onClick={() => go({ kind: 'shortvideo' })}>
-          ▶ Buat video pendek dari naskah & gambarku</button>
+        <button className="chip" onClick={() => go({ kind: 'shortvideo' })}>{L('▶ Buat video pendek dari naskah & gambarku')}</button>
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'creator' })}>
           {chipLabel('content', '🎬 Buat konten & caption')}</button>
         <button className="chip" onClick={() => go({ kind: 'media' })}>
@@ -415,10 +407,9 @@ function Dashboard({ go }: { go: Go }) {
             {recent.map((p) => (
               <div key={p.id} className="list-row">
                 <div className="grow"><strong>{p.title}</strong>
-                  <div className="muted small">Terakhir diubah{' '}
-                    {new Date(p.updated_at).toLocaleString('id-ID')}</div></div>
-                <button className="btn small" onClick={() => go({ kind: 'projects' })}>
-                  Buka</button>
+                  <div className="muted small">{L('Terakhir diubah')}{' '}
+                    {new Date(p.updated_at).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')}</div></div>
+                <button className="btn small" onClick={() => go({ kind: 'projects' })}>{L('Buka')}</button>
               </div>))}
           </div>
         </>)}
@@ -437,7 +428,7 @@ function Dashboard({ go }: { go: Go }) {
       </div>
 
       <h2 className="section-title">{t('noModelTools')}</h2>
-      <p className="muted">Tools berikut langsung bekerja sekarang juga — tidak perlu memasang model AI apa pun.</p>
+      <p className="muted">{L('Tools berikut langsung bekerja sekarang juga — tidak perlu memasang model AI apa pun.')}</p>
       <div className="tool-grid">{localTools.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>
       <h2 className="section-title">{t('quickUtils')}</h2>
       <QuickUtilities />
@@ -452,32 +443,28 @@ function Explore({ go, query }: { go: Go; query: string }) {
   const filtered = useMemo(() => tools.filter((t) =>
     (studio === 'all' || t.studio === studio) &&
     (mode === 'all' || t.execution_mode === mode) &&
-    (`${t.name} ${t.description}`.toLowerCase().includes(query.toLowerCase()))),
+    (`${t.name} ${t.description} ${t.description_en ?? ''}`.toLowerCase().includes(query.toLowerCase()))),
   [studio, mode, query]);
   return (
     <section>
       <h1 className="page-title">{t('allTools')}</h1>
-      <p className="muted">Menampilkan {filtered.length} dari {tools.length} tools.
-        Saring berdasarkan studio atau cara kerjanya, atau cari lewat kotak
-        pencarian di atas.</p>
+      <p className="muted">{Lf('Menampilkan {0} dari {1} tools. Saring berdasarkan studio atau cara kerjanya, atau cari lewat kotak pencarian di atas.', filtered.length, tools.length)}</p>
       <div className="filters">
-        <button className={studio === 'all' ? 'chip active' : 'chip'} onClick={() => setStudio('all')}>Semua studio</button>
+        <button className={studio === 'all' ? 'chip active' : 'chip'} onClick={() => setStudio('all')}>{L('Semua studio')}</button>
         {studios.map((s) => (
           <button key={s.id} className={studio === s.id ? 'chip active' : 'chip'}
                   onClick={() => setStudio(s.id)}>{s.icon} {s.name}</button>))}
       </div>
       <div className="filters">
-        {[['all', 'Semua mode'], ['local', 'Lokal tanpa model'], ['llm', 'Model AI lokal'],
-          ['media', 'Olahan media']].map(([value, label]) => (
+        {[['all', L('Semua mode')], ['local', L('Lokal tanpa model')], ['llm', L('Model AI lokal')],
+          ['media', L('Olahan media')]].map(([value, label]) => (
           <button key={value} className={mode === value ? 'chip active' : 'chip'}
                   onClick={() => setMode(value)}>{label}</button>))}
       </div>
       {filtered.length === 0
         ? <div className="empty">
-            <p>Tidak ada tool yang cocok dengan pencarian dan saringanmu.
-              Coba kata yang lebih umum, misalnya "caption" atau "video".</p>
-            <button className="btn small" onClick={() => { setStudio('all'); setMode('all'); }}>
-              Tampilkan semua studio & mode</button>
+            <p>{L('Tidak ada tool yang cocok dengan pencarian dan saringanmu. Coba kata yang lebih umum, misalnya "caption" atau "video".')}</p>
+            <button className="btn small" onClick={() => { setStudio('all'); setMode('all'); }}>{L('Tampilkan semua studio & mode')}</button>
           </div>
         : <div className="tool-grid">{filtered.map((t) => <ToolCard key={t.id} tool={t} go={go} />)}</div>}
     </section>
@@ -488,9 +475,8 @@ function StudioPage({ go, studioId }: { go: Go; studioId: string }) {
   const studio = studioOf(studioId);
   if (!studio) return (
     <div className="empty">
-      <p>Studio yang kamu cari tidak ditemukan.</p>
-      <button className="btn small" onClick={() => go({ kind: 'explore' })}>
-        Lihat semua tools</button>
+      <p>{L('Studio yang kamu cari tidak ditemukan.')}</p>
+      <button className="btn small" onClick={() => go({ kind: 'explore' })}>{L('Lihat semua tools')}</button>
     </div>);
   const studioTools = tools.filter((t) => t.studio === studioId);
   return (
@@ -516,7 +502,7 @@ const SCRIPT_TOOL_IDS = new Set([
 
 function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
   const tool = toolOf(toolId);
-  const [inputs, setInputs] = useState<Record<string, string>>({ language: 'Bahasa Indonesia' });
+  const [inputs, setInputs] = useState<Record<string, string>>({ language: currentLang() === 'en' ? 'English' : 'Bahasa Indonesia' });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ExecuteResult | null>(null);
   const [error, setError] = useState('');
@@ -536,15 +522,14 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
   };
   if (!tool) return (
     <div className="empty">
-      <p>Tool yang kamu cari tidak ditemukan.</p>
-      <button className="btn small" onClick={() => go({ kind: 'explore' })}>
-        Lihat semua tools</button>
+      <p>{L('Tool yang kamu cari tidak ditemukan.')}</p>
+      <button className="btn small" onClick={() => go({ kind: 'explore' })}>{L('Lihat semua tools')}</button>
     </div>);
   const studio = studioOf(tool.studio);
 
   const run = async (save: boolean) => {
     if (!(inputs.brief ?? '').trim()) {
-      setError('Isi dulu kolom brief / topik / bahan utamanya ya.');
+      setError(L('Isi dulu kolom brief / topik / bahan utamanya ya.'));
       return;
     }
     setBusy(true); setError(''); setNotice(''); setPromptPreview('');
@@ -554,14 +539,14 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
         body: JSON.stringify({ inputs, save_to_project: save }),
       });
       setResult(data);
-      if (data.project_id) setNotice('Hasil tersimpan ke Proyek Saya.');
+      if (data.project_id) setNotice(L('Hasil tersimpan ke Proyek Saya.'));
     } catch (e) {
       if (e instanceof ApiError && e.status === 503) {
         const detail = e.detail as { detail: string; rendered_prompt: { system: string; user: string } };
         setError(detail.detail);
         setPromptPreview(`${detail.rendered_prompt.system}\n\n---\n\n${detail.rendered_prompt.user}`);
       } else {
-        setError(e instanceof Error ? e.message : 'Terjadi kesalahan.');
+        setError(e instanceof Error ? e.message : L('Terjadi kesalahan.'));
       }
     } finally { setBusy(false); }
   };
@@ -572,7 +557,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
         `/api/skills/${tool.skill_id}/preview`,
         { method: 'POST', body: JSON.stringify({ inputs }) });
       setPromptPreview(`${data.system}\n\n---\n\n${data.user}`);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal membuat pratinjau.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal membuat pratinjau.')); }
   };
 
   return (
@@ -582,56 +567,51 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
       <div className="tool-head">
         <div>
           <h1 className="page-title">{tool.name}</h1>
-          <p className="muted">{tool.description}</p>
-          <p><strong>Yang kamu dapat:</strong> {tool.deliverable}</p>
+          <p className="muted">{toolDescription(tool)}</p>
+          <p><strong>{L('Yang kamu dapat:')}</strong> {toolDeliverable(tool)}</p>
         </div>
         <span className={`mode-badge ${tool.execution_mode}`}>{MODE_LABEL[tool.execution_mode]}</span>
         <button className="btn small" type="button" onClick={toggleFav}>
-          {isFav ? '⭐ Favorit' : '☆ Jadikan favorit'}</button>
+          {isFav ? L('⭐ Favorit') : L('☆ Jadikan favorit')}</button>
       </div>
       <div className="banner info">{MODE_HELP[tool.execution_mode]}
         {tool.execution_mode === 'media' && (
-          <> <button className="link-btn inline" onClick={() => go({ kind: 'media' })}>
-            Buka Media Lab →</button></>)}
+          <> <button className="link-btn inline" onClick={() => go({ kind: 'media' })}>{L('Buka Media Lab →')}</button></>)}
         {SCRIPT_TOOL_IDS.has(tool.id) && (
-          <> Setelah naskahnya jadi, klik <strong>Kirim ke Video
-          Pendek</strong> di panel Hasil — naskahnya langsung terisi di
-          alur Video Pendek, tinggal tambah gambar dan musik latar.</>)}
+          <>{L(' Setelah naskahnya jadi, klik ')}<strong>{L('Kirim ke Video Pendek')}</strong>{L('di panel Hasil — naskahnya langsung terisi di alur Video Pendek, tinggal tambah gambar dan musik latar.')}</>)}
       </div>
 
       <div className="workspace">
         <form className="panel" noValidate onSubmit={(e) => { e.preventDefault(); run(false); }}>
-          <p className="muted small">Ceritakan kebutuhanmu dengan kata-katamu sendiri —
-            makin jelas ceritanya (untuk siapa, gaya apa, tujuannya apa),
-            makin bagus hasilnya. Kolom bertanda * wajib diisi.</p>
+          <p className="muted small">{L('Ceritakan kebutuhanmu dengan kata-katamu sendiri — makin jelas ceritanya (untuk siapa, gaya apa, tujuannya apa), makin bagus hasilnya. Kolom bertanda * wajib diisi.')}</p>
           <div className="actions">
             <button className="btn small" type="button" onClick={() => {
               const examples: Record<string, string> = {
-                creator: 'Konten TikTok 30 detik tentang kopi rumahan untuk pemula, gaya santai dan lucu, tujuan: penonton menyimpan video ini.',
-                clipper: 'Video podcast 45 menit tentang bisnis kuliner, cari momen paling menarik untuk klip vertikal 30-60 detik.',
-                affiliate: 'Produk: botol minum 1 liter, bahan stainless, harga Rp89.000, garansi 1 tahun. Target: pekerja kantoran. Jangan menambah klaim di luar fakta ini.',
-                music: 'Lagu pop akustik ceria tentang semangat pagi, tempo sedang, untuk video motivasi 1 menit.',
-                design: 'Poster promo kedai kopi: diskon 20% setiap Senin, warna hangat cokelat-krem, gaya minimalis.',
-                writing: 'Email sopan ke pelanggan tentang keterlambatan pengiriman 2 hari karena cuaca, sertakan permintaan maaf dan solusi.',
+                creator: L('Konten TikTok 30 detik tentang kopi rumahan untuk pemula, gaya santai dan lucu, tujuan: penonton menyimpan video ini.'),
+                clipper: L('Video podcast 45 menit tentang bisnis kuliner, cari momen paling menarik untuk klip vertikal 30-60 detik.'),
+                affiliate: L('Produk: botol minum 1 liter, bahan stainless, harga Rp89.000, garansi 1 tahun. Target: pekerja kantoran. Jangan menambah klaim di luar fakta ini.'),
+                music: L('Lagu pop akustik ceria tentang semangat pagi, tempo sedang, untuk video motivasi 1 menit.'),
+                design: L('Poster promo kedai kopi: diskon 20% setiap Senin, warna hangat cokelat-krem, gaya minimalis.'),
+                writing: L('Email sopan ke pelanggan tentang keterlambatan pengiriman 2 hari karena cuaca, sertakan permintaan maaf dan solusi.'),
               };
               setInputs({ ...inputs, brief: examples[tool.studio] ?? examples.creator });
-            }}>✨ Isi contoh, tinggal ubah</button>
+            }}>{L('✨ Isi contoh, tinggal ubah')}</button>
           </div>
           {tool.inputs.map((input) => (
             <label key={input.name} className="field">
-              <span>{input.label}{input.required ? ' *' : ''}</span>
+              <span>{L(input.label)}{input.required ? ' *' : ''}</span>
               {input.type === 'textarea' ? (
                 <textarea rows={input.name === 'brief' ? 6 : 3} required={input.required}
-                  placeholder={input.placeholder} value={inputs[input.name] ?? ''}
+                  placeholder={input.placeholder ? L(input.placeholder) : undefined} value={inputs[input.name] ?? ''}
                   onChange={(e) => setInputs({ ...inputs, [input.name]: e.target.value })} />
               ) : input.type === 'select' ? (
                 <select value={inputs[input.name] ?? ''}
                         onChange={(e) => setInputs({ ...inputs, [input.name]: e.target.value })}>
-                  <option value="">— pilih —</option>
-                  {input.options?.map((o) => <option key={o} value={o}>{o}</option>)}
+                  <option value="">{L('— pilih —')}</option>
+                  {input.options?.map((o) => <option key={o} value={o}>{L(o)}</option>)}
                 </select>
               ) : (
-                <input placeholder={input.placeholder} value={inputs[input.name] ?? ''}
+                <input placeholder={input.placeholder ? L(input.placeholder) : undefined} value={inputs[input.name] ?? ''}
                        onChange={(e) => setInputs({ ...inputs, [input.name]: e.target.value })} />
               )}
             </label>
@@ -639,33 +619,30 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
           <div className="actions">
             <button className="btn primary" disabled={busy} type="submit">
               {busy ? t('making') : t('makeResult')}</button>
-            <button className="btn" disabled={busy} type="button" onClick={() => run(true)}>
-              Buat + Simpan ke Proyek</button>
-            <button className="btn ghost" type="button" onClick={preview}>Lihat Prompt (untuk pengguna lanjut)</button>
+            <button className="btn" disabled={busy} type="button" onClick={() => run(true)}>{L('Buat + Simpan ke Proyek')}</button>
+            <button className="btn ghost" type="button" onClick={preview}>{L('Lihat Prompt (untuk pengguna lanjut)')}</button>
           </div>
-          <p className="muted small">Tool ini punya instruksi khusus sendiri
-            yang bisa kamu lihat dan ubah di menu Instruksi Tool.</p>
+          <p className="muted small">{L('Tool ini punya instruksi khusus sendiri yang bisa kamu lihat dan ubah di menu Instruksi Tool.')}</p>
         </form>
 
         <div className="panel output-panel">
           <div className="output-head">
-            <h3>Hasil</h3>
+            <h3>{L('Hasil')}</h3>
             {result && (
               <div className="actions">
                 <button className="btn small" onClick={() => {
-                  navigator.clipboard.writeText(result.output); setNotice('Hasil disalin.');
-                }}>Salin</button>
+                  navigator.clipboard.writeText(result.output); setNotice(L('Hasil disalin.'));
+                }}>{L('Salin')}</button>
                 <button className="btn small"
-                        onClick={() => downloadText(`${tool.id}.md`, result.output)}>Unduh .md</button>
+                        onClick={() => downloadText(`${tool.id}.md`, result.output)}>{L('Unduh .md')}</button>
                 <button className="btn small"
-                        onClick={() => downloadText(`${tool.id}.txt`, result.output, 'text/plain')}>
-                  Unduh .txt</button>
+                        onClick={() => downloadText(`${tool.id}.txt`, result.output, 'text/plain')}>{L('Unduh .txt')}</button>
                 {SCRIPT_TOOL_IDS.has(tool.id) && (
                   <button className="btn small primary" onClick={() => {
                     const extracted = extractScriptForShortVideo(result.output);
                     go({ kind: 'shortvideo', script: extracted.script,
                          title: extracted.title, fromTool: tool.name });
-                  }}>Kirim ke Video Pendek</button>)}
+                  }}>{L('Kirim ke Video Pendek')}</button>)}
               </div>)}
           </div>
           {notice && <div className="banner ok">{notice}</div>}
@@ -673,27 +650,22 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
           {result ? (
             <>
               <p className="muted small">{result.provider === 'local-rule-based'
-                ? 'Dibuat di perangkatmu dengan aturan tetap (bukan AI)'
+                ? L('Dibuat di perangkatmu dengan aturan tetap (bukan AI)')
                 : result.provider === 'media-lab'
-                  ? 'Petunjuk olah file di Media Lab (bukan hasil karangan)'
+                  ? L('Petunjuk olah file di Media Lab (bukan hasil karangan)')
                   : `Dibuat model AI lokal${result.model && result.model !== '-' ? ` (${result.model})` : ''}`}</p>
               <Markdown text={result.output} />
             </>
-          ) : !error && <div className="empty">Hasilmu akan muncul di sini.
-            Isi kolom di sebelah kiri, lalu klik "Buat Hasilnya".
-            Hasil bisa disalin, diunduh, atau disimpan sebagai proyek.</div>}
+          ) : !error && <div className="empty">{L('Hasilmu akan muncul di sini. Isi kolom di sebelah kiri, lalu klik "Buat Hasilnya". Hasil bisa disalin, diunduh, atau disimpan sebagai proyek.')}</div>}
           {promptPreview && !result && SCRIPT_TOOL_IDS.has(tool.id) && (
-            <p className="muted small">Ini baru prompt panduannya, belum
-              naskah jadi — jadi belum ada yang dikirim ke Video Pendek.
-              Tombol “Kirim ke Video Pendek” muncul setelah naskah nyata
-              dibuat dengan model AI lokalmu.</p>)}
+            <p className="muted small">{L('Ini baru prompt panduannya, belum naskah jadi — jadi belum ada yang dikirim ke Video Pendek. Tombol “Kirim ke Video Pendek” muncul setelah naskah nyata dibuat dengan model AI lokalmu.')}</p>)}
           {promptPreview && (
             <details open={!result}>
-              <summary>Prompt yang dirender untuk model</summary>
+              <summary>{L('Prompt yang dirender untuk model')}</summary>
               <pre className="prompt-box">{promptPreview}</pre>
               <button className="btn small" onClick={() => {
                 navigator.clipboard.writeText(promptPreview); setNotice('Prompt disalin.');
-              }}>Salin prompt</button>
+              }}>{L('Salin prompt')}</button>
             </details>)}
         </div>
       </div>
@@ -720,7 +692,7 @@ function SkillsPage({ go }: { go: Go }) {
   const load = useCallback(() => {
     api<{ skills: SkillSummary[] }>('/api/skills')
       .then((d) => setSkills(d.skills))
-      .catch(() => setError('Mesin aplikasi belum menyala — daftar instruksi tool tidak bisa dimuat. Nyalakan lewat file mulai di folder proyek.'));
+      .catch(() => setError(L('Mesin aplikasi belum menyala — daftar instruksi tool tidak bisa dimuat. Nyalakan lewat file mulai di folder proyek.')));
   }, []);
   useEffect(load, [load]);
 
@@ -742,10 +714,10 @@ function SkillsPage({ go }: { go: Go }) {
       setDetail({ ...detail, instructions: draft });
       setEditing(false);
       loadVersions(detail.id);
-      setNotice(result.valid ? 'Instruksi skill tersimpan & valid.'
-                             : 'Tersimpan, tetapi skill kini tidak valid — periksa manifest.');
+      setNotice(result.valid ? L('Instruksi skill tersimpan & valid.')
+                             : L('Tersimpan, tetapi skill kini tidak valid — periksa manifest.'));
       load();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal menyimpan.')); }
   };
   const exportAll = async () => {
     const data = await api('/api/skills/export');
@@ -762,9 +734,9 @@ function SkillsPage({ go }: { go: Go }) {
           ok += 1;
         } catch { /* skill duplikat/tidak valid dilewati, dilaporkan di bawah */ }
       }
-      setError(ok ? '' : 'Tidak ada skill baru yang terimpor (mungkin sudah ada atau tidak valid).');
+      setError(ok ? '' : L('Tidak ada skill baru yang terimpor (mungkin sudah ada atau tidak valid).'));
       load();
-    } catch { setError('File impor bukan JSON yang valid.'); }
+    } catch { setError(L('File impor bukan JSON yang valid.')); }
   };
 
   const filtered = skills.filter((s) =>
@@ -772,15 +744,13 @@ function SkillsPage({ go }: { go: Go }) {
   return (
     <section>
       <h1 className="page-title">{t('instructions')}</h1>
-      <p className="muted">Marketplace lokal: {skills.length} skill deklaratif (manifest YAML +
-        instruksi Markdown, tanpa kode yang bisa dieksekusi). Impor/ekspor untuk berbagi dengan komunitas.</p>
+      <p className="muted">{L('Marketplace lokal: ')}{skills.length}{L(' skill deklaratif (manifest YAML + instruksi Markdown, tanpa kode yang bisa dieksekusi). Impor/ekspor untuk berbagi dengan komunitas.')}</p>
       {error && <div className="banner warn">{error}</div>}
       <div className="actions wrap">
-        <input className="grow" placeholder="Cari skill…" value={query}
+        <input className="grow" placeholder={L('Cari skill…')} value={query}
                onChange={(e) => setQuery(e.target.value)} />
-        <button className="btn" onClick={exportAll}>Ekspor Semua Skill (.json)</button>
-        <label className="btn file-btn">Impor Skill
-          <input type="file" accept=".json" hidden
+        <button className="btn" onClick={exportAll}>{L('Ekspor Semua Skill (.json)')}</button>
+        <label className="btn file-btn">{L('Impor Skill')}<input type="file" accept=".json" hidden
                  onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
         </label>
       </div>
@@ -789,42 +759,40 @@ function SkillsPage({ go }: { go: Go }) {
           <div className="output-head">
             <h3>{detail.name} <span className="muted">v{detail.version}</span></h3>
             <div className="actions">
-              <button className="btn small" onClick={() => go({ kind: 'tool', id: detail.tool_id })}>
-                Buka Tool</button>
-              <button className="btn small ghost" onClick={() => setDetail(null)}>Tutup</button>
+              <button className="btn small" onClick={() => go({ kind: 'tool', id: detail.tool_id })}>{L('Buka Tool')}</button>
+              <button className="btn small ghost" onClick={() => setDetail(null)}>{L('Tutup')}</button>
             </div>
           </div>
-          <p className="muted">Izin: {detail.permissions.join(', ') || '—'} · Mode: {detail.execution_mode}</p>
+          <p className="muted">{L('Izin: ')}{detail.permissions.join(', ') || '—'}{L(' · Mode: ')}{detail.execution_mode}</p>
           {notice && <div className="banner ok">{notice}</div>}
           {editing ? (
             <>
-              <label className="field"><span>Instruksi skill (Markdown) — manifest & izin tidak berubah</span>
+              <label className="field"><span>{L('Instruksi skill (Markdown) — manifest & izin tidak berubah')}</span>
                 <textarea rows={18} value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
               <div className="actions">
-                <button className="btn primary" onClick={saveInstructions}>Simpan Instruksi</button>
-                <button className="btn ghost" onClick={() => { setDraft(detail.instructions); setEditing(false); }}>
-                  Batal</button>
+                <button className="btn primary" onClick={saveInstructions}>{L('Simpan Instruksi')}</button>
+                <button className="btn ghost" onClick={() => { setDraft(detail.instructions); setEditing(false); }}>{L('Batal')}</button>
               </div>
             </>
           ) : (
             <>
               <pre className="prompt-box">{detail.instructions}</pre>
-              <button className="btn" onClick={() => setEditing(true)}>Edit Instruksi Skill</button>
+              <button className="btn" onClick={() => setEditing(true)}>{L('Edit Instruksi Skill')}</button>
               {versions.length > 0 && (
                 <>
-                  <h4>Riwayat versi instruksi</h4>
+                  <h4>{L('Riwayat versi instruksi')}</h4>
                   <div className="list">
                     {versions.map((v) => (
                       <div key={v.id} className="list-row">
                         <div className="grow muted small">
-                          {new Date(v.created_at).toLocaleString('id-ID')} ·{' '}
+                          {new Date(v.created_at).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')} ·{' '}
                           {v.instructions.slice(0, 80)}…</div>
                         <button className="btn small" onClick={async () => {
                           await api(`/api/skills/${detail.id}/versions/${v.id}/restore`,
                                     { method: 'POST' });
                           showDetail(detail.id);
-                          setNotice('Versi lama dipulihkan (versi sebelumnya tetap terarsip).');
-                        }}>Pulihkan</button>
+                          setNotice(L('Versi lama dipulihkan (versi sebelumnya tetap terarsip).'));
+                        }}>{L('Pulihkan')}</button>
                       </div>))}
                   </div>
                 </>)}
@@ -837,12 +805,12 @@ function SkillsPage({ go }: { go: Go }) {
             <div className="grow">
               <strong>{s.name}</strong>
               <div className="muted small">{s.id} · v{s.version} · {s.studio}
-                {!s.valid && <span className="danger"> · TIDAK VALID: {s.errors.join('; ')}</span>}</div>
-              <div className="muted small">{s.description}</div>
+                {!s.valid && <span className="danger">{L(' · TIDAK VALID: ')}{s.errors.join('; ')}</span>}</div>
+              <div className="muted small">{L(s.description)}</div>
             </div>
-            <button className="btn small" onClick={() => showDetail(s.id)}>Instruksi</button>
+            <button className="btn small" onClick={() => showDetail(s.id)}>{L('Instruksi')}</button>
             <button className={`btn small ${s.enabled ? '' : 'ghost'}`} onClick={() => toggle(s.id)}>
-              {s.enabled ? 'Aktif' : 'Nonaktif'}</button>
+              {s.enabled ? L('Aktif') : L('Nonaktif')}</button>
           </div>
         ))}
       </div>
@@ -883,9 +851,9 @@ function AgentsPage({ go }: { go: Go }) {
     setError('');
     try {
       await api('/api/workflows', { method: 'POST', body: JSON.stringify({
-        name: name || 'Workflow tanpa nama', steps: steps.map((skill_id) => ({ skill_id })) }) });
+        name: name || L('Workflow tanpa nama'), steps: steps.map((skill_id) => ({ skill_id })) }) });
       setName(''); setSteps([]); load();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan workflow.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal menyimpan workflow.')); }
   };
   type Manual = { workflow: Workflow; index: number; brief: string; output: string };
   const [manual, setManual] = useState<Manual | null>(null);
@@ -895,10 +863,10 @@ function AgentsPage({ go }: { go: Go }) {
       const skillId = workflow.steps[index].skill_id;
       const data = await api<{ output: string }>(`/api/skills/${skillId}/execute`, {
         method: 'POST',
-        body: JSON.stringify({ inputs: { brief: stepBrief, language: 'Bahasa Indonesia' } }) });
+        body: JSON.stringify({ inputs: { brief: stepBrief, language: currentLang() === 'en' ? 'English' : 'Bahasa Indonesia' } }) });
       setManual({ workflow, index, brief: stepBrief, output: data.output });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Langkah gagal.');
+      setError(e instanceof Error ? e.message : L('Langkah gagal.'));
       setManual(null);
     } finally { setBusy(false); }
   };
@@ -921,9 +889,9 @@ function AgentsPage({ go }: { go: Go }) {
     setBusy(true); setResults([]); setError('');
     try {
       const data = await api<{ results: typeof results }>(`/api/workflows/${id}/run`, {
-        method: 'POST', body: JSON.stringify({ inputs: { brief, language: 'Bahasa Indonesia' }, mode: wfMode, retries: 1 }) });
+        method: 'POST', body: JSON.stringify({ inputs: { brief, language: currentLang() === 'en' ? 'English' : 'Bahasa Indonesia' }, mode: wfMode, retries: 1 }) });
       setResults(data.results);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Workflow gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Workflow gagal.')); }
     finally { setBusy(false); }
   };
   const move = (index: number, dir: number) => {
@@ -937,36 +905,33 @@ function AgentsPage({ go }: { go: Go }) {
   return (
     <section>
       <h1 className="page-title">{t('workflow')}</h1>
-      <p className="muted">Satu klik, banyak pekerjaan selesai berurutan. Rangkai
-        beberapa tool jadi satu alur otomatis — hasil langkah pertama jadi
-        bahan langkah berikutnya. Contoh: Ide Konten → Hook → Caption →
-        Hashtag. Mulai dari contoh siap pakai di bawah, atau buat sendiri.</p>
+      <p className="muted">{L('Satu klik, banyak pekerjaan selesai berurutan. Rangkai beberapa tool jadi satu alur otomatis — hasil langkah pertama jadi bahan langkah berikutnya. Contoh: Ide Konten → Hook → Caption → Hashtag. Mulai dari contoh siap pakai di bawah, atau buat sendiri.')}</p>
       {error && <div className="banner warn">{error}</div>}
       <div className="workspace">
         <div className="panel">
-          <h3 id="ace-workflow-templates">Cara tercepat: contoh alur &amp; runbook tim siap pakai</h3>
+          <h3 id="ace-workflow-templates">{L('Cara tercepat: contoh alur & runbook tim siap pakai')}</h3>
           <div className="list">
             {templates.map((tpl) => (
               <div key={tpl.id} className="list-row">
-                <div className="grow"><strong>{tpl.name}</strong>
-                  <div className="muted small">{tpl.description} ({tpl.steps.length} langkah)</div></div>
+                <div className="grow"><strong>{L(tpl.name)}</strong>
+                  <div className="muted small">{L(tpl.description)} ({tpl.steps.length} {L('langkah')})</div></div>
                 <button className="btn small" onClick={() => {
                   setName(tpl.name); setSteps(tpl.steps);
-                }}>Pakai</button>
+                }}>{L('Pakai')}</button>
               </div>))}
           </div>
-          <h3>Atau buat alurmu sendiri</h3>
-          <label className="field"><span>Nama workflow</span>
+          <h3>{L('Atau buat alurmu sendiri')}</h3>
+          <label className="field"><span>{L('Nama workflow')}</span>
             <input value={name} onChange={(e) => setName(e.target.value)}
-                   placeholder="Mis. Pipeline konten TikTok" /></label>
-          <label className="field"><span>Tambah langkah (pilih tool)</span>
+                   placeholder={L('Mis. Pipeline konten TikTok')} /></label>
+          <label className="field"><span>{L('Tambah langkah (pilih tool)')}</span>
             <div className="actions">
               <select className="grow" value={pick} onChange={(e) => setPick(e.target.value)}>
-                <option value="">— pilih tool —</option>
+                <option value="">{L('— pilih tool —')}</option>
                 {skills.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
               <button className="btn" disabled={!pick}
-                      onClick={() => { setSteps([...steps, pick]); setPick(''); }}>Tambah</button>
+                      onClick={() => { setSteps([...steps, pick]); setPick(''); }}>{L('Tambah')}</button>
             </div></label>
           <ol className="steps">
             {steps.map((skillId, i) => (
@@ -975,30 +940,29 @@ function AgentsPage({ go }: { go: Go }) {
                 <button className="btn small ghost" onClick={() => move(i, -1)}>↑</button>
                 <button className="btn small ghost" onClick={() => move(i, 1)}>↓</button>
                 <button className="btn small ghost"
-                        onClick={() => setSteps(steps.filter((_, j) => j !== i))}>Hapus</button>
+                        onClick={() => setSteps(steps.filter((_, j) => j !== i))}>{L('Hapus')}</button>
               </li>))}
           </ol>
-          {steps.length === 0 && <div className="empty">Belum ada langkah. Pilih tool di atas lalu klik Tambah — urutan dari atas ke bawah adalah urutan pengerjaannya.</div>}
-          <button className="btn primary" disabled={steps.length === 0} onClick={save}>
-            Simpan Alur Ini</button>
+          {steps.length === 0 && <div className="empty">{L('Belum ada langkah. Pilih tool di atas lalu klik Tambah — urutan dari atas ke bawah adalah urutan pengerjaannya.')}</div>}
+          <button className="btn primary" disabled={steps.length === 0} onClick={save}>{L('Simpan Alur Ini')}</button>
         </div>
 
         <div className="panel">
-          <h3>Jalankan alur</h3>
-          <label className="field"><span>Cara menjalankan</span>
+          <h3>{L('Jalankan alur')}</h3>
+          <label className="field"><span>{L('Cara menjalankan')}</span>
             <select value={wfMode} onChange={(e) => setWfMode(e.target.value)}>
-              <option value="sequential">Berurutan — output langkah jadi brief berikutnya</option>
-              <option value="parallel">Paralel — semua agent dari brief yang sama</option>
-              <option value="manual">Manual — setujui/edit output tiap langkah</option>
+              <option value="sequential">{L('Berurutan — output langkah jadi brief berikutnya')}</option>
+              <option value="parallel">{L('Paralel — semua agent dari brief yang sama')}</option>
+              <option value="manual">{L('Manual — setujui/edit output tiap langkah')}</option>
             </select></label>
-          <label className="field"><span>Ceritakan kebutuhanmu (bahan langkah pertama)</span>
+          <label className="field"><span>{L('Ceritakan kebutuhanmu (bahan langkah pertama)')}</span>
             <textarea rows={4} value={brief} onChange={(e) => setBrief(e.target.value)}
-              placeholder="Mis. ide konten tentang kopi rumahan untuk pemula" /></label>
+              placeholder={L('Mis. ide konten tentang kopi rumahan untuk pemula')} /></label>
           <div className="list">
             {workflows.map((w) => (
               <div key={w.id} className="list-row">
                 <div className="grow"><strong>{w.name}</strong>
-                  <div className="muted small">{w.steps.length} langkah: {w.steps
+                  <div className="muted small">{w.steps.length}{L(' langkah: ')}{w.steps
                     .map((s) => skills.find((k) => k.id === s.skill_id)?.name ?? s.skill_id)
                     .join(' → ')}</div></div>
                 <button className="btn small primary" disabled={busy || !brief.trim()}
@@ -1008,76 +972,69 @@ function AgentsPage({ go }: { go: Go }) {
                   if (!mins || mins < 5) return;
                   await api('/api/schedules', { method: 'POST', body: JSON.stringify({
                     workflow_id: w.id, interval_minutes: mins,
-                    inputs: { brief, language: 'Bahasa Indonesia' } }) });
+                    inputs: { brief, language: currentLang() === 'en' ? 'English' : 'Bahasa Indonesia' } }) });
                   load();
-                }}>Jadwalkan</button>
+                }}>{L('Jadwalkan')}</button>
                 <button className="btn small ghost" onClick={async () => {
                   await api(`/api/workflows/${w.id}`, { method: 'DELETE' }); load();
-                }}>Hapus</button>
+                }}>{L('Hapus')}</button>
               </div>))}
             {workflows.length === 0 && (
               <div className="empty">
-                <p>Belum ada alur otomatis tersimpan. Susun langkahmu di
-                  pembuat alur di atas, atau mulai dari contoh siap pakai.</p>
+                <p>{L('Belum ada alur otomatis tersimpan. Susun langkahmu di pembuat alur di atas, atau mulai dari contoh siap pakai.')}</p>
                 <button className="btn small" onClick={() =>
-                  document.getElementById('ace-workflow-templates')?.scrollIntoView({ behavior: 'smooth' })}>
-                  Lihat contoh alur siap pakai</button>
+                  document.getElementById('ace-workflow-templates')?.scrollIntoView({ behavior: 'smooth' })}>{L('Lihat contoh alur siap pakai')}</button>
               </div>)}
           </div>
-          <h3>Antrean terjadwal</h3>
+          <h3>{L('Antrean terjadwal')}</h3>
           <div className="list">
             {schedules.map((s) => (
               <div key={s.id} className="list-row">
                 <div className="grow">
                   <strong>{workflows.find((w) => w.id === s.workflow_id)?.name ?? s.workflow_id}</strong>
-                  <div className="muted small">tiap {s.interval_minutes} menit · berikutnya{' '}
-                    {new Date(s.next_run_at).toLocaleString('id-ID')}
-                    {s.last_status ? ` · terakhir: ${s.last_status}` : ''}</div>
+                  <div className="muted small">{L('tiap ')}{s.interval_minutes}{L(' menit · berikutnya')}{' '}
+                    {new Date(s.next_run_at).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')}
+                    {s.last_status ? Lf(' · terakhir: {0}', L(s.last_status)) : ''}</div>
                 </div>
                 <button className="btn small" onClick={async () => {
                   await api(`/api/schedules/${s.id}/toggle`, { method: 'POST' }); load();
-                }}>{s.enabled ? 'Jeda' : 'Aktifkan'}</button>
+                }}>{s.enabled ? L('Jeda') : L('Aktifkan')}</button>
                 <button className="btn small ghost" onClick={async () => {
                   await api(`/api/schedules/${s.id}`, { method: 'DELETE' }); load();
-                }}>Hapus</button>
+                }}>{L('Hapus')}</button>
               </div>))}
             {schedules.length === 0 && (
-              <div className="empty">Belum ada jadwal. Setelah alur otomatis
-                tersimpan, klik tombol "Jadwalkan" pada alur itu supaya
-                berjalan sendiri secara berkala.</div>)}
+              <div className="empty">{L('Belum ada jadwal. Setelah alur otomatis tersimpan, klik tombol "Jadwalkan" pada alur itu supaya berjalan sendiri secara berkala.')}</div>)}
           </div>
         </div>
       </div>
       {manual && (
         <div className="panel">
-          <h3>Persetujuan langkah {manual.index + 1}/{manual.workflow.steps.length}:{' '}
+          <h3>{L('Persetujuan langkah ')}{manual.index + 1}/{manual.workflow.steps.length}:{' '}
             {skills.find((s) => s.id === manual.workflow.steps[manual.index].skill_id)?.name
               ?? manual.workflow.steps[manual.index].skill_id}</h3>
-          <p className="muted">Periksa dan edit hasil ini. Versi yang Anda setujui
-            menjadi brief langkah berikutnya.</p>
-          <label className="field"><span>Output langkah (bisa diedit)</span>
+          <p className="muted">{L('Periksa dan edit hasil ini. Versi yang Anda setujui menjadi brief langkah berikutnya.')}</p>
+          <label className="field"><span>{L('Output langkah (bisa diedit)')}</span>
             <textarea rows={12} value={manual.output}
                       onChange={(e) => setManual({ ...manual, output: e.target.value })} /></label>
           <div className="actions wrap">
             <button className="btn primary" disabled={busy} onClick={approveManual}>
               {manual.index + 1 >= manual.workflow.steps.length
-                ? 'Setujui & Selesai' : 'Setujui & Lanjut'}</button>
+                ? L('Setujui & Selesai') : L('Setujui & Lanjut')}</button>
             <button className="btn" disabled={busy}
-                    onClick={() => runManualStep(manual.workflow, manual.index, manual.brief)}>
-              Ulangi Langkah</button>
-            <button className="btn ghost" disabled={busy} onClick={() => setManual(null)}>
-              Berhenti</button>
+                    onClick={() => runManualStep(manual.workflow, manual.index, manual.brief)}>{L('Ulangi Langkah')}</button>
+            <button className="btn ghost" disabled={busy} onClick={() => setManual(null)}>{L('Berhenti')}</button>
           </div>
         </div>)}
       {results.map((r) => (
         <div key={r.step} className="panel">
-          <h3>Langkah {r.step}: {skills.find((s) => s.id === r.skill_id)?.name ?? r.skill_id}
+          <h3>{L('Langkah ')}{r.step}: {skills.find((s) => s.id === r.skill_id)?.name ?? r.skill_id}
             <span className={`mode-badge ${r.status === 'completed' ? 'local' : 'media'}`}>
-              {r.status === 'completed' ? 'selesai' : 'gagal'}</span></h3>
+              {r.status === 'completed' ? L('selesai') : L('gagal')}</span></h3>
           {r.output ? <Markdown text={r.output} />
             : <p className="muted">{typeof r.error === 'object' && r.error !== null &&
                 'detail' in (r.error as Record<string, unknown>)
-                ? String((r.error as Record<string, unknown>).detail) : 'Langkah gagal.'}</p>}
+                ? L(String((r.error as Record<string, unknown>).detail)) : L('Langkah gagal.')}</p>}
         </div>))}
     </section>
   );
@@ -1098,7 +1055,7 @@ function ProjectsPage({ go }: { go: Go }) {
     await api('/api/projects', { method: 'POST', body: JSON.stringify({
       title: tpl.title, studio: tpl.studio, tool_id: 'template',
       content: tpl.content, tags: tpl.tags }) });
-    setNotice(`Proyek dari template "${tpl.title}" dibuat.`); load();
+    setNotice(Lf('Proyek dari template "{0}" dibuat.', L(tpl.title))); load();
   };
   const [selected, setSelected] = useState<Project | null>(null);
   const [notice, setNotice] = useState('');
@@ -1125,18 +1082,18 @@ function ProjectsPage({ go }: { go: Go }) {
   return (
     <section>
       <h1 className="page-title">{t('projects')}</h1>
-      <p className="muted">Semua hasil kerjamu tersimpan aman di perangkat ini — tidak ada yang dikirim ke internet. Klik Buka untuk mengedit, perubahan tersimpan otomatis.</p>
+      <p className="muted">{L('Semua hasil kerjamu tersimpan aman di perangkat ini — tidak ada yang dikirim ke internet. Klik Buka untuk mengedit, perubahan tersimpan otomatis.')}</p>
       {notice && <div className="banner ok">{notice}</div>}
       <div className="actions wrap" style={{ marginBottom: 12 }}>
-        <span className="muted">Mulai proyek baru dari contoh:</span>
+        <span className="muted">{L('Mulai proyek baru dari contoh:')}</span>
         {templates.map((tpl) => (
           <button key={tpl.id} className="btn small" onClick={() => useTemplate(tpl)}>
-            {tpl.title}</button>))}
+            {L(tpl.title)}</button>))}
       </div>
       {tagFilter && (
-        <div className="banner info">Filter tag: #{tagFilter}{' '}
-          <button className="link-btn inline" onClick={() => setTagFilter('')}>hapus filter</button></div>)}
-      <input className="grow" placeholder="Cari proyek (judul/isi/studio/tag)…" value={query}
+        <div className="banner info">{L('Filter tag: #')}{tagFilter}{' '}
+          <button className="link-btn inline" onClick={() => setTagFilter('')}>{L('hapus filter')}</button></div>)}
+      <input className="grow" placeholder={L('Cari proyek (judul/isi/studio/tag)…')} value={query}
              onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 12, width: '100%' }} />
       <div className="workspace">
         <div className="list">
@@ -1145,52 +1102,47 @@ function ProjectsPage({ go }: { go: Go }) {
             && (!tagFilter || (p.tags ?? []).includes(tagFilter))).map((p) => (
             <div key={p.id} className="list-row">
               <div className="grow"><strong>{p.title}</strong>
-                <div className="muted small">{p.studio} · {new Date(p.updated_at).toLocaleString('id-ID')}
+                <div className="muted small">{p.studio} · {new Date(p.updated_at).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')}
                   {(p.tags ?? []).map((tag) => (
                     <button key={tag} className="link-btn inline" style={{ marginLeft: 6 }}
                             onClick={() => setTagFilter(tag)}>#{tag}</button>))}</div></div>
-              <button className="btn small" onClick={() => setSelected(p)}>Buka</button>
+              <button className="btn small" onClick={() => setSelected(p)}>{L('Buka')}</button>
               <button className="btn small ghost" onClick={async () => {
                 await api(`/api/projects/${p.id}`, { method: 'DELETE' });
                 if (selected?.id === p.id) setSelected(null); load();
-              }}>Hapus</button>
+              }}>{L('Hapus')}</button>
             </div>))}
           {projects.length === 0 && (
             <div className="empty">
-              <p>Belum ada proyek tersimpan. Cara termudah: buka tool,
-                buat hasilnya, lalu pilih "Buat + Simpan ke Proyek".
-                Atau mulai dari contoh proyek di atas.</p>
-              <button className="btn small" onClick={() => go({ kind: 'explore' })}>
-                Jelajahi tools</button>
+              <p>{L('Belum ada proyek tersimpan. Cara termudah: buka tool, buat hasilnya, lalu pilih "Buat + Simpan ke Proyek". Atau mulai dari contoh proyek di atas.')}</p>
+              <button className="btn small" onClick={() => go({ kind: 'explore' })}>{L('Jelajahi tools')}</button>
             </div>)}
         </div>
         <div className="panel">
           {selected ? (
             <>
-              <label className="field"><span>Judul</span>
+              <label className="field"><span>{L('Judul')}</span>
                 <input value={selected.title}
                        onChange={(e) => edit({ title: e.target.value })} /></label>
-              <label className="field"><span>Tag (pisahkan koma, mis. tiktok, kopi, klien-a)</span>
+              <label className="field"><span>{L('Tag (pisahkan koma, mis. tiktok, kopi, klien-a)')}</span>
                 <input value={(selected.tags ?? []).join(', ')}
                        onChange={(e) => edit({ tags: e.target.value.split(',')
                          .map((s) => s.trim()).filter(Boolean) })} /></label>
-              <label className="field"><span>Isi (Markdown)</span>
+              <label className="field"><span>{L('Isi (Markdown)')}</span>
                 <textarea rows={16} value={selected.content}
                           onChange={(e) => edit({ content: e.target.value })} /></label>
               <div className="actions wrap">
-                <button className="btn primary" onClick={save}>{dirty ? "Simpan sekarang" : "Tersimpan ✓"}</button>
-                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=md`)}>Ekspor .md</a>
-                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=txt`)}>Ekspor .txt</a>
-                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=json`)}>Ekspor .json</a>
-                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=docx`)}>Ekspor .docx</a>
-                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=pdf`)}>Ekspor .pdf</a>
+                <button className="btn primary" onClick={save}>{dirty ? L('Simpan sekarang') : L('Tersimpan ✓')}</button>
+                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=md`)}>{L('Ekspor .md')}</a>
+                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=txt`)}>{L('Ekspor .txt')}</a>
+                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=json`)}>{L('Ekspor .json')}</a>
+                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=docx`)}>{L('Ekspor .docx')}</a>
+                <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=pdf`)}>{L('Ekspor .pdf')}</a>
               </div>
-              <h3>Pratinjau</h3>
+              <h3>{L('Pratinjau')}</h3>
               <Markdown text={selected.content} />
             </>
-          ) : <div className="empty">Pilih proyek di sebelah kiri untuk
-                mengedit dan mengekspornya. Belum punya proyek? Mulai dari
-                contoh di atas, atau buat hasil dari tool lalu simpan.</div>}
+          ) : <div className="empty">{L('Pilih proyek di sebelah kiri untuk mengedit dan mengekspornya. Belum punya proyek? Mulai dari contoh di atas, atau buat hasil dari tool lalu simpan.')}</div>}
         </div>
       </div>
     </section>
@@ -1209,8 +1161,8 @@ function HistoryPage({ go }: { go: Go }) {
   return (
     <section>
       <h1 className="page-title">{t('history')}</h1>
-      <p className="muted">Riwayat eksekusi skill di perangkat ini.</p>
-      <input placeholder="Cari riwayat (tool/output)…" value={query}
+      <p className="muted">{L('Riwayat eksekusi skill di perangkat ini.')}</p>
+      <input placeholder={L('Cari riwayat (tool/output)…')} value={query}
              onChange={(e) => setQuery(e.target.value)}
              style={{ marginBottom: 12, width: '100%' }} />
       <div className="list">
@@ -1218,29 +1170,25 @@ function HistoryPage({ go }: { go: Go }) {
           <div key={item.id} className="list-row">
             <div className="grow">
               <strong>{toolOf(item.tool_id)?.name ?? item.skill_id}</strong>
-              <div className="muted small">{new Date(item.created_at).toLocaleString('id-ID')} ·
-                {' '}{item.status} · {item.provider}{item.model && item.model !== '-' ? ` / ${item.model}` : ''}</div>
+              <div className="muted small">{new Date(item.created_at).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')} ·
+                {' '}{L(item.status)} · {item.provider}{item.model && item.model !== '-' ? ` / ${item.model}` : ''}</div>
               <div className="muted small clamp">{item.output.slice(0, 180)}</div>
             </div>
             {item.tool_id && <button className="btn small"
-              onClick={() => go({ kind: 'tool', id: item.tool_id })}>Buka Tool</button>}
+              onClick={() => go({ kind: 'tool', id: item.tool_id })}>{L('Buka Tool')}</button>}
             <button className="btn small ghost" onClick={async () => {
               await api(`/api/executions/${item.id}`, { method: 'DELETE' }); load();
-            }}>Hapus</button>
+            }}>{L('Hapus')}</button>
           </div>))}
         {items.length === 0 && (
           <div className="empty">
-            <p>Belum ada riwayat. Setiap tool yang kamu jalankan akan
-              tercatat di sini, jadi mudah dibuka lagi.</p>
-            <button className="btn small" onClick={() => go({ kind: 'explore' })}>
-              Coba tool pertamamu</button>
+            <p>{L('Belum ada riwayat. Setiap tool yang kamu jalankan akan tercatat di sini, jadi mudah dibuka lagi.')}</p>
+            <button className="btn small" onClick={() => go({ kind: 'explore' })}>{L('Coba tool pertamamu')}</button>
           </div>)}
         {items.length > 0 && visible.length === 0 && (
           <div className="empty">
-            <p>Tidak ada riwayat yang cocok dengan pencarianmu.
-              Coba kata yang lebih umum.</p>
-            <button className="btn small" onClick={() => setQuery('')}>
-              Hapus pencarian</button>
+            <p>{L('Tidak ada riwayat yang cocok dengan pencarianmu. Coba kata yang lebih umum.')}</p>
+            <button className="btn small" onClick={() => setQuery('')}>{L('Hapus pencarian')}</button>
           </div>)}
       </div>
     </section>
@@ -1268,15 +1216,15 @@ function ModelsPage() {
       const d = await api<{ model: string; elapsed_seconds: number; words: number;
         words_per_second: number; sample: string }>('/api/models/benchmark', {
         method: 'POST', body: JSON.stringify({ inputs: {} }) });
-      setBench(`Model ${d.model}: ${d.words} kata dalam ${d.elapsed_seconds} detik ` +
-        `(±${d.words_per_second} kata/detik)\n\n${d.sample}`);
+      setBench(Lf('Model {0}: {1} kata dalam {2} detik (±{3} kata/detik)',
+        d.model, d.words, d.elapsed_seconds, d.words_per_second) + `\n\n${d.sample}`);
     } catch (e) {
-      setBench(e instanceof Error ? e.message : 'Tes kecepatan gagal. Coba lagi sebentar lagi.');
+      setBench(e instanceof Error ? e.message : L('Tes kecepatan gagal. Coba lagi sebentar lagi.'));
     } finally { setBenchBusy(false); }
   };
   useEffect(() => {
     api<ModelInfo>('/api/models').then(setInfo)
-      .catch(() => setError('Mesin aplikasi belum menyala, jadi status otak AI belum bisa diperiksa. Nyalakan lewat file mulai di folder proyek, lalu muat ulang halaman ini.'));
+      .catch(() => setError(L('Mesin aplikasi belum menyala, jadi status otak AI belum bisa diperiksa. Nyalakan lewat file mulai di folder proyek, lalu muat ulang halaman ini.')));
   }, []);
   const copyCommand = async (command: string) => {
     try {
@@ -1285,10 +1233,10 @@ function ModelsPage() {
     } catch { setCopied(''); }
   };
   const plainTier: Record<number, string> = {
-    4: 'Ringan — untuk perangkat sederhana',
-    8: 'Seimbang — pilihan terbaik untuk kebanyakan orang',
-    16: 'Lebih pintar — untuk tulisan panjang',
-    32: 'Sangat pintar — butuh perangkat kuat',
+    4: L('Ringan — untuk perangkat sederhana'),
+    8: L('Seimbang — pilihan terbaik untuk kebanyakan orang'),
+    16: L('Lebih pintar — untuk tulisan panjang'),
+    32: L('Sangat pintar — butuh perangkat kuat'),
   };
   const fitting = info?.recommendations.filter((r) => r.fits_this_device) ?? [];
   const best = fitting.length > 0 ? fitting[fitting.length - 1] : null;
@@ -1296,80 +1244,71 @@ function ModelsPage() {
   return (
     <section>
       <h1 className="page-title">{t('models')}</h1>
-      <p className="muted">Model AI adalah &ldquo;otak&rdquo; yang menulis teks untuk tool seperti
-        pembuat script, caption, dan artikel. Otak ini berjalan <strong>di perangkatmu sendiri</strong> lewat
-        aplikasi gratis bernama Ollama — tanpa biaya, tanpa kirim data ke internet.</p>
-      <p className="muted small">Belum punya model? Tidak apa-apa. Media Lab dan tool lokal tetap bisa
-        dipakai, dan tool teks akan menampilkan prompt siap pakai beserta panduannya — tidak pernah
-        hasil karangan.</p>
+      <p className="muted">{L('Model AI adalah “otak” yang menulis teks untuk tool seperti pembuat script, caption, dan artikel. Otak ini berjalan')}<strong>{L('di perangkatmu sendiri')}</strong>{L('lewat aplikasi gratis bernama Ollama — tanpa biaya, tanpa kirim data ke internet.')}</p>
+      <p className="muted small">{L('Belum punya model? Tidak apa-apa. Media Lab dan tool lokal tetap bisa dipakai, dan tool teks akan menampilkan prompt siap pakai beserta panduannya — tidak pernah hasil karangan.')}</p>
       {error && <div className="banner warn">{error}</div>}
       {info && (
         <>
           <div className="panel">
             <h3>{ready
-              ? <>Siap dipakai <span className="mode-badge local">model terdeteksi</span></>
-              : <>Belum siap <span className="mode-badge media">model belum terdeteksi</span></>}</h3>
+              ? <>{L('Siap dipakai ')}<span className="mode-badge local">{L('model terdeteksi')}</span></>
+              : <>{L('Belum siap ')}<span className="mode-badge media">{L('model belum terdeteksi')}</span></>}</h3>
             <p className="muted">
               {ready
-                ? 'Tool teks sudah bisa membuat hasil langsung di perangkatmu.'
-                : 'Ikuti 3 langkah di bawah ini sekali saja. Setelah itu model terdeteksi otomatis.'}
-              {info.ram_gb ? ` RAM perangkatmu terdeteksi ${info.ram_gb} GB — rekomendasi di bawah sudah disesuaikan.` : ''}
+                ? L('Tool teks sudah bisa membuat hasil langsung di perangkatmu.')
+                : L('Ikuti 3 langkah di bawah ini sekali saja. Setelah itu model terdeteksi otomatis.')}
+              {info.ram_gb ? Lf(' RAM perangkatmu terdeteksi {0} GB — rekomendasi di bawah sudah disesuaikan.', info.ram_gb) : ''}
             </p>
             {info.ollama.models.length > 0 && (
-              <p>Model yang sudah terpasang: {info.ollama.models.map((m) => <code key={m}>{m} </code>)}</p>)}
+              <p>{L('Model yang sudah terpasang: ')}{info.ollama.models.map((m) => <code key={m}>{m} </code>)}</p>)}
             {!ready && (
               <ol>
-                <li><strong>Pasang Ollama</strong> dari <a href="https://ollama.com" target="_blank" rel="noreferrer">ollama.com</a> (gratis, untuk Windows/macOS/Linux), lalu buka aplikasinya.</li>
-                <li><strong>Unduh satu model</strong> yang cocok untuk perangkatmu — salin perintah pada rekomendasi di bawah, tempel di Terminal (macOS/Linux) atau Command Prompt (Windows), lalu tekan Enter. Unduhannya beberapa GB, jadi pakai Wi-Fi bila bisa.</li>
-                <li><strong>Muat ulang halaman ini</strong> — status di atas akan berubah jadi &ldquo;Siap dipakai&rdquo;.</li>
+                <li><strong>{L('Pasang Ollama')}</strong>{L(' dari ')}<a href="https://ollama.com" target="_blank" rel="noreferrer">ollama.com</a>{L(' (gratis, untuk Windows/macOS/Linux), lalu buka aplikasinya.')}</li>
+                <li><strong>{L('Unduh satu model')}</strong>{L(' yang cocok untuk perangkatmu — salin perintah pada rekomendasi di bawah, tempel di Terminal (macOS/Linux) atau Command Prompt (Windows), lalu tekan Enter. Unduhannya beberapa GB, jadi pakai Wi-Fi bila bisa.')}</li>
+                <li><strong>{L('Muat ulang halaman ini')}</strong>{L(' — status di atas akan berubah jadi “Siap dipakai”.')}</li>
               </ol>)}
             {best && !ready && (
               <div>
-                <p><strong>Rekomendasi untuk perangkatmu:</strong> {plainTier[best.min_ram_gb] ?? best.class}.
-                  {' '}Untuk Bahasa Indonesia, model keluarga Qwen dan Llama ukuran ini biasanya paling luwes.</p>
+                <p><strong>{L('Rekomendasi untuk perangkatmu:')}</strong> {plainTier[best.min_ram_gb] ?? best.class}.
+                  {' '}{L('Untuk Bahasa Indonesia, model keluarga Qwen dan Llama ukuran ini biasanya paling luwes.')}</p>
                 <p><code>ollama pull {best.examples[0]}</code>{' '}
                   <button className="btn small ghost" onClick={() => copyCommand(`ollama pull ${best.examples[0]}`)}>
-                    {copied === `ollama pull ${best.examples[0]}` ? 'Tersalin ✓' : 'Salin perintah'}</button></p>
+                    {copied === `ollama pull ${best.examples[0]}` ? L('Tersalin ✓') : L('Salin perintah')}</button></p>
               </div>)}
             <div className="actions">
               <button className="btn" disabled={benchBusy || !ready}
                       onClick={runBenchmark}>
-                {benchBusy ? 'Sedang menguji…' : 'Tes Kecepatan (opsional)'}</button>
+                {benchBusy ? L('Sedang menguji…') : 'Tes Kecepatan (opsional)'}</button>
             </div>
-            <p className="muted small">Tes kecepatan hanya untuk melihat berapa kata per detik yang bisa
-              ditulis modelmu. Tidak wajib, dan tidak mengubah apa pun.</p>
+            <p className="muted small">{L('Tes kecepatan hanya untuk melihat berapa kata per detik yang bisa ditulis modelmu. Tidak wajib, dan tidak mengubah apa pun.')}</p>
             {bench && <pre className="prompt-box">{bench}</pre>}
             <details>
-              <summary>Untuk pengguna lanjut</summary>
-              <p className="muted small">Alamat Ollama: <code>{info.ollama.url}</code>. Provider eksternal
-                (OpenAI-compatible) bersifat opsional dan tidak pernah menjadi syarat fungsi inti:
-                {' '}{info.external.available ? `aktif (${info.external.models.join(', ')})` : 'nonaktif'}
-                {' '}— {info.external.note} Atur via environment variable <code>ACE_EXTERNAL_BASE_URL</code>,
-                <code> ACE_EXTERNAL_MODEL</code>, <code>ACE_EXTERNAL_API_KEY</code> di mesin aplikasi.</p>
+              <summary>{L('Untuk pengguna lanjut')}</summary>
+              <p className="muted small">{L('Alamat Ollama: ')}<code>{info.ollama.url}</code>{L('. Provider eksternal (OpenAI-compatible) bersifat opsional dan tidak pernah menjadi syarat fungsi inti:')}{' '}{info.external.available ? `${L('aktif')} (${info.external.models.join(', ')})` : L('nonaktif')}
+                {' '}— {L(info.external.note)}{L(' Atur via environment variable ')}<code>ACE_EXTERNAL_BASE_URL</code>,
+                <code> ACE_EXTERNAL_MODEL</code>, <code>ACE_EXTERNAL_API_KEY</code>{L(' di mesin aplikasi.')}</p>
             </details>
           </div>
-          <h2 className="section-title">Pilih ukuran model sesuai RAM perangkatmu</h2>
-          <p className="muted small">Makin besar model, makin pintar dan luwes bahasanya — tapi makin
-            berat dan lambat. Pilih yang terbesar yang masih muat di RAM perangkatmu.</p>
+          <h2 className="section-title">{L('Pilih ukuran model sesuai RAM perangkatmu')}</h2>
+          <p className="muted small">{L('Makin besar model, makin pintar dan luwes bahasanya — tapi makin berat dan lambat. Pilih yang terbesar yang masih muat di RAM perangkatmu.')}</p>
           <div className="tool-grid">
             {info.recommendations.map((r) => (
               <div key={r.class} className="panel">
                 <h3>{plainTier[r.min_ram_gb] ?? r.class}</h3>
-                <p className="muted small">{r.class} · butuh RAM ±{r.min_ram_gb} GB
+                <p className="muted small">{r.class}{L(' · butuh RAM ±')}{r.min_ram_gb} GB
                   {r.fits_this_device
-                    ? <span className="mode-badge local">muat di perangkat ini</span>
+                    ? <span className="mode-badge local">{L('muat di perangkat ini')}</span>
                     : info.ram_gb
-                      ? <span className="mode-badge media">RAM perangkat ini belum cukup</span>
+                      ? <span className="mode-badge media">{L('RAM perangkat ini belum cukup')}</span>
                       : null}</p>
                 {r.examples.map((m) => (
                   <p key={m}><code>ollama pull {m}</code>{' '}
                     <button className="btn small ghost" onClick={() => copyCommand(`ollama pull ${m}`)}>
-                      {copied === `ollama pull ${m}` ? 'Tersalin ✓' : 'Salin'}</button></p>))}
-                <p className="muted small">{r.note}</p>
+                      {copied === `ollama pull ${m}` ? L('Tersalin ✓') : L('Salin')}</button></p>))}
+                <p className="muted small">{L(r.note)}</p>
               </div>))}
           </div>
-          <p className="muted small">Periksa lisensi tiap model sebelum penggunaan komersial —
-            tidak semua model open-weight bebas untuk semua keperluan.</p>
+          <p className="muted small">{L('Periksa lisensi tiap model sebelum penggunaan komersial — tidak semua model open-weight bebas untuk semua keperluan.')}</p>
         </>)}
     </section>
   );
@@ -1401,55 +1340,55 @@ function MediaPage() {
     ['audio-to-wav', 'Audio → WAV'],
     ['thumbnail-jpg', 'Ambil thumbnail frame pertama → JPG'],
     ['compress-video', 'Kompres video (H.264 CRF 28)'],
-    ['silence-remove-audio', 'Hapus jeda hening audio → MP3'],
+    ['silence-remove-audio', L('Hapus jeda hening audio → MP3')],
     ['normalize-loudness-mp3', 'Normalisasi volume audio ke -14 LUFS → MP3 (standar platform, bukan AI)'],
     ['normalize-loudness-video', 'Normalisasi volume video ke -14 LUFS → MP4 (standar platform, bukan AI)'],
     ['gif-from-video', 'Video → GIF animasi (10 detik pertama, 480px)'],
-    ['contact-sheet-jpg', 'Contact sheet 12 frame → JPG (tinjauan visual cepat)'],
+    ['contact-sheet-jpg', L('Contact sheet 12 frame → JPG (tinjauan visual cepat)')],
     ['speed-2x', 'Percepat video 2x (pitch audio tetap)'],
     ['speed-05x', 'Perlambat video 0.5x (pitch audio tetap)'],
     ['audio-fade-mp3', 'Fade in/out audio → MP3 (2s masuk, 3s keluar)'],
     ['rotate-90', 'Putar video 90° (perbaiki video HP miring)'],
     ['rotate-270', 'Putar video 270°'],
     ['mirror-video', 'Cerminkan video horizontal (flip selfie)'],
-    ['waveform-png', 'Waveform audio → PNG (posting podcast/musik)'],
+    ['waveform-png', L('Waveform audio → PNG (posting podcast/musik)')],
     ['spectrogram-png', 'Spektrogram audio → PNG'],
     ['denoise-audio-mp3', 'Kurangi noise audio → MP3 (FFT klasik, bukan AI)'],
     ['denoise-video', 'Kurangi noise audio video → MP4 (FFT klasik)'],
-    ['voice-clarity-mp3', 'Jernihkan suara bicara → MP3 (EQ+kompresi+normalisasi)'],
+    ['voice-clarity-mp3', L('Jernihkan suara bicara → MP3 (EQ+kompresi+normalisasi)')],
     ['loop-3x', 'Ulangi klip 3× (loop pendek sosmed)'],
-    ['boomerang', 'Boomerang maju-mundur (tanpa audio)'],
-    ['grade-vivid', 'Color grade: vivid (warna menyala)'],
+    ['boomerang', L('Boomerang maju-mundur (tanpa audio)')],
+    ['grade-vivid', L('Color grade: vivid (warna menyala)')],
     ['grade-warm', 'Color grade: hangat (warm)'],
     ['grade-cool', 'Color grade: sejuk (cool)'],
-    ['grade-bw', 'Color grade: hitam-putih sinematik'],
+    ['grade-bw', L('Color grade: hitam-putih sinematik')],
     ['grade-vintage', 'Color grade: vintage film'],
-    ['strip-metadata', 'Hapus metadata video (privasi: GPS/perangkat)'],
-    ['strip-metadata-audio', 'Hapus metadata audio → MP3'],
-    ['image-strip-metadata', 'Hapus metadata/EXIF gambar → JPG'],
-    ['image-resize-1080', 'Resize gambar 1080×1080 (feed persegi)'],
-    ['image-resize-story', 'Resize gambar 1080×1920 (story/reels)'],
-    ['image-resize-thumb', 'Resize gambar 1280×720 (thumbnail YouTube)'],
+    ['strip-metadata', L('Hapus metadata video (privasi: GPS/perangkat)')],
+    ['strip-metadata-audio', L('Hapus metadata audio → MP3')],
+    ['image-strip-metadata', L('Hapus metadata/EXIF gambar → JPG')],
+    ['image-resize-1080', L('Resize gambar 1080×1080 (feed persegi)')],
+    ['image-resize-story', L('Resize gambar 1080×1920 (story/reels)')],
+    ['image-resize-thumb', L('Resize gambar 1280×720 (thumbnail YouTube)')],
     ['video-sharpen', 'Pertajam video (filter klasik)'],
-    ['video-blur', 'Blur video (sensor latar)'],
+    ['video-blur', L('Blur video (sensor latar)')],
     ['video-reverse', 'Balik video + audio (reverse)'],
     ['pitch-up', 'Naikkan nada audio +3 semitone → MP3'],
     ['pitch-down', 'Turunkan nada audio −3 semitone → MP3'],
-    ['audio-reverb', 'Tambah reverb vokal → MP3'],
-    ['vocal-center-mp3', 'Ambil vokal tengah stereo → MP3 (klasik, bukan AI)'],
-    ['instrumental-side-mp3', 'Kurangi vokal tengah → instrumental MP3 (klasik, bukan AI)'],
-    ['image-convert-png', 'Gambar → PNG'],
-    ['image-convert-jpg', 'Gambar → JPG'],
-    ['image-compress', 'Kompres gambar → JPG kualitas 55'],
-    ['image-upscale-2x', 'Perbesar gambar 2× (Lanczos, bukan AI)'],
-    ['image-upscale-4x', 'Perbesar gambar 4× (Lanczos, bukan AI)'],
-    ['image-grayscale', 'Gambar hitam-putih → JPG'],
-    ['image-sepia', 'Gambar sepia vintage → JPG'],
-    ['image-vivid', 'Gambar lebih hidup (warna+kontras+tajam) → JPG'],
-    ['image-blur-bg-square', 'Gambar persegi latar blur (posting sosmed) → JPG'],
-    ['image-flip-horizontal', 'Cerminkan gambar horizontal (flip selfie) → JPG'],
-    ['image-flip-vertical', 'Balik gambar vertikal (atas-bawah) → JPG'],
-    ['image-rotate-90', 'Putar gambar 90° searah jarum jam → JPG'],
+    ['audio-reverb', L('Tambah reverb vokal → MP3')],
+    ['vocal-center-mp3', L('Ambil vokal tengah stereo → MP3 (klasik, bukan AI)')],
+    ['instrumental-side-mp3', L('Kurangi vokal tengah → instrumental MP3 (klasik, bukan AI)')],
+    ['image-convert-png', L('Gambar → PNG')],
+    ['image-convert-jpg', L('Gambar → JPG')],
+    ['image-compress', L('Kompres gambar → JPG kualitas 55')],
+    ['image-upscale-2x', L('Perbesar gambar 2× (Lanczos, bukan AI)')],
+    ['image-upscale-4x', L('Perbesar gambar 4× (Lanczos, bukan AI)')],
+    ['image-grayscale', L('Gambar hitam-putih → JPG')],
+    ['image-sepia', L('Gambar sepia vintage → JPG')],
+    ['image-vivid', L('Gambar lebih hidup (warna+kontras+tajam) → JPG')],
+    ['image-blur-bg-square', L('Gambar persegi latar blur (posting sosmed) → JPG')],
+    ['image-flip-horizontal', L('Cerminkan gambar horizontal (flip selfie) → JPG')],
+    ['image-flip-vertical', L('Balik gambar vertikal (atas-bawah) → JPG')],
+    ['image-rotate-90', L('Putar gambar 90° searah jarum jam → JPG')],
   ];
   const opCategory = (value: string): string => {
     if (value.startsWith('image-')) return 'Gambar';
@@ -1465,14 +1404,14 @@ function MediaPage() {
     `${label} ${opLabel(value, label)}`.toLowerCase()
       .includes(opSearch.trim().toLowerCase()));
   const upload = async (path: string, extra?: Record<string, string>) => {
-    if (!file) { setError('Pilih file terlebih dahulu.'); return null; }
+    if (!file) { setError(L('Pilih file terlebih dahulu.')); return null; }
     const form = new FormData();
     form.append('file', file);
     Object.entries(extra ?? {}).forEach(([k, v]) => form.append(k, v));
     const resp = await fetchPlain(apiUrl(path), { method: 'POST', body: form, headers: authHeaders() });
     if (!resp.ok) {
       const data = await resp.json().catch(() => ({}));
-      throw new Error(typeof data.detail === 'string' ? data.detail : 'Pemrosesan gagal.');
+      throw new Error(typeof data.detail === 'string' ? data.detail : L('Pemrosesan gagal.'));
     }
     return resp;
   };
@@ -1481,7 +1420,7 @@ function MediaPage() {
     try {
       const resp = await upload('/api/media/probe');
       if (resp) setProbe(JSON.stringify(await resp.json(), null, 2));
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runAnalyze = async () => {
@@ -1491,12 +1430,12 @@ function MediaPage() {
       if (resp) {
         const data = await resp.json();
         const silence = (data.silence_segments as { start: number; end: number }[])
-          .map((s) => `${s.start}s–${s.end}s`).join(', ') || 'tidak ada';
+          .map((s) => `${s.start}s–${s.end}s`).join(', ') || L('tidak ada');
         const scenes = (data.scene_changes as { time: number }[])
-          .map((s) => `${s.time}s`).join(', ') || 'tidak ada';
-        setProbe(`Durasi: ${data.probe.duration_seconds}s\nSegmen hening: ${silence}\nPergantian adegan: ${scenes}`);
+          .map((s) => `${s.time}s`).join(', ') || L('tidak ada');
+        setProbe(Lf('Durasi: {0}s\nSegmen hening: {1}\nPergantian adegan: {2}', data.probe.duration_seconds, silence, scenes));
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runTranscribe = async (format: string) => {
@@ -1506,14 +1445,14 @@ function MediaPage() {
       if (resp) {
         if (format === 'json') {
           const data = await resp.json();
-          setTranscript(data.text || '(tidak ada ucapan terdeteksi)');
+          setTranscript(data.text || L('(tidak ada ucapan terdeteksi)'));
         } else {
           const text = await resp.text();
           setTranscript(text);
           downloadText(format === 'srt' ? 'subtitle.srt' : 'subtitle.vtt', text, 'text/plain');
         }
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runClipSuggestions = async () => {
@@ -1522,7 +1461,7 @@ function MediaPage() {
       const resp = await upload('/api/media/clip-suggestions',
         { language, min_seconds: '15', max_seconds: '60', count: '5' });
       if (resp) setClips((await resp.json()).suggestions ?? []);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const downloadClip = async (clip: ClipSuggestion) => {
@@ -1540,7 +1479,7 @@ function MediaPage() {
         URL.revokeObjectURL(url);
         downloadText(`ace-clip-${clip.rank}.srt`, clip.srt, 'text/plain');
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const [pdfText, setPdfText] = useState('');
@@ -1559,10 +1498,10 @@ function MediaPage() {
         a.href = url; a.download = 'ace-smart-crop-9x16.mp4'; a.click();
         URL.revokeObjectURL(url);
         if (resp.headers.get('X-Fallback-Center') === 'true') {
-          setError('Tidak ada wajah terdeteksi — crop memakai tengah frame.');
+          setError(L('Tidak ada wajah terdeteksi — crop memakai tengah frame.'));
         }
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runDiarize = async () => {
@@ -1574,15 +1513,15 @@ function MediaPage() {
         setSpeakerText(d.segments.map((s: { speaker: string; start: number; text: string }) =>
           `[${s.start.toFixed(1)}s] ${s.speaker}: ${s.text}`).join('\n'));
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runOcr = async () => {
     setBusy(true); setError('');
     try {
       const resp = await upload('/api/media/ocr');
-      if (resp) { const d = await resp.json(); setOcrText(d.text || '(tidak ada teks terdeteksi)'); }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+      if (resp) { const d = await resp.json(); setOcrText(d.text || L('(tidak ada teks terdeteksi)')); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runBpm = async () => {
@@ -1596,7 +1535,7 @@ function MediaPage() {
             `${c.bpm} BPM (${Math.round(c.confidence * 100)}%)`).join(', ') +
           `\nMetode: ${d.method}`);
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const [musicStyle, setMusicStyle] = useState('pop');
@@ -1615,12 +1554,12 @@ function MediaPage() {
       });
       if (!resp.ok) {
         const d = await resp.json().catch(() => ({}));
-        throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat musik.');
+        throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat musik.'));
       }
       const blob = await resp.blob();
       if (musicUrl) URL.revokeObjectURL(musicUrl);
       setMusicUrl(URL.createObjectURL(blob));
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const [secondFile, setSecondFile] = useState<File | null>(null);
@@ -1636,13 +1575,13 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/replace-audio'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal menambah musik latar.'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal menambah musik latar.')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-music.mp4'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runSlideshow = async () => {
@@ -1656,13 +1595,13 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/slideshow'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat slideshow (butuh 2-20 gambar).'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat slideshow (butuh 2-20 gambar).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-slideshow.mp4'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runCollage = async () => {
@@ -1676,13 +1615,13 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/collage'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat kolase (butuh 2-9 gambar).'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat kolase (butuh 2-9 gambar).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-kolase.jpg'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runPip = async () => {
@@ -1695,13 +1634,13 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/pip'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat PiP (kedua file harus video).'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat PiP (kedua file harus video).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-pip.mp4'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runFrames = async () => {
@@ -1714,13 +1653,13 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/frames'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal ekstrak frame (file harus video).'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal ekstrak frame (file harus video).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-frames.zip'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runSplit = async () => {
@@ -1733,19 +1672,19 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/split'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal memotong video (file harus video).'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal memotong video (file harus video).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-bagian-video.zip'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runMeme = async () => {
     if (!file) return;
-    const top = window.prompt('Teks atas meme (boleh kosong):') ?? '';
-    const bottom = window.prompt('Teks bawah meme (boleh kosong):') ?? '';
+    const top = window.prompt(L('Teks atas meme (boleh kosong):')) ?? '';
+    const bottom = window.prompt(L('Teks bawah meme (boleh kosong):')) ?? '';
     if (!top && !bottom) return;
     setBusy(true); setError('');
     try {
@@ -1756,13 +1695,13 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/meme'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat meme (file harus gambar).'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat meme (file harus gambar).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-meme.jpg'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runCompare = async () => {
@@ -1775,19 +1714,19 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/compare'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat perbandingan (kedua file harus gambar).'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat perbandingan (kedua file harus gambar).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-sebelum-sesudah.jpg'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runQuoteCard = async () => {
-    const text = window.prompt('Teks kutipan:') ?? '';
+    const text = window.prompt(L('Teks kutipan:')) ?? '';
     if (!text.trim()) return;
-    const author = window.prompt('Penulis (boleh kosong):') ?? '';
+    const author = window.prompt(L('Penulis (boleh kosong):')) ?? '';
     setBusy(true); setError('');
     try {
       const form = new FormData();
@@ -1796,13 +1735,13 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/quote-card'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat kartu kutipan.'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat kartu kutipan.')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-quote-card.jpg'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runAudiogram = async () => {
@@ -1815,13 +1754,13 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/audiogram'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat audiogram (file utama harus audio, file kedua gambar).'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat audiogram (file utama harus audio, file kedua gambar).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-audiogram.mp4'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runMerge = async () => {
@@ -1834,13 +1773,13 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/merge'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal menggabungkan video.'); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal menggabungkan video.')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'ace-merged.mp4'; link.click();
       URL.revokeObjectURL(url);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const [trimStart, setTrimStart] = useState('0');
@@ -1857,7 +1796,7 @@ function MediaPage() {
         link.href = url; link.download = downloadName(resp, 'ace-trim.mp4'); link.click();
         URL.revokeObjectURL(url);
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const [shiftSec, setShiftSec] = useState('0.5');
@@ -1875,7 +1814,7 @@ function MediaPage() {
         URL.revokeObjectURL(url);
       }
       setSrtText(data.srt);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const [wmText, setWmText] = useState('');
@@ -1892,7 +1831,7 @@ function MediaPage() {
         link.href = url; link.download = 'ace-watermarked.mp4'; link.click();
         URL.revokeObjectURL(url);
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runBurn = async () => {
@@ -1906,7 +1845,7 @@ function MediaPage() {
         a.href = url; a.download = 'ace-captioned.mp4'; a.click();
         URL.revokeObjectURL(url);
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runPdf = async () => {
@@ -1916,10 +1855,10 @@ function MediaPage() {
       if (resp) {
         const data = await resp.json();
         setPdfText(data.has_embedded_text
-          ? `${data.summary ?? ''}\n\n--- Teks (${data.page_count} halaman) ---\n${data.text}`
-          : data.note);
+          ? `${data.summary ?? ''}\n\n${Lf('--- Teks ({0} halaman) ---', data.page_count)}\n${data.text}`
+          : L(data.note));
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runRemoveBg = async () => {
@@ -1933,7 +1872,7 @@ function MediaPage() {
         a.href = url; a.download = 'ace-no-background.png'; a.click();
         URL.revokeObjectURL(url);
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   const runConvert = async () => {
@@ -1949,44 +1888,39 @@ function MediaPage() {
         a.click();
         URL.revokeObjectURL(url);
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
   return (
     <section>
       <h1 className="page-title">{t('mediaLab')}</h1>
-      <p className="muted">Ubah video, audio, dan gambar langsung di perangkat Anda —
-        tanpa unggah ke internet, tanpa biaya. Caranya 3 langkah:
-        <strong> 1)</strong> pilih file, <strong>2)</strong> pilih mau diapakan,
-        <strong> 3)</strong> klik "Proses &amp; Unduh Hasil".</p>
+      <p className="muted">{L('Ubah video, audio, dan gambar langsung di perangkat Anda — tanpa unggah ke internet, tanpa biaya. Caranya 3 langkah:')}<strong> 1)</strong>{L(' pilih file, ')}<strong>2)</strong>{L(' pilih mau diapakan, ')}<strong>3)</strong>{L(' klik "Proses & Unduh Hasil".')}</p>
       {error && <div className="banner warn">{error}</div>}
       <div className="panel">
-        <label className="field"><span>File video / audio / gambar / PDF</span>
+        <label className="field"><span>{L('File video / audio / gambar / PDF')}</span>
           <input type="file" accept="video/*,audio/*,image/*,application/pdf,.pdf"
                  onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-        <label className="field"><span>Cari kebutuhan (mis. "vertikal", "noise", "kompres")</span>
-          <input type="search" value={opSearch} placeholder="Ketik kata kunci…"
+        <label className="field"><span>{L('Cari kebutuhan (mis. "vertikal", "noise", "kompres")')}</span>
+          <input type="search" value={opSearch} placeholder={L('Ketik kata kunci…')}
                  onChange={(e) => setOpSearch(e.target.value)} /></label>
-        <label className="field"><span>Mau diapakan file ini?</span>
+        <label className="field"><span>{L('Mau diapakan file ini?')}</span>
           <select value={operation} onChange={(e) => setOperation(e.target.value)}>
             {['Video', 'Audio', 'Gambar'].map((cat) => {
               const items = visibleOps.filter(([v]) => opCategory(v) === cat);
               return items.length ? (
-                <optgroup key={cat} label={cat}>
+                <optgroup key={cat} label={L(cat)}>
                   {items.map(([value, label]) =>
                     <option key={value} value={value}>{opLabel(value, label)}</option>)}
                 </optgroup>) : null;
             })}
           </select></label>
         {visibleOps.length === 0 &&
-          <p className="muted">Tidak ada operasi yang cocok. Coba kata lain,
-            mis. "video", "audio", atau "gambar".</p>}
+          <p className="muted">{L('Tidak ada operasi yang cocok. Coba kata lain, mis. "video", "audio", atau "gambar".')}</p>}
         <div className="actions">
-          <button className="btn" disabled={busy || !file} onClick={runProbe}>Probe Media</button>
-          <button className="btn" disabled={busy || !file} onClick={runAnalyze}>
-            Analisis Hening & Adegan</button>
+          <button className="btn" disabled={busy || !file} onClick={runProbe}>{L('Probe Media')}</button>
+          <button className="btn" disabled={busy || !file} onClick={runAnalyze}>{L('Analisis Hening & Adegan')}</button>
           <button className="btn primary" disabled={busy || !file} onClick={runConvert}>
-            {busy ? 'Memproses…' : 'Proses & Unduh Hasil'}</button>
+            {busy ? L('Memproses…') : L('Proses & Unduh Hasil')}</button>
         </div>
         {probe && <pre className="prompt-box">{probe}</pre>}
       </div>
@@ -1994,209 +1928,188 @@ function MediaPage() {
                   operationLabel={opLabel(operation, operations.find(([v]) => v === operation)?.[1] ?? operation)} />
       <ReviewPanel file={file} />
       <div className="panel">
-        <h3>Transkripsi & Subtitle Lokal (Whisper)</h3>
-        <p className="muted">Speech-to-text sepenuhnya di perangkat Anda via faster-whisper.
-          {whisper
+        <h3>{L('Transkripsi & Subtitle Lokal (Whisper)')}</h3>
+        <p className="muted">{L('Speech-to-text sepenuhnya di perangkat Anda via faster-whisper.')}{whisper
             ? whisper.installed
-              ? ` Model aktif: ${whisper.model} (terunduh sekali, lalu offline).`
-              : ' Bagian transkripsi belum terpasang di mesin aplikasi. Untuk memasangnya, buka folder proyek lalu jalankan perintah: pip install -r requirements-media.txt (panduan lengkap ada di README).'
+              ? Lf(' Model aktif: {0} (terunduh sekali, lalu offline).', whisper.model)
+              : L(' Bagian transkripsi belum terpasang di mesin aplikasi. Untuk memasangnya, buka folder proyek lalu jalankan perintah: pip install -r requirements-media.txt (panduan lengkap ada di README).')
             : ''}</p>
-        <label className="field"><span>Bahasa ucapan</span>
+        <label className="field"><span>{L('Bahasa ucapan')}</span>
           <select value={language} onChange={(e) => setLanguage(e.target.value)}>
-            <option value="">Deteksi otomatis (disarankan)</option>
+            <option value="">{L('Deteksi otomatis (disarankan)')}</option>
             <option value="id">Bahasa Indonesia</option>
             <option value="en">English</option>
           </select></label>
         <div className="actions wrap">
           <button className="btn primary" disabled={busy || !file}
                   onClick={() => runTranscribe('json')}>
-            {busy ? 'Mentranskripsi…' : 'Transkripsi'}</button>
+            {busy ? L('Mentranskripsi…') : L('Transkripsi')}</button>
           <button className="btn" disabled={busy || !file}
-                  onClick={() => runTranscribe('srt')}>Unduh Subtitle .srt</button>
+                  onClick={() => runTranscribe('srt')}>{L('Unduh Subtitle .srt')}</button>
           <button className="btn" disabled={busy || !file}
-                  onClick={() => runTranscribe('vtt')}>Unduh Subtitle .vtt</button>
+                  onClick={() => runTranscribe('vtt')}>{L('Unduh Subtitle .vtt')}</button>
         </div>
         {transcript && <pre className="prompt-box">{transcript}</pre>}
       </div>
       <div className="panel">
-        <h3>Hapus Latar Gambar Lokal (U2Net)</h3>
-        <p className="muted">Pilih file gambar di atas, lalu hapus latarnya menjadi PNG
-          transparan — diproses di perangkat Anda (model U2Net terunduh sekali ±170 MB).</p>
+        <h3>{L('Hapus Latar Gambar Lokal (U2Net)')}</h3>
+        <p className="muted">{L('Pilih file gambar di atas, lalu hapus latarnya menjadi PNG transparan — diproses di perangkat Anda (model U2Net terunduh sekali ±170 MB).')}</p>
         <button className="btn primary" disabled={busy || !file} onClick={runRemoveBg}>
-          {busy ? 'Memproses…' : 'Hapus Latar & Unduh PNG'}</button>
+          {busy ? L('Memproses…') : L('Hapus Latar & Unduh PNG')}</button>
       </div>
       <div className="panel">
-        <h3>PDF Assistant Lokal</h3>
-        <p className="muted">Pilih file PDF di atas untuk mengekstrak teks per halaman
-          dan membuat ringkasan ekstraktif — semua lokal. PDF hasil scan tanpa teks
-          tertanam akan dilaporkan apa adanya (OCR menyusul).</p>
+        <h3>{L('PDF Assistant Lokal')}</h3>
+        <p className="muted">{L('Pilih file PDF di atas untuk mengekstrak teks per halaman dan membuat ringkasan ekstraktif — semua lokal. PDF hasil scan tanpa teks tertanam akan dilaporkan apa adanya (OCR menyusul).')}</p>
         <button className="btn primary" disabled={busy || !file} onClick={runPdf}>
-          {busy ? 'Memproses…' : 'Ekstrak Teks + Ringkas PDF'}</button>
+          {busy ? L('Memproses…') : L('Ekstrak Teks + Ringkas PDF')}</button>
         {pdfText && <pre className="prompt-box">{pdfText}</pre>}
       </div>
       <div className="panel">
         <h3>BPM Analyzer & Caption Burn-in</h3>
-        <p className="muted">Deteksi tempo audio lokal (estimasi DSP klasik), dan bakar
-          subtitle SRT ke piksel video agar caption tampil di semua platform.</p>
+        <p className="muted">{L('Deteksi tempo audio lokal (estimasi DSP klasik), dan bakar subtitle SRT ke piksel video agar caption tampil di semua platform.')}</p>
         <div className="row">
-          <button className="btn" disabled={busy || !file} onClick={runBpm}>Deteksi BPM</button>
+          <button className="btn" disabled={busy || !file} onClick={runBpm}>{L('Deteksi BPM')}</button>
         </div>
         {bpmResult && <pre className="prompt-box">{bpmResult}</pre>}
-        <label className="field"><span>Subtitle SRT (tempel dari hasil transkripsi/auto-clipper)</span>
+        <label className="field"><span>{L('Subtitle SRT (tempel dari hasil transkripsi/auto-clipper)')}</span>
           <textarea rows={5} value={srtText} onChange={(e) => setSrtText(e.target.value)}
             placeholder={'1\n00:00:00,000 --> 00:00:02,000\nHalo dunia'} /></label>
         <button className="btn primary" disabled={busy || !file || !srtText.includes('-->')}
-          onClick={runBurn}>{busy ? 'Memproses…' : 'Bakar Caption ke Video & Unduh'}</button>
+          onClick={runBurn}>{busy ? L('Memproses…') : L('Bakar Caption ke Video & Unduh')}</button>
         <div className="row">
           <input type="number" step="0.1" value={shiftSec}
                  onChange={(e) => setShiftSec(e.target.value)}
                  style={{ maxWidth: 110 }} />
           <button className="btn" disabled={busy || !srtText.includes('-->')}
-            onClick={runShift}>Geser Waktu Subtitle (detik) & Unduh SRT+VTT</button>
+            onClick={runShift}>{L('Geser Waktu Subtitle (detik) & Unduh SRT+VTT')}</button>
         </div>
-        <label className="field"><span>Watermark teks (mis. @username Anda)</span>
+        <label className="field"><span>{L('Watermark teks (mis. @username Anda)')}</span>
           <input value={wmText} onChange={(e) => setWmText(e.target.value)}
                  placeholder="@kanalanda" /></label>
         <div className="row">
           <select value={wmPos} onChange={(e) => setWmPos(e.target.value)}>
-            <option value="bottom-right">Kanan bawah</option>
-            <option value="bottom-left">Kiri bawah</option>
-            <option value="top-right">Kanan atas</option>
-            <option value="top-left">Kiri atas</option>
-            <option value="center">Tengah</option>
+            <option value="bottom-right">{L('Kanan bawah')}</option>
+            <option value="bottom-left">{L('Kiri bawah')}</option>
+            <option value="top-right">{L('Kanan atas')}</option>
+            <option value="top-left">{L('Kiri atas')}</option>
+            <option value="center">{L('Tengah')}</option>
           </select>
           <button className="btn" disabled={busy || !file || !wmText.trim()}
-            onClick={runWatermark}>Tambah Watermark & Unduh</button>
+            onClick={runWatermark}>{L('Tambah Watermark & Unduh')}</button>
         </div>
-        <label className="field"><span>Potong segmen (detik mulai – selesai)</span>
+        <label className="field"><span>{L('Potong segmen (detik mulai – selesai)')}</span>
           <div className="row">
             <input type="number" min="0" step="0.1" value={trimStart}
                    onChange={(e) => setTrimStart(e.target.value)} />
             <input type="number" min="0" step="0.1" value={trimEnd}
                    onChange={(e) => setTrimEnd(e.target.value)} />
             <button className="btn" disabled={busy || !file}
-              onClick={runTrim}>Potong & Unduh</button>
+              onClick={runTrim}>{L('Potong & Unduh')}</button>
           </div></label>
-        <label className="field"><span>Gabung dengan video kedua (file di atas + file ini, hasil 720p)</span>
+        <label className="field"><span>{L('Gabung dengan video kedua (file di atas + file ini, hasil 720p)')}</span>
           <div className="row">
             <input type="file" accept="video/*"
                    onChange={(e) => setSecondFile(e.target.files?.[0] ?? null)} />
             <button className="btn" disabled={busy || !file || !secondFile}
-              onClick={runMerge}>Gabung & Unduh</button>
+              onClick={runMerge}>{L('Gabung & Unduh')}</button>
             <button className="btn" disabled={busy || !file || !secondFile}
-              onClick={runPip}>PiP (video kecil di pojok)</button>
+              onClick={runPip}>{L('PiP (video kecil di pojok)')}</button>
             <button className="btn" disabled={busy || !file}
-              onClick={runFrames}>Ekstrak frame (ZIP JPG)</button>
+              onClick={runFrames}>{L('Ekstrak frame (ZIP JPG)')}</button>
             <button className="btn" disabled={busy || !file}
-              onClick={runSplit}>Potong per 60 detik (ZIP)</button>
+              onClick={runSplit}>{L('Potong per 60 detik (ZIP)')}</button>
             <button className="btn" disabled={busy || !file}
-              onClick={runMeme}>Teks Meme (atas/bawah)</button>
+              onClick={runMeme}>{L('Teks Meme (atas/bawah)')}</button>
             <button className="btn" disabled={busy || !file || !secondFile}
-              onClick={runCompare}>Sebelum/Sesudah (2 gambar)</button>
+              onClick={runCompare}>{L('Sebelum/Sesudah (2 gambar)')}</button>
             <button className="btn" disabled={busy}
-              onClick={runQuoteCard}>Kartu Kutipan 1080×1080</button>
+              onClick={runQuoteCard}>{L('Kartu Kutipan 1080×1080')}</button>
             <button className="btn" disabled={busy || !file || !secondFile}
-              onClick={runAudiogram}>Audiogram (audio+gambar) & Unduh</button>
+              onClick={runAudiogram}>{L('Audiogram (audio+gambar) & Unduh')}</button>
           </div></label>
-        <label className="field"><span>Slideshow dari beberapa gambar (2-20, zoom halus + crossfade)</span>
+        <label className="field"><span>{L('Slideshow dari beberapa gambar (2-20, zoom halus + crossfade)')}</span>
           <div className="row">
             <input type="file" accept="image/*" multiple
                    onChange={(e) => setSlideFiles(e.target.files)} />
             <button className="btn" disabled={busy || !slideFiles || slideFiles.length < 2}
-              onClick={runSlideshow}>Buat Slideshow & Unduh</button>
+              onClick={runSlideshow}>{L('Buat Slideshow & Unduh')}</button>
             <button className="btn" disabled={busy || !slideFiles || slideFiles.length < 2}
-              onClick={runCollage}>Buat Kolase Grid</button>
+              onClick={runCollage}>{L('Buat Kolase Grid')}</button>
           </div></label>
-        <label className="field"><span>Musik latar untuk video (file utama = video, file ini = musik)</span>
+        <label className="field"><span>{L('Musik latar untuk video (file utama = video, file ini = musik)')}</span>
           <div className="row">
             <input type="file" accept="audio/*"
                    onChange={(e) => setSecondFile(e.target.files?.[0] ?? null)} />
             <button className="btn" disabled={busy || !file || !secondFile}
-              onClick={() => runReplaceAudio('mix')}>Campur Pelan</button>
+              onClick={() => runReplaceAudio('mix')}>{L('Campur Pelan')}</button>
             <button className="btn" disabled={busy || !file || !secondFile}
-              onClick={() => runReplaceAudio('replace')}>Ganti Total</button>
+              onClick={() => runReplaceAudio('replace')}>{L('Ganti Total')}</button>
           </div></label>
       </div>
       <div className="panel">
-        <h3>Generator Musik Lokal (Backing Track)</h3>
-        <p className="muted">Buat backing track WAV langsung di perangkat Anda:
-          progresi akor, bass, arpeggio, melodi, dan drum disintesis dari aturan
-          teori musik. Jujur dilabeli: ini <strong>sintesis prosedural
-          (rule-based), bukan model AI</strong> — tanpa unduhan, tanpa biaya,
-          dan seed yang sama menghasilkan trek yang sama. Cocok untuk latar
-          video pendek yang bebas lisensi karena Anda yang membuatnya.</p>
+        <h3>{L('Generator Musik Lokal (Backing Track)')}</h3>
+        <p className="muted">{L('Buat backing track WAV langsung di perangkat Anda: progresi akor, bass, arpeggio, melodi, dan drum disintesis dari aturan teori musik. Jujur dilabeli: ini')}<strong>{L('sintesis prosedural (rule-based), bukan model AI')}</strong>{L('— tanpa unduhan, tanpa biaya, dan seed yang sama menghasilkan trek yang sama. Cocok untuk latar video pendek yang bebas lisensi karena Anda yang membuatnya.')}</p>
         <div className="row">
-          <label className="field"><span>Gaya</span>
+          <label className="field"><span>{L('Gaya')}</span>
             <select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}>
-              <option value="pop">Pop ceria · 112 BPM</option>
-              <option value="lofi">Lo-fi santai · 76 BPM</option>
-              <option value="cinematic">Sinematik · 84 BPM</option>
-              <option value="energetic">Enerjik · 132 BPM</option>
+              <option value="pop">{L('Pop ceria · 112 BPM')}</option>
+              <option value="lofi">{L('Lo-fi santai · 76 BPM')}</option>
+              <option value="cinematic">{L('Sinematik · 84 BPM')}</option>
+              <option value="energetic">{L('Enerjik · 132 BPM')}</option>
             </select></label>
-          <label className="field"><span>Nada dasar</span>
+          <label className="field"><span>{L('Nada dasar')}</span>
             <select value={musicKey} onChange={(e) => setMusicKey(e.target.value)}>
               {['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
                 .map((k) => <option key={k} value={k}>{k}</option>)}
             </select></label>
-          <label className="field"><span>Panjang (bar)</span>
+          <label className="field"><span>{L('Panjang (bar)')}</span>
             <input type="number" min={1} max={32} value={musicBars}
                    onChange={(e) => setMusicBars(Number(e.target.value))} /></label>
-          <label className="field"><span>Seed variasi</span>
+          <label className="field"><span>{L('Seed variasi')}</span>
             <input type="number" value={musicSeed}
                    onChange={(e) => setMusicSeed(Number(e.target.value))} /></label>
         </div>
         <div className="actions wrap">
           <button className="btn primary" disabled={busy} onClick={runGenerateMusic}>
-            {busy ? 'Membuat musik…' : 'Buat Backing Track'}</button>
+            {busy ? L('Membuat musik…') : L('Buat Backing Track')}</button>
           {musicUrl && <a className="btn" href={musicUrl}
-                          download={`ace-musik-${musicStyle}-${musicKey}.wav`}>
-            Unduh WAV</a>}
+                          download={`ace-musik-${musicStyle}-${musicKey}.wav`}>{L('Unduh WAV')}</a>}
         </div>
         {musicUrl && <audio controls src={musicUrl} style={{ width: '100%', marginTop: 8 }} />}
       </div>
       <div className="panel">
-        <h3>OCR Gambar Lokal</h3>
-        <p className="muted">Ambil teks dari gambar/screenshot/dokumen scan secara lokal
-          (RapidOCR). Terbaik untuk teks cetak Latin; tulisan tangan belum didukung.</p>
+        <h3>{L('OCR Gambar Lokal')}</h3>
+        <p className="muted">{L('Ambil teks dari gambar/screenshot/dokumen scan secara lokal (RapidOCR). Terbaik untuk teks cetak Latin; tulisan tangan belum didukung.')}</p>
         <button className="btn primary" disabled={busy || !file} onClick={runOcr}>
-          {busy ? 'Memproses…' : 'Ekstrak Teks dari Gambar'}</button>
+          {busy ? L('Memproses…') : L('Ekstrak Teks dari Gambar')}</button>
         {ocrText && <pre className="prompt-box">{ocrText}</pre>}
       </div>
       <div className="panel">
-        <h3>Smart Crop Wajah & Label Pembicara</h3>
-        <p className="muted">Crop vertikal 9:16 mengikuti posisi wajah (deteksi klasik
-          OpenCV; tanpa wajah = tengah frame). Label pembicara adalah estimasi dari
-          pitch suara, bukan diarization AI — terbaik bila suara pembicara berbeda jelas.</p>
+        <h3>{L('Smart Crop Wajah & Label Pembicara')}</h3>
+        <p className="muted">{L('Crop vertikal 9:16 mengikuti posisi wajah (deteksi klasik OpenCV; tanpa wajah = tengah frame). Label pembicara adalah estimasi dari pitch suara, bukan diarization AI — terbaik bila suara pembicara berbeda jelas.')}</p>
         <div className="actions wrap">
-          <button className="btn primary" disabled={busy || !file} onClick={runSmartCrop}>
-            Smart Crop 9:16 & Unduh</button>
-          <button className="btn" disabled={busy || !file} onClick={runDiarize}>
-            Transkripsi + Label Pembicara</button>
+          <button className="btn primary" disabled={busy || !file} onClick={runSmartCrop}>{L('Smart Crop 9:16 & Unduh')}</button>
+          <button className="btn" disabled={busy || !file} onClick={runDiarize}>{L('Transkripsi + Label Pembicara')}</button>
         </div>
         {speakerText && <pre className="prompt-box">{speakerText}</pre>}
       </div>
       <div className="panel">
-        <h3>Auto-Clipper — Usulan Klip Otomatis</h3>
-        <p className="muted">Menggabungkan transkrip Whisper, deteksi jeda hening,
-          dan pergantian adegan untuk mengusulkan klip 15–60 detik terbaik.
-          Skornya <strong>rule-based dan transparan</strong> (bukan prediksi
-          viral AI) — setiap usulan menampilkan alasannya. Unduhan klip berupa
-          video vertikal 9:16 plus subtitle .srt untuk klip itu.</p>
+        <h3>{L('Auto-Clipper — Usulan Klip Otomatis')}</h3>
+        <p className="muted">{L('Menggabungkan transkrip Whisper, deteksi jeda hening, dan pergantian adegan untuk mengusulkan klip 15–60 detik terbaik. Skornya ')}<strong>{L('rule-based dan transparan')}</strong>{L(' (bukan prediksi viral AI) — setiap usulan menampilkan alasannya. Unduhan klip berupa video vertikal 9:16 plus subtitle .srt untuk klip itu.')}</p>
         <div className="actions wrap">
           <button className="btn primary" disabled={busy || !file}
                   onClick={runClipSuggestions}>
-            {busy ? 'Menganalisis…' : 'Cari Usulan Klip'}</button>
+            {busy ? L('Menganalisis…') : L('Cari Usulan Klip')}</button>
         </div>
         {clips.map((clip) => (
           <div key={clip.rank} className="panel">
-            <strong>#{clip.rank} · Skor {clip.score}/100 · {clip.start.toFixed(1)}s–{clip.end.toFixed(1)}s
-              ({clip.duration.toFixed(0)} detik)</strong>
+            <strong>#{clip.rank}{L(' · Skor ')}{clip.score}/100 · {clip.start.toFixed(1)}s–{clip.end.toFixed(1)}s
+              ({clip.duration.toFixed(0)} {L('detik)')}</strong>
             <p>{clip.title}</p>
-            <p className="muted small">{clip.reasons.join(' · ')}</p>
+            <p className="muted small">{clip.reasons.map((r) => L(r)).join(' · ')}</p>
             <div className="actions">
               <button className="btn" disabled={busy}
-                      onClick={() => downloadClip(clip)}>
-                Unduh Klip 9:16 + Subtitle</button>
+                      onClick={() => downloadClip(clip)}>{L('Unduh Klip 9:16 + Subtitle')}</button>
             </div>
           </div>
         ))}
@@ -2221,37 +2134,32 @@ function SettingsPage({ theme, setTheme }: {
     <section>
       <h1 className="page-title">{t('settings')}</h1>
       <div className="panel">
-        <h3>Tampilan</h3>
+        <h3>{L('Tampilan')}</h3>
         <div className="actions">
           <button className={`btn ${theme === 'dark' ? 'primary' : ''}`}
-                  onClick={() => setTheme('dark')}>Mode gelap</button>
+                  onClick={() => setTheme('dark')}>{L('Mode gelap')}</button>
           <button className={`btn ${theme === 'light' ? 'primary' : ''}`}
-                  onClick={() => setTheme('light')}>Mode terang</button>
+                  onClick={() => setTheme('light')}>{L('Mode terang')}</button>
         </div>
       </div>
       <div className="panel">
-        <h3>Mode web — alamat mesin aplikasi</h3>
-        <p className="muted small">Untuk pemakaian biasa di perangkat ini, kosongkan saja.
-          Bagian ini hanya untuk pengguna lanjut yang membuka aplikasi dari
-          alamat web dan menghubungkannya ke mesin aplikasi miliknya sendiri.</p>
+        <h3>{L('Mode web — alamat mesin aplikasi')}</h3>
+        <p className="muted small">{L('Untuk pemakaian biasa di perangkat ini, kosongkan saja. Bagian ini hanya untuk pengguna lanjut yang membuka aplikasi dari alamat web dan menghubungkannya ke mesin aplikasi miliknya sendiri.')}</p>
         <div className="actions">
           <input className="grow" value={apiUrlInput}
                  onChange={(e) => setApiUrlInput(e.target.value)}
-                 placeholder="https://mesin-anda.example.com" />
+                 placeholder={L('https://mesin-anda.example.com')} />
           <button className="btn primary" onClick={() => {
             const v = apiUrlInput.trim().replace(/\/$/, '');
             if (v) localStorage.setItem('ace-api-url', v);
             else localStorage.removeItem('ace-api-url');
             location.reload();
-          }}>Simpan & muat ulang</button>
+          }}>{L('Simpan & muat ulang')}</button>
         </div>
       </div>
       <div className="panel">
-        <h3>Cadangan data</h3>
-        <p className="muted small">Simpan salinan seluruh datamu (proyek, alur otomatis,
-          jadwal, akun) dalam satu file ZIP. Kalau pindah perangkat atau ada
-          masalah, pulihkan dari file itu — data lama tetap disimpan sebagai
-          cadangan pengaman.</p>
+        <h3>{L('Cadangan data')}</h3>
+        <p className="muted small">{L('Simpan salinan seluruh datamu (proyek, alur otomatis, jadwal, akun) dalam satu file ZIP. Kalau pindah perangkat atau ada masalah, pulihkan dari file itu — data lama tetap disimpan sebagai cadangan pengaman.')}</p>
         <div className="actions">
           <button className="btn" onClick={async () => {
             const token = localStorage.getItem('ace-token') ?? '';
@@ -2262,9 +2170,8 @@ function SettingsPage({ theme, setTheme }: {
             const link = document.createElement('a');
             link.href = url; link.download = 'ace-backup.zip'; link.click();
             URL.revokeObjectURL(url);
-          }}>Unduh cadangan</button>
-          <label className="btn">Pulihkan cadangan
-            <input type="file" accept=".zip" hidden onChange={async (e) => {
+          }}>{L('Unduh cadangan')}</button>
+          <label className="btn">{L('Pulihkan cadangan')}<input type="file" accept=".zip" hidden onChange={async (e) => {
               const file = e.target.files?.[0];
               if (!file) return;
               const form = new FormData(); form.append('file', file);
@@ -2272,32 +2179,31 @@ function SettingsPage({ theme, setTheme }: {
               const resp = await fetchPlain(apiUrl('/api/backup/restore'), {
                 method: 'POST', body: form,
                 headers: token ? { Authorization: `Bearer ${token}` } : {} });
-              alert(resp.ok ? 'Cadangan dipulihkan.' : 'Gagal memulihkan cadangan.');
+              alert(resp.ok ? L('Cadangan dipulihkan.') : L('Gagal memulihkan cadangan.'));
               if (resp.ok) location.reload();
             }} /></label>
         </div>
       </div>
       <div className="panel">
-        <h3>Perangkat ini</h3>
+        <h3>{L('Perangkat ini')}</h3>
         {system ? (
           <ul>
-            <li>Python: {String(system.python)} · Platform: {String(system.platform)}</li>
+            <li>Python: {String(system.python)}{L(' · Platform: ')}{String(system.platform)}</li>
             <li>CPU: {String(system.cpu_count)} core · RAM: {String(system.ram_gb ?? '?')} GB</li>
-            <li>FFmpeg: {system.ffmpeg ? 'terdeteksi' : 'tidak ditemukan'}</li>
-            <li>Folder data: <code>{String(system.data_dir)}</code></li>
+            <li>FFmpeg: {system.ffmpeg ? L('terdeteksi') : L('tidak ditemukan')}</li>
+            <li>{L('Folder data: ')}<code>{String(system.data_dir)}</code></li>
           </ul>
-        ) : <p className="muted">Mesin aplikasi belum menyala, jadi info perangkat belum bisa ditampilkan. Nyalakan lewat file mulai di folder proyek.</p>}
-        <p className="muted small">Pengaturan lanjutan untuk pengguna teknis ada di README.
-          Kunci rahasia layanan luar tidak pernah disimpan di halaman web ini.</p>
+        ) : <p className="muted">{L('Mesin aplikasi belum menyala, jadi info perangkat belum bisa ditampilkan. Nyalakan lewat file mulai di folder proyek.')}</p>}
+        <p className="muted small">{L('Pengaturan lanjutan untuk pengguna teknis ada di README. Kunci rahasia layanan luar tidak pernah disimpan di halaman web ini.')}</p>
       </div>
       <div className="panel">
-        <h3>Prinsip proyek</h3>
+        <h3>{L('Prinsip proyek')}</h3>
         <ul>
-          <li>Gratis dan terbuka: kode bisa dilihat, dipakai, dan dikembangkan siapa pun.</li>
-          <li>Datamu milikmu: semua diproses di perangkat ini, bukan di komputer orang lain.</li>
-          <li>Tidak ada biaya atau langganan wajib.</li>
-          <li>Jujur: tidak ada tombol palsu, tidak ada hasil AI karangan.</li>
-          <li>Aman: instruksi tool dari pihak lain tidak bisa menjalankan kode di perangkatmu.</li>
+          <li>{L('Gratis dan terbuka: kode bisa dilihat, dipakai, dan dikembangkan siapa pun.')}</li>
+          <li>{L('Datamu milikmu: semua diproses di perangkat ini, bukan di komputer orang lain.')}</li>
+          <li>{L('Tidak ada biaya atau langganan wajib.')}</li>
+          <li>{L('Jujur: tidak ada tombol palsu, tidak ada hasil AI karangan.')}</li>
+          <li>{L('Aman: instruksi tool dari pihak lain tidak bisa menjalankan kode di perangkatmu.')}</li>
         </ul>
       </div>
     </section>
@@ -2307,37 +2213,35 @@ function SettingsPage({ theme, setTheme }: {
 function DocsPage() {
   const steps: [string, string][] = [
     ['1. Nyalakan mesin aplikasi',
-     'Klik dua kali file "mulai" di folder proyek (mulai.bat di Windows). ' +
-     'Tanda di kiri bawah berubah jadi "Mesin aplikasi menyala". Tanpa itu, ' +
-     'kamu tetap bisa menjelajahi katalog, tapi hasil belum bisa dibuat.'],
-    ['2. Pilih kebutuhanmu di Beranda',
-     'Klik kartu kebutuhan (mis. buat naskah, potong video, promosi produk) ' +
-     'atau cari tool lewat kolom pencarian. Ada 92 tools di 6 studio.'],
+     L('Klik dua kali file "mulai" di folder proyek (mulai.bat di Windows). ') +
+     L('Tanda di kiri bawah berubah jadi "Mesin aplikasi menyala". Tanpa itu, ') +
+     L('kamu tetap bisa menjelajahi katalog, tapi hasil belum bisa dibuat.')],
+    [L('2. Pilih kebutuhanmu di Beranda'),
+     L('Klik kartu kebutuhan (mis. buat naskah, potong video, promosi produk) ') +
+     L('atau cari tool lewat kolom pencarian. Ada 92 tools di 6 studio.')],
     ['3. Ceritakan kebutuhanmu',
-     'Di halaman tool, isi kolom brief dengan kata-katamu sendiri: untuk siapa, ' +
-     'gaya apa, tujuannya apa. Bingung? Klik "Isi contoh, tinggal ubah".'],
-    ['4. Klik "Buat Hasilnya"',
-     'Tool lokal (hashtag, palet warna, akor, ringkasan, logo/ikon SVG) langsung ' +
-     'memberi hasil tanpa model AI. Tool model AI butuh Ollama terpasang; bila belum, ' +
-     'kamu diberi prompt siap pakai + panduan memasangnya — bukan hasil karangan. ' +
-     'Tool olahan media mengarahkanmu ke Media Lab untuk mengolah file aslimu.'],
-    ['5. Olah video/audio/gambar di Media Lab',
-     'Pilih file, pilih mau diapakan, klik "Proses & Unduh Hasil". Semua diproses ' +
-     'di perangkatmu, tidak diunggah ke internet.'],
-    ['6. Buat video pendek dari naskahmu',
-     'Menu Video Pendek: tempel naskah, tambah gambar dan musik latar, periksa ' +
-     'daftarnya, lalu buat videonya. Preset seri, riwayat, dan cadangan satu file ' +
-     'membantu membuat episode berikutnya tanpa mengatur ulang.'],
-    ['7. Simpan hasilmu',
-     'Tombol "Buat + Simpan ke Proyek" menyimpan hasil ke Proyek Saya. Riwayat ' +
-     'mencatat semua yang pernah kamu buat. Cadangan data ada di Pengaturan.'],
+     L('Di halaman tool, isi kolom brief dengan kata-katamu sendiri: untuk siapa, ') +
+     L('gaya apa, tujuannya apa. Bingung? Klik "Isi contoh, tinggal ubah".')],
+    [L('4. Klik "Buat Hasilnya"'),
+     L('Tool lokal (hashtag, palet warna, akor, ringkasan, logo/ikon SVG) langsung ') +
+     L('memberi hasil tanpa model AI. Tool model AI butuh Ollama terpasang; bila belum, ') +
+     L('kamu diberi prompt siap pakai + panduan memasangnya — bukan hasil karangan. ') +
+     L('Tool olahan media mengarahkanmu ke Media Lab untuk mengolah file aslimu.')],
+    [L('5. Olah video/audio/gambar di Media Lab'),
+     L('Pilih file, pilih mau diapakan, klik "Proses & Unduh Hasil". Semua diproses ') +
+     L('di perangkatmu, tidak diunggah ke internet.')],
+    [L('6. Buat video pendek dari naskahmu'),
+     L('Menu Video Pendek: tempel naskah, tambah gambar dan musik latar, periksa ') +
+     L('daftarnya, lalu buat videonya. Preset seri, riwayat, dan cadangan satu file ') +
+     L('membantu membuat episode berikutnya tanpa mengatur ulang.')],
+    [L('7. Simpan hasilmu'),
+     L('Tombol "Buat + Simpan ke Proyek" menyimpan hasil ke Proyek Saya. Riwayat ') +
+     L('mencatat semua yang pernah kamu buat. Cadangan data ada di Pengaturan.')],
   ];
   return (
     <section>
       <h1 className="page-title">{t('guide')}</h1>
-      <p className="muted">Panduan singkat memakai aplikasi ini, dari menyalakan
-        sampai menyimpan hasil. Semuanya gratis dan berjalan di perangkatmu —
-        tidak ada biaya atau langganan wajib.</p>
+      <p className="muted">{L('Panduan singkat memakai aplikasi ini, dari menyalakan sampai menyimpan hasil. Semuanya gratis dan berjalan di perangkatmu — tidak ada biaya atau langganan wajib.')}</p>
       <div className="list">
         {steps.map(([title, note]) => (
           <div key={title} className="list-row">
@@ -2346,17 +2250,13 @@ function DocsPage() {
           </div>))}
       </div>
       <div className="panel">
-        <h3>Kalau ada yang tidak jalan</h3>
+        <h3>{L('Kalau ada yang tidak jalan')}</h3>
         <ul>
-          <li><strong>"Mesin aplikasi belum menyala"</strong> — klik dua kali file
-            "mulai" di folder proyek, tunggu sebentar, lalu muat ulang halaman ini.</li>
-          <li><strong>Diminta memasang Ollama</strong> — itu model AI lokal gratis
-            untuk tool tulisan. Tool lokal dan Media Lab tetap bisa dipakai tanpanya.</li>
-          <li><strong>File ditolak</strong> — periksa tipe file-nya sesuai fitur
-            (video/audio/gambar/PDF) dan tidak rusak.</li>
+          <li><strong>{L('"Mesin aplikasi belum menyala"')}</strong>{L('— klik dua kali file "mulai" di folder proyek, tunggu sebentar, lalu muat ulang halaman ini.')}</li>
+          <li><strong>{L('Diminta memasang Ollama')}</strong>{L('— itu model AI lokal gratis untuk tool tulisan. Tool lokal dan Media Lab tetap bisa dipakai tanpanya.')}</li>
+          <li><strong>{L('File ditolak')}</strong>{L('— periksa tipe file-nya sesuai fitur (video/audio/gambar/PDF) dan tidak rusak.')}</li>
         </ul>
-        <p className="muted small">Panduan lengkap ada di dokumen
-          <code> docs/PANDUAN_PENGGUNA.md</code> di folder proyek.</p>
+        <p className="muted small">{L('Panduan lengkap ada di dokumen')}<code> docs/PANDUAN_PENGGUNA.md</code>{L(' di folder proyek.')}</p>
       </div>
     </section>
   );

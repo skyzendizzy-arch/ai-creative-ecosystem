@@ -1,3 +1,5 @@
+import { L, Lf } from './i18n';
+
 // API client. In local dev, Vite proxies /api to the FastAPI backend.
 // For static hosting (Mode B), set VITE_API_URL to your self-hosted backend.
 // Backend URL: build-time VITE_API_URL, overridable at runtime from
@@ -11,7 +13,7 @@ export class ApiError extends Error {
   status: number;
   detail: unknown;
   constructor(status: number, detail: unknown) {
-    super(typeof detail === 'string' ? detail : `Permintaan gagal (${status})`);
+    super(typeof detail === 'string' ? L(detail) : Lf('Permintaan gagal ({0})', status));
     this.status = status;
     this.detail = detail;
   }
@@ -22,8 +24,8 @@ export const setToken = (token: string) =>
   token ? localStorage.setItem('ace-token', token)
         : localStorage.removeItem('ace-token');
 
-export const ENGINE_OFF_MESSAGE =
-  'Mesin aplikasi belum menyala. Nyalakan lewat file "mulai" di folder proyek, lalu coba lagi.';
+export const ENGINE_OFF_MESSAGE = L(
+  'Mesin aplikasi belum menyala. Nyalakan lewat file "mulai" di folder proyek, lalu coba lagi.');
 
 export const authHeaders = (): Record<string, string> => {
   const token = getToken();
@@ -69,7 +71,7 @@ export interface ToolInput {
 }
 export interface Tool {
   id: string; studio: string; name: string; description: string;
-  deliverable: string; execution_mode: 'llm' | 'local' | 'media';
+  description_en?: string; deliverable: string; deliverable_en?: string; execution_mode: 'llm' | 'local' | 'media';
   skill_id: string; inputs: ToolInput[];
 }
 export interface Studio { id: string; name: string; icon: string; color: string; tagline: string }

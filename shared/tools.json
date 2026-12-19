@@ -50,7 +50,9 @@
       "studio": "creator",
       "name": "AI Content Idea Generator",
       "description": "Hasilkan ide konten dari niche, audiens, dan tujuan.",
+      "description_en": "Generate content ideas from niche, audience, and goals.",
       "deliverable": "Daftar ide berkelompok: judul, sudut pandang, format, dan alasan ide ini berpotensi bekerja.",
+      "deliverable_en": "Grouped idea list: title, angle, format, and why each idea could work.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-content-idea-generator",
       "inputs": [
@@ -115,7 +117,9 @@
       "studio": "creator",
       "name": "AI Script Writer",
       "description": "Tulis script video/podcast lengkap dengan struktur pembuka-isi-penutup.",
+      "description_en": "Write a complete video/podcast script with an opening-body-closing structure.",
       "deliverable": "Script per segmen dengan estimasi durasi, arahan visual, dan transisi.",
+      "deliverable_en": "Script per segment with duration estimates, visual direction, and transitions.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-script-writer",
       "inputs": [
@@ -180,7 +184,9 @@
       "studio": "creator",
       "name": "AI Story Generator",
       "description": "Buat cerita pendek dengan tokoh, konflik, dan resolusi.",
+      "description_en": "Create a short story with characters, conflict, and resolution.",
       "deliverable": "Cerita utuh plus ringkasan struktur tiga babak.",
+      "deliverable_en": "A complete story plus a three-act structure summary.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-story-generator",
       "inputs": [
@@ -245,7 +251,9 @@
       "studio": "creator",
       "name": "AI Hook Generator",
       "description": "Buat hook 3 detik pertama yang menghentikan scroll.",
+      "description_en": "Create first-3-seconds hooks that stop the scroll.",
       "deliverable": "Minimal 10 hook dari kategori berbeda (pertanyaan, kontroversi, angka, cerita) beserta alasan psikologisnya.",
+      "deliverable_en": "At least 10 hooks from different categories (question, controversy, numbers, story) with their psychological reasons.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-hook-generator",
       "inputs": [
@@ -310,7 +318,9 @@
       "studio": "creator",
       "name": "AI Caption Generator",
       "description": "Caption siap posting sesuai platform dan gaya brand.",
+      "description_en": "Ready-to-post captions matching the platform and brand style.",
       "deliverable": "Beberapa pilihan caption dengan CTA dan jeda baris yang rapi.",
+      "deliverable_en": "Several caption options with CTAs and tidy line breaks.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-caption-generator",
       "inputs": [
@@ -375,7 +385,9 @@
       "studio": "creator",
       "name": "AI Hashtag Generator",
       "description": "Hashtag relevan dari topik dan kata kunci konten.",
+      "description_en": "Relevant hashtags from the content topic and keywords.",
       "deliverable": "Hashtag berkelompok: luas, niche, dan komunitas, plus rekomendasi jumlah per platform.",
+      "deliverable_en": "Grouped hashtags: broad, niche, and community, plus recommended counts per platform.",
       "execution_mode": "local",
       "skill_id": "skill-creator-hashtag-generator",
       "inputs": [
@@ -440,7 +452,9 @@
       "studio": "creator",
       "name": "AI Content Planner",
       "description": "Rencana konten mingguan/bulanan dari satu tema besar.",
+      "description_en": "Weekly/monthly content plan from one big theme.",
       "deliverable": "Tabel rencana: tanggal, platform, format, judul, dan tujuan tiap konten.",
+      "deliverable_en": "Plan table: date, platform, format, title, and goal for each piece of content.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-content-planner",
       "inputs": [
@@ -505,7 +519,9 @@
       "studio": "creator",
       "name": "AI Social Media Post Generator",
       "description": "Postingan lengkap untuk TikTok, Instagram, X, atau LinkedIn.",
+      "description_en": "Complete posts for TikTok, Instagram, X, or LinkedIn.",
       "deliverable": "Teks postingan per platform yang disesuaikan karakter dan batas karakternya.",
+      "deliverable_en": "Post text per platform, adapted to its character and character limits.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-social-media-post-generator",
       "inputs": [
@@ -570,7 +586,9 @@
       "studio": "creator",
       "name": "AI SEO Content Optimizer",
       "description": "Optimasi judul, meta, heading, dan kata kunci artikel.",
+      "description_en": "Optimize article titles, meta, headings, and keywords.",
       "deliverable": "Analisis + versi revisi judul/meta/heading dan daftar kata kunci turunan.",
+      "deliverable_en": "Analysis + revised title/meta/heading versions and a list of derived keywords.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-seo-content-optimizer",
       "inputs": [
@@ -635,7 +653,9 @@
       "studio": "creator",
       "name": "AI YouTube Description Generator",
       "description": "Deskripsi video dengan timestamp, link, dan kata kunci.",
+      "description_en": "Video descriptions with timestamps, links, and keywords.",
       "deliverable": "Deskripsi siap tempel: ringkasan, timestamp, CTA, dan hashtag.",
+      "deliverable_en": "Ready-to-paste description: summary, timestamps, CTA, and hashtags.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-youtube-description-generator",
       "inputs": [
@@ -700,7 +720,9 @@
       "studio": "creator",
       "name": "AI Content Repurposing",
       "description": "Ubah satu konten panjang menjadi banyak format turunan.",
+      "description_en": "Turn one long piece of content into many derivative formats.",
       "deliverable": "Peta repurposing: potongan untuk short, carousel, thread, dan artikel.",
+      "deliverable_en": "Repurposing map: pieces for shorts, carousels, threads, and articles.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-content-repurposing",
       "inputs": [
@@ -765,7 +787,9 @@
       "studio": "creator",
       "name": "AI Content Calendar",
       "description": "Kalender publikasi dengan ritme dan pilar konten.",
+      "description_en": "Publishing calendar with rhythm and content pillars.",
       "deliverable": "Kalender per minggu dengan pilar, format, dan status produksi.",
+      "deliverable_en": "Calendar per week with pillars, formats, and production status.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-content-calendar",
       "inputs": [
@@ -830,7 +854,9 @@
       "studio": "creator",
       "name": "AI Video Script Generator",
       "description": "Script video pendek vertikal dengan hook dan loop.",
+      "description_en": "Vertical short-video script with hook and loop.",
       "deliverable": "Script per detik: visual, teks di layar, dan narasi.",
+      "deliverable_en": "Script per second: visuals, on-screen text, and narration.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-video-script-generator",
       "inputs": [
@@ -895,7 +921,9 @@
       "studio": "creator",
       "name": "AI Blog Writer",
       "description": "Artikel blog terstruktur dengan heading dan FAQ.",
+      "description_en": "Structured blog article with headings and FAQ.",
       "deliverable": "Artikel lengkap dengan intro, subjudul, kesimpulan, dan meta description.",
+      "deliverable_en": "Complete article with intro, subheadings, conclusion, and meta description.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-blog-writer",
       "inputs": [
@@ -960,7 +988,9 @@
       "studio": "creator",
       "name": "AI Article Rewriter",
       "description": "Tulis ulang artikel tanpa mengubah fakta dan makna.",
+      "description_en": "Rewrite an article without changing facts and meaning.",
       "deliverable": "Versi baru dengan gaya berbeda + catatan perubahan utama.",
+      "deliverable_en": "New version in a different style + notes on the main changes.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-article-rewriter",
       "inputs": [
@@ -1025,7 +1055,9 @@
       "studio": "creator",
       "name": "AI Content Analyzer",
       "description": "Analisis kekuatan hook, struktur, dan potensi retensi konten.",
+      "description_en": "Analyze hook strength, structure, and retention potential of content.",
       "deliverable": "Skor per aspek, temuan masalah, dan rekomendasi perbaikan konkret.",
+      "deliverable_en": "Score per aspect, problem findings, and concrete improvement recommendations.",
       "execution_mode": "llm",
       "skill_id": "skill-creator-content-analyzer",
       "inputs": [
@@ -1090,7 +1122,9 @@
       "studio": "clipper",
       "name": "Automatic Video Clipper",
       "description": "Potong video panjang menjadi klip-klip pendek otomatis.",
+      "description_en": "Cut long videos into short clips automatically.",
       "deliverable": "Daftar klip: timestamp mulai-akhir, judul, dan skor potensi.",
+      "deliverable_en": "Clip list: start-end timestamps, title, and potential score.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-automatic-video-clipper",
       "inputs": [
@@ -1152,7 +1186,9 @@
       "studio": "clipper",
       "name": "Viral Moment Detector",
       "description": "Temukan momen paling berpotensi viral dari transkrip/energi audio.",
+      "description_en": "Find the moments with the most viral potential from transcript/audio energy.",
       "deliverable": "Momen terurut skor dengan kutipan pemicu dan alasan.",
+      "deliverable_en": "Moments ranked by score with trigger quotes and reasons.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-viral-moment-detector",
       "inputs": [
@@ -1214,7 +1250,9 @@
       "studio": "clipper",
       "name": "Long Video to Short Video",
       "description": "Ringkas video panjang menjadi short 30-60 detik.",
+      "description_en": "Condense a long video into a 30-60 second short.",
       "deliverable": "Rencana potongan + script narasi ringkas bila diperlukan.",
+      "deliverable_en": "Cut plan + concise narration script if needed.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-long-video-to-short-video",
       "inputs": [
@@ -1276,7 +1314,9 @@
       "studio": "clipper",
       "name": "AI Subtitle Generator",
       "description": "Subtitle otomatis dari audio dengan sinkronisasi waktu.",
+      "description_en": "Automatic subtitles from audio with time synchronization.",
       "deliverable": "File subtitle SRT/VTT dan transkrip bertimestamp.",
+      "deliverable_en": "SRT/VTT subtitle file and timestamped transcript.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-subtitle-generator",
       "inputs": [
@@ -1338,7 +1378,9 @@
       "studio": "clipper",
       "name": "Automatic Caption Synchronization",
       "description": "Selaraskan caption kata-per-kata gaya karaoke.",
+      "description_en": "Align word-by-word karaoke-style captions.",
       "deliverable": "Caption per kata dengan timing untuk overlay vertikal.",
+      "deliverable_en": "Per-word captions with timing for vertical overlay.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-automatic-caption-synchronization",
       "inputs": [
@@ -1400,7 +1442,9 @@
       "studio": "clipper",
       "name": "Silence Remover",
       "description": "Hapus jeda hening untuk ritme video yang padat.",
+      "description_en": "Remove silent gaps for a tight video rhythm.",
       "deliverable": "Daftar segmen hening yang dihapus dan durasi akhir.",
+      "deliverable_en": "List of removed silent segments and the final duration.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-silence-remover",
       "inputs": [
@@ -1462,7 +1506,9 @@
       "studio": "clipper",
       "name": "Speaker Detection",
       "description": "Deteksi dan labeli pembicara yang berbeda.",
+      "description_en": "Detect and label different speakers.",
       "deliverable": "Segmen per pembicara dengan timestamp.",
+      "deliverable_en": "Segments per speaker with timestamps.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-speaker-detection",
       "inputs": [
@@ -1524,7 +1570,9 @@
       "studio": "clipper",
       "name": "Scene Detection",
       "description": "Deteksi pergantian adegan untuk pemotongan presisi.",
+      "description_en": "Detect scene changes for precise cutting.",
       "deliverable": "Daftar timestamp pergantian adegan.",
+      "deliverable_en": "List of scene-change timestamps.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-scene-detection",
       "inputs": [
@@ -1586,7 +1634,9 @@
       "studio": "clipper",
       "name": "Face Tracking",
       "description": "Lacak wajah agar subjek tetap di tengah frame vertikal.",
+      "description_en": "Track faces so the subject stays centered in a vertical frame.",
       "deliverable": "Lintasan crop per segmen untuk render 9:16.",
+      "deliverable_en": "Crop path per segment for 9:16 rendering.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-face-tracking",
       "inputs": [
@@ -1648,7 +1698,9 @@
       "studio": "clipper",
       "name": "Vertical Video Converter",
       "description": "Konversi 16:9 ke 9:16, 1:1, dan rasio lain.",
+      "description_en": "Convert 16:9 to 9:16, 1:1, and other ratios.",
       "deliverable": "Video hasil konversi dengan mode crop/blur-pad.",
+      "deliverable_en": "Converted video with crop/blur-pad modes.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-vertical-video-converter",
       "inputs": [
@@ -1710,7 +1762,9 @@
       "studio": "clipper",
       "name": "Smart Crop",
       "description": "Crop cerdas mengikuti subjek utama.",
+      "description_en": "Smart crop following the main subject.",
       "deliverable": "Parameter crop per segmen dan pratinjau frame.",
+      "deliverable_en": "Crop parameters per segment and frame previews.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-smart-crop",
       "inputs": [
@@ -1772,7 +1826,9 @@
       "studio": "clipper",
       "name": "Highlight Extractor",
       "description": "Ekstrak highlight terbaik menjadi satu kompilasi.",
+      "description_en": "Extract the best highlights into one compilation.",
       "deliverable": "Urutan highlight dengan transisi yang disarankan.",
+      "deliverable_en": "Highlight sequence with suggested transitions.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-highlight-extractor",
       "inputs": [
@@ -1834,7 +1890,9 @@
       "studio": "clipper",
       "name": "Video Transcription",
       "description": "Transkrip video menjadi teks bertimestamp.",
+      "description_en": "Transcribe video into timestamped text.",
       "deliverable": "Transkrip lengkap per segmen waktu.",
+      "deliverable_en": "Complete transcript per time segment.",
       "execution_mode": "media",
       "skill_id": "skill-clipper-video-transcription",
       "inputs": [
@@ -1896,7 +1954,9 @@
       "studio": "clipper",
       "name": "Clip Title Generator",
       "description": "Judul klip yang memancing klik tanpa clickbait menipu.",
+      "description_en": "Clip titles that invite clicks without deceptive clickbait.",
       "deliverable": "10 judul + penilaian kejelasan dan rasa penasaran.",
+      "deliverable_en": "10 titles + clarity and curiosity ratings.",
       "execution_mode": "llm",
       "skill_id": "skill-clipper-clip-title-generator",
       "inputs": [
@@ -1958,7 +2018,9 @@
       "studio": "clipper",
       "name": "Clip Description Generator",
       "description": "Deskripsi dan hashtag untuk klip pendek.",
+      "description_en": "Descriptions and hashtags for short clips.",
       "deliverable": "Deskripsi per platform lengkap dengan CTA.",
+      "deliverable_en": "Description per platform complete with CTA.",
       "execution_mode": "llm",
       "skill_id": "skill-clipper-clip-description-generator",
       "inputs": [
@@ -2020,7 +2082,9 @@
       "studio": "affiliate",
       "name": "Product Description Generator",
       "description": "Deskripsi produk dari spesifikasi faktual yang Anda berikan.",
+      "description_en": "Product descriptions from the factual specifications you provide.",
       "deliverable": "Deskripsi terstruktur: manfaat, fitur faktual, dan untuk siapa produk ini.",
+      "deliverable_en": "Structured description: benefits, factual features, and who this product is for.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-product-description-generator",
       "inputs": [
@@ -2084,7 +2148,9 @@
       "studio": "affiliate",
       "name": "Affiliate Copywriting",
       "description": "Copy promosi untuk berbagai kanal afiliasi.",
+      "description_en": "Promotional copy for various affiliate channels.",
       "deliverable": "Copy per kanal dengan hook, bukti, dan CTA.",
+      "deliverable_en": "Copy per channel with hook, proof, and CTA.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-affiliate-copywriting",
       "inputs": [
@@ -2148,7 +2214,9 @@
       "studio": "affiliate",
       "name": "Product Review Writer",
       "description": "Review jujur dengan kelebihan dan kekurangan.",
+      "description_en": "Honest reviews with strengths and weaknesses.",
       "deliverable": "Review berimbang: pengalaman, pro/kontra, kesimpulan, disclosure.",
+      "deliverable_en": "Balanced review: experience, pros/cons, conclusion, disclosure.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-product-review-writer",
       "inputs": [
@@ -2212,7 +2280,9 @@
       "studio": "affiliate",
       "name": "Promotional Script Generator",
       "description": "Script video promosi produk 30-90 detik.",
+      "description_en": "30-90 second product promotion video script.",
       "deliverable": "Script per detik dengan demo dan CTA.",
+      "deliverable_en": "Script per second with demo and CTA.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-promotional-script-generator",
       "inputs": [
@@ -2276,7 +2346,9 @@
       "studio": "affiliate",
       "name": "Sales Hook Generator",
       "description": "Hook penjualan dari masalah audiens, bukan janji berlebihan.",
+      "description_en": "Sales hooks from audience problems, not excessive promises.",
       "deliverable": "10 hook berbasis masalah/keinginan audiens.",
+      "deliverable_en": "10 hooks based on audience problems/desires.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-sales-hook-generator",
       "inputs": [
@@ -2340,7 +2412,9 @@
       "studio": "affiliate",
       "name": "CTA Generator",
       "description": "Call-to-action yang jelas dan tidak memaksa.",
+      "description_en": "Clear, non-pushy calls to action.",
       "deliverable": "Variasi CTA lembut, langsung, dan urgensi yang jujur.",
+      "deliverable_en": "Gentle, direct, and honest-urgency CTA variations.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-cta-generator",
       "inputs": [
@@ -2404,7 +2478,9 @@
       "studio": "affiliate",
       "name": "Product Comparison Generator",
       "description": "Bandingkan produk dari data faktual yang tersedia.",
+      "description_en": "Compare products from available factual data.",
       "deliverable": "Tabel perbandingan + rekomendasi per kebutuhan; sel kosong ditandai 'data belum tersedia'.",
+      "deliverable_en": "Comparison table + recommendations per need; empty cells marked 'data not available yet'.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-product-comparison-generator",
       "inputs": [
@@ -2468,7 +2544,9 @@
       "studio": "affiliate",
       "name": "Affiliate Caption Generator",
       "description": "Caption afiliasi untuk TikTok/Instagram dengan disclosure.",
+      "description_en": "Affiliate captions for TikTok/Instagram with disclosure.",
       "deliverable": "Caption siap posting termasuk disclosure afiliasi.",
+      "deliverable_en": "Ready-to-post captions including affiliate disclosure.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-affiliate-caption-generator",
       "inputs": [
@@ -2532,7 +2610,9 @@
       "studio": "affiliate",
       "name": "Marketing Angle Generator",
       "description": "Sudut pemasaran berbeda untuk satu produk.",
+      "description_en": "Different marketing angles for one product.",
       "deliverable": "Daftar angle: audiens, masalah, pesan utama, contoh hook.",
+      "deliverable_en": "Angle list: audience, problem, main message, example hook.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-marketing-angle-generator",
       "inputs": [
@@ -2596,7 +2676,9 @@
       "studio": "affiliate",
       "name": "Audience Persona Generator",
       "description": "Persona pembeli untuk penargetan konten.",
+      "description_en": "Buyer personas for content targeting.",
       "deliverable": "Persona: demografi, masalah, motivasi, keberatan, bahasa yang dipakai.",
+      "deliverable_en": "Persona: demographics, problems, motivations, objections, language used.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-audience-persona-generator",
       "inputs": [
@@ -2660,7 +2742,9 @@
       "studio": "affiliate",
       "name": "Campaign Planner",
       "description": "Rencana kampanye afiliasi multi-kanal.",
+      "description_en": "Multi-channel affiliate campaign plan.",
       "deliverable": "Kalender kampanye, aset yang dibutuhkan, dan metrik evaluasi.",
+      "deliverable_en": "Campaign calendar, assets needed, and evaluation metrics.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-campaign-planner",
       "inputs": [
@@ -2724,7 +2808,9 @@
       "studio": "affiliate",
       "name": "Landing Page Copy Generator",
       "description": "Copy landing page: hero, manfaat, FAQ, CTA.",
+      "description_en": "Landing page copy: hero, benefits, FAQ, CTA.",
       "deliverable": "Copy per seksi siap diterapkan ke page builder.",
+      "deliverable_en": "Copy per section ready to apply to a page builder.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-landing-page-copy-generator",
       "inputs": [
@@ -2788,7 +2874,9 @@
       "studio": "affiliate",
       "name": "Product Research Assistant",
       "description": "Kerangka riset produk sebelum dipromosikan.",
+      "description_en": "Product research framework before promoting.",
       "deliverable": "Checklist riset, pertanyaan verifikasi, dan risiko klaim.",
+      "deliverable_en": "Research checklist, verification questions, and claim risks.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-product-research-assistant",
       "inputs": [
@@ -2852,7 +2940,9 @@
       "studio": "affiliate",
       "name": "Affiliate Content Calendar",
       "description": "Kalender konten afiliasi yang tidak terasa spam.",
+      "description_en": "Affiliate content calendar that does not feel like spam.",
       "deliverable": "Jadwal campuran edukasi, review, dan promosi.",
+      "deliverable_en": "Schedule mixing education, reviews, and promotion.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-affiliate-content-calendar",
       "inputs": [
@@ -2916,7 +3006,9 @@
       "studio": "affiliate",
       "name": "Conversion Copy Analyzer",
       "description": "Analisis copy dari sisi kejelasan dan kepercayaan.",
+      "description_en": "Analyze copy for clarity and trust.",
       "deliverable": "Temuan masalah klaim/kejelasan + versi perbaikan.",
+      "deliverable_en": "Claim/clarity problem findings + an improved version.",
       "execution_mode": "llm",
       "skill_id": "skill-affiliate-conversion-copy-analyzer",
       "inputs": [
@@ -2980,7 +3072,9 @@
       "studio": "music",
       "name": "AI Songwriter",
       "description": "Lagu lengkap: tema, struktur, lirik, dan arahan aransemen.",
+      "description_en": "Complete song: theme, structure, lyrics, and arrangement direction.",
       "deliverable": "Paket lagu: judul, struktur, lirik per bagian, akor, tempo, arahan produksi.",
+      "deliverable_en": "Song package: title, structure, lyrics per section, chords, tempo, production direction.",
       "execution_mode": "llm",
       "skill_id": "skill-music-songwriter",
       "inputs": [
@@ -3047,7 +3141,9 @@
       "studio": "music",
       "name": "Lyrics Generator",
       "description": "Lirik orisinal sesuai genre dan suasana.",
+      "description_en": "Original lyrics matching genre and mood.",
       "deliverable": "Lirik verse-chorus-bridge dengan skema rima konsisten.",
+      "deliverable_en": "Verse-chorus-bridge lyrics with a consistent rhyme scheme.",
       "execution_mode": "llm",
       "skill_id": "skill-music-lyrics-generator",
       "inputs": [
@@ -3114,7 +3210,9 @@
       "studio": "music",
       "name": "Song Structure Generator",
       "description": "Struktur lagu dan durasi tiap bagian.",
+      "description_en": "Song structure and duration of each section.",
       "deliverable": "Peta struktur dengan bar dan estimasi waktu per bagian.",
+      "deliverable_en": "Structure map with bars and time estimates per section.",
       "execution_mode": "llm",
       "skill_id": "skill-music-song-structure-generator",
       "inputs": [
@@ -3181,7 +3279,9 @@
       "studio": "music",
       "name": "Chord Progression Assistant",
       "description": "Progresi akor per genre dan suasana hati.",
+      "description_en": "Chord progressions per genre and mood.",
       "deliverable": "Progresi di beberapa kunci + penjelasan fungsi dan variasi.",
+      "deliverable_en": "Progressions in several keys + function explanations and variations.",
       "execution_mode": "local",
       "skill_id": "skill-music-chord-progression-assistant",
       "inputs": [
@@ -3248,7 +3348,9 @@
       "studio": "music",
       "name": "Melody Composition Assistant",
       "description": "Ide melodi dalam notasi teks/MIDI-friendly.",
+      "description_en": "Melody ideas in text/MIDI-friendly notation.",
       "deliverable": "Melodi per frasa (not + durasi) dan saran harmonisasi.",
+      "deliverable_en": "Melody per phrase (notes + durations) and harmonization suggestions.",
       "execution_mode": "llm",
       "skill_id": "skill-music-melody-composition-assistant",
       "inputs": [
@@ -3315,7 +3417,9 @@
       "studio": "music",
       "name": "Music Theory Assistant",
       "description": "Penjelasan teori musik dengan contoh praktis.",
+      "description_en": "Music theory explanations with practical examples.",
       "deliverable": "Penjelasan bertahap + latihan singkat.",
+      "deliverable_en": "Step-by-step explanation + short exercises.",
       "execution_mode": "llm",
       "skill_id": "skill-music-music-theory-assistant",
       "inputs": [
@@ -3382,7 +3486,9 @@
       "studio": "music",
       "name": "Genre Analyzer",
       "description": "Analisis ciri genre dari deskripsi/karakter audio.",
+      "description_en": "Analyze genre traits from description/audio character.",
       "deliverable": "Ciri ritme, harmoni, instrumen, dan produksi genre tersebut.",
+      "deliverable_en": "Rhythm, harmony, instrument, and production traits of the genre.",
       "execution_mode": "llm",
       "skill_id": "skill-music-genre-analyzer",
       "inputs": [
@@ -3449,7 +3555,9 @@
       "studio": "music",
       "name": "Song Title Generator",
       "description": "Judul lagu yang memorable dari tema lirik.",
+      "description_en": "Memorable song titles from lyric themes.",
       "deliverable": "20 judul berkelompok gaya + alasan.",
+      "deliverable_en": "20 titles grouped by style + reasons.",
       "execution_mode": "llm",
       "skill_id": "skill-music-song-title-generator",
       "inputs": [
@@ -3516,7 +3624,9 @@
       "studio": "music",
       "name": "Rhyme Assistant",
       "description": "Bantuan rima dan pilihan kata untuk lirik.",
+      "description_en": "Rhyme and word-choice help for lyrics.",
       "deliverable": "Daftar rima sempurna/dekat dan contoh baris.",
+      "deliverable_en": "List of perfect/near rhymes and example lines.",
       "execution_mode": "llm",
       "skill_id": "skill-music-rhyme-assistant",
       "inputs": [
@@ -3583,7 +3693,9 @@
       "studio": "music",
       "name": "BPM Analyzer",
       "description": "Estimasi tempo dan ketukan dari file audio (lokal).",
+      "description_en": "Estimate tempo and beats from an audio file (local).",
       "deliverable": "BPM, stabilitas tempo, dan posisi ketukan.",
+      "deliverable_en": "BPM, tempo stability, and beat positions.",
       "execution_mode": "media",
       "skill_id": "skill-music-bpm-analyzer",
       "inputs": [
@@ -3650,7 +3762,9 @@
       "studio": "music",
       "name": "Audio Transcription",
       "description": "Transkrip audio menjadi teks (model lokal).",
+      "description_en": "Transcribe audio into text (local model).",
       "deliverable": "Transkrip bertimestamp.",
+      "deliverable_en": "Timestamped transcript.",
       "execution_mode": "media",
       "skill_id": "skill-music-audio-transcription",
       "inputs": [
@@ -3717,7 +3831,9 @@
       "studio": "music",
       "name": "Vocal Separation",
       "description": "Pisahkan vokal dari musik (stem separation lokal).",
+      "description_en": "Separate vocals from music (local stem separation).",
       "deliverable": "File vokal dan instrumental terpisah.",
+      "deliverable_en": "Separate vocal and instrumental files.",
       "execution_mode": "media",
       "skill_id": "skill-music-vocal-separation",
       "inputs": [
@@ -3784,7 +3900,9 @@
       "studio": "music",
       "name": "Instrument Separation",
       "description": "Pisahkan drum, bass, dan instrumen lain.",
+      "description_en": "Separate drums, bass, and other instruments.",
       "deliverable": "File stem per instrumen.",
+      "deliverable_en": "Stem file per instrument.",
       "execution_mode": "media",
       "skill_id": "skill-music-instrument-separation",
       "inputs": [
@@ -3851,7 +3969,9 @@
       "studio": "music",
       "name": "Audio Converter",
       "description": "Konversi format audio dengan FFmpeg lokal.",
+      "description_en": "Convert audio formats with local FFmpeg.",
       "deliverable": "File audio hasil konversi (MP3/WAV/OGG/FLAC).",
+      "deliverable_en": "Converted audio file (MP3/WAV/OGG/FLAC).",
       "execution_mode": "media",
       "skill_id": "skill-music-audio-converter",
       "inputs": [
@@ -3918,7 +4038,9 @@
       "studio": "music",
       "name": "Audio Editor",
       "description": "Potong, fade, normalisasi volume audio.",
+      "description_en": "Cut, fade, and normalize audio volume.",
       "deliverable": "File audio hasil edit + ringkasan operasi.",
+      "deliverable_en": "Edited audio file + operation summary.",
       "execution_mode": "media",
       "skill_id": "skill-music-audio-editor",
       "inputs": [
@@ -3985,7 +4107,9 @@
       "studio": "music",
       "name": "Music Prompt Generator",
       "description": "Prompt untuk model generasi musik open-source.",
+      "description_en": "Prompts for open-source music generation models.",
       "deliverable": "Prompt terstruktur: genre, instrumen, tempo, suasana, struktur.",
+      "deliverable_en": "Structured prompt: genre, instruments, tempo, mood, structure.",
       "execution_mode": "llm",
       "skill_id": "skill-music-music-prompt-generator",
       "inputs": [
@@ -4052,7 +4176,9 @@
       "studio": "design",
       "name": "AI Logo Concept Generator",
       "description": "Konsep logo orisinal sebagai SVG yang bisa diedit.",
+      "description_en": "Original logo concepts as editable SVG.",
       "deliverable": "Beberapa konsep SVG + rationale bentuk dan warna.",
+      "deliverable_en": "Several SVG concepts + shape and color rationale.",
       "execution_mode": "local",
       "skill_id": "skill-design-logo-concept-generator",
       "inputs": [
@@ -4115,7 +4241,9 @@
       "studio": "design",
       "name": "Brand Identity Assistant",
       "description": "Panduan identitas brand: suara, warna, tipografi.",
+      "description_en": "Brand identity guide: voice, colors, typography.",
       "deliverable": "Brand sheet ringkas siap dipakai tim.",
+      "deliverable_en": "Concise brand sheet ready for the team to use.",
       "execution_mode": "llm",
       "skill_id": "skill-design-brand-identity-assistant",
       "inputs": [
@@ -4178,7 +4306,9 @@
       "studio": "design",
       "name": "Color Palette Generator",
       "description": "Palet warna harmonis dari warna dasar/suasana.",
+      "description_en": "Harmonious color palettes from a base color/mood.",
       "deliverable": "Palet HEX/RGB/HSL dengan peran warna dan cek kontras.",
+      "deliverable_en": "HEX/RGB/HSL palette with color roles and contrast checks.",
       "execution_mode": "local",
       "skill_id": "skill-design-color-palette-generator",
       "inputs": [
@@ -4241,7 +4371,9 @@
       "studio": "design",
       "name": "Typography Assistant",
       "description": "Pasangan font open-source untuk brand/konten.",
+      "description_en": "Open-source font pairings for brands/content.",
       "deliverable": "Rekomendasi font (Google Fonts) + skala tipografi.",
+      "deliverable_en": "Font recommendations (Google Fonts) + typography scale.",
       "execution_mode": "llm",
       "skill_id": "skill-design-typography-assistant",
       "inputs": [
@@ -4304,7 +4436,9 @@
       "studio": "design",
       "name": "Poster Designer",
       "description": "Konsep dan layout poster siap produksi.",
+      "description_en": "Production-ready poster concepts and layouts.",
       "deliverable": "Struktur poster: hierarki teks, layout, palet, dan aset SVG.",
+      "deliverable_en": "Poster structure: text hierarchy, layout, palette, and SVG assets.",
       "execution_mode": "llm",
       "skill_id": "skill-design-poster-designer",
       "inputs": [
@@ -4367,7 +4501,9 @@
       "studio": "design",
       "name": "Thumbnail Designer",
       "description": "Konsep thumbnail YouTube yang terbaca di ukuran kecil.",
+      "description_en": "YouTube thumbnail concepts readable at small sizes.",
       "deliverable": "Konsep: teks maks 4 kata, komposisi, warna kontras, ekspresi.",
+      "deliverable_en": "Concept: text of max 4 words, composition, contrasting colors, expression.",
       "execution_mode": "llm",
       "skill_id": "skill-design-thumbnail-designer",
       "inputs": [
@@ -4430,7 +4566,9 @@
       "studio": "design",
       "name": "Social Media Design",
       "description": "Template desain feed/story per platform.",
+      "description_en": "Feed/story design templates per platform.",
       "deliverable": "Spesifikasi ukuran, layout, dan copy visual per format.",
+      "deliverable_en": "Size specifications, layout, and visual copy per format.",
       "execution_mode": "llm",
       "skill_id": "skill-design-social-media-design",
       "inputs": [
@@ -4493,7 +4631,9 @@
       "studio": "design",
       "name": "Banner Designer",
       "description": "Banner web/marketplace dengan hierarki jelas.",
+      "description_en": "Web/marketplace banners with clear hierarchy.",
       "deliverable": "Konsep banner per ukuran standar + copy.",
+      "deliverable_en": "Banner concepts per standard size + copy.",
       "execution_mode": "llm",
       "skill_id": "skill-design-banner-designer",
       "inputs": [
@@ -4556,7 +4696,9 @@
       "studio": "design",
       "name": "Icon Generator",
       "description": "Ikon SVG sederhana dan konsisten.",
+      "description_en": "Simple, consistent SVG icons.",
       "deliverable": "Ikon SVG stroke-based yang bisa diskalakan.",
+      "deliverable_en": "Scalable stroke-based SVG icons.",
       "execution_mode": "local",
       "skill_id": "skill-design-icon-generator",
       "inputs": [
@@ -4619,7 +4761,9 @@
       "studio": "design",
       "name": "SVG Generator",
       "description": "Hasilkan ilustrasi/pola SVG dari deskripsi.",
+      "description_en": "Generate SVG illustrations/patterns from descriptions.",
       "deliverable": "Kode SVG valid yang bisa diedit dan diunduh.",
+      "deliverable_en": "Valid SVG code that can be edited and downloaded.",
       "execution_mode": "local",
       "skill_id": "skill-design-svg-generator",
       "inputs": [
@@ -4682,7 +4826,9 @@
       "studio": "design",
       "name": "Layout Assistant",
       "description": "Saran grid dan komposisi untuk desain apa pun.",
+      "description_en": "Grid and composition suggestions for any design.",
       "deliverable": "Skema layout dengan margin, grid, dan hierarki.",
+      "deliverable_en": "Layout scheme with margins, grid, and hierarchy.",
       "execution_mode": "llm",
       "skill_id": "skill-design-layout-assistant",
       "inputs": [
@@ -4745,7 +4891,9 @@
       "studio": "design",
       "name": "Image Background Remover",
       "description": "Hapus latar gambar secara lokal.",
+      "description_en": "Remove image backgrounds locally.",
       "deliverable": "PNG transparan hasil pemrosesan.",
+      "deliverable_en": "Transparent PNG processing result.",
       "execution_mode": "media",
       "skill_id": "skill-design-image-background-remover",
       "inputs": [
@@ -4808,7 +4956,9 @@
       "studio": "design",
       "name": "Image Upscaler",
       "description": "Perbesar gambar dengan model lokal.",
+      "description_en": "Upscale images with a local model.",
       "deliverable": "Gambar hasil upscale dan catatan keterbatasan.",
+      "deliverable_en": "Upscaled image and limitation notes.",
       "execution_mode": "media",
       "skill_id": "skill-design-image-upscaler",
       "inputs": [
@@ -4871,7 +5021,9 @@
       "studio": "design",
       "name": "Image Converter",
       "description": "Konversi PNG/JPG/WebP secara lokal.",
+      "description_en": "Convert PNG/JPG/WebP locally.",
       "deliverable": "File gambar hasil konversi.",
+      "deliverable_en": "Converted image file.",
       "execution_mode": "media",
       "skill_id": "skill-design-image-converter",
       "inputs": [
@@ -4934,7 +5086,9 @@
       "studio": "design",
       "name": "Image Compressor",
       "description": "Kompres gambar tanpa kehilangan kualitas berarti.",
+      "description_en": "Compress images without meaningful quality loss.",
       "deliverable": "File terkompres + perbandingan ukuran.",
+      "deliverable_en": "Compressed file + size comparison.",
       "execution_mode": "media",
       "skill_id": "skill-design-image-compressor",
       "inputs": [
@@ -4997,7 +5151,9 @@
       "studio": "design",
       "name": "Prompt Generator",
       "description": "Prompt gambar untuk model open-source (SD/Flux).",
+      "description_en": "Image prompts for open-source models (SD/Flux).",
       "deliverable": "Prompt positif/negatif + parameter yang disarankan.",
+      "deliverable_en": "Positive/negative prompts + suggested parameters.",
       "execution_mode": "llm",
       "skill_id": "skill-design-prompt-generator",
       "inputs": [
@@ -5060,7 +5216,9 @@
       "studio": "design",
       "name": "Design Critic",
       "description": "Kritik desain: hierarki, kontras, konsistensi.",
+      "description_en": "Design critique: hierarchy, contrast, consistency.",
       "deliverable": "Temuan per aspek + perbaikan prioritas.",
+      "deliverable_en": "Findings per aspect + priority improvements.",
       "execution_mode": "llm",
       "skill_id": "skill-design-design-critic",
       "inputs": [
@@ -5123,7 +5281,9 @@
       "studio": "design",
       "name": "Visual Content Planner",
       "description": "Rencana aset visual untuk kampanye/konten.",
+      "description_en": "Visual asset plan for campaigns/content.",
       "deliverable": "Daftar aset, ukuran, format, dan prioritas produksi.",
+      "deliverable_en": "Asset list, sizes, formats, and production priorities.",
       "execution_mode": "llm",
       "skill_id": "skill-design-visual-content-planner",
       "inputs": [
@@ -5186,7 +5346,9 @@
       "studio": "writing",
       "name": "AI Document Writer",
       "description": "Dokumen formal: proposal, laporan, surat.",
+      "description_en": "Formal documents: proposals, reports, letters.",
       "deliverable": "Dokumen terstruktur siap edit (Markdown).",
+      "deliverable_en": "Structured document ready to edit (Markdown).",
       "execution_mode": "llm",
       "skill_id": "skill-writing-document-writer",
       "inputs": [
@@ -5248,7 +5410,9 @@
       "studio": "writing",
       "name": "AI Summarizer",
       "description": "Ringkas teks panjang menjadi poin inti (ekstraktif lokal / LLM).",
+      "description_en": "Condense long text into core points (local extractive / LLM).",
       "deliverable": "Ringkasan + poin kunci dan kata kunci.",
+      "deliverable_en": "Summary + key points and keywords.",
       "execution_mode": "local",
       "skill_id": "skill-writing-summarizer",
       "inputs": [
@@ -5310,7 +5474,9 @@
       "studio": "writing",
       "name": "AI Translator",
       "description": "Terjemahan dengan konteks dan istilah konsisten.",
+      "description_en": "Translation with context and consistent terms.",
       "deliverable": "Hasil terjemahan + catatan istilah penting.",
+      "deliverable_en": "Translation result + notes on important terms.",
       "execution_mode": "llm",
       "skill_id": "skill-writing-translator",
       "inputs": [
@@ -5372,7 +5538,9 @@
       "studio": "writing",
       "name": "AI Grammar Assistant",
       "description": "Perbaiki tata bahasa dan kejelasan kalimat.",
+      "description_en": "Improve grammar and sentence clarity.",
       "deliverable": "Teks revisi + daftar perbaikan dan alasannya.",
+      "deliverable_en": "Revised text + list of improvements and their reasons.",
       "execution_mode": "llm",
       "skill_id": "skill-writing-grammar-assistant",
       "inputs": [
@@ -5434,7 +5602,9 @@
       "studio": "writing",
       "name": "AI Research Assistant",
       "description": "Kerangka riset dan sintesis dari bahan yang diberikan.",
+      "description_en": "Research framework and synthesis from provided material.",
       "deliverable": "Sintesis terstruktur + daftar hal yang perlu verifikasi sumber.",
+      "deliverable_en": "Structured synthesis + list of things needing source verification.",
       "execution_mode": "llm",
       "skill_id": "skill-writing-research-assistant",
       "inputs": [
@@ -5496,7 +5666,9 @@
       "studio": "writing",
       "name": "AI Brainstorming",
       "description": "Brainstorming terstruktur dengan teknik berbeda.",
+      "description_en": "Structured brainstorming with different techniques.",
       "deliverable": "Ide berkelompok + kriteria penilaian dan ide terpilih.",
+      "deliverable_en": "Grouped ideas + assessment criteria and chosen ideas.",
       "execution_mode": "llm",
       "skill_id": "skill-writing-brainstorming",
       "inputs": [
@@ -5558,7 +5730,9 @@
       "studio": "writing",
       "name": "AI Mind Map",
       "description": "Peta pikiran teks/Markdown dari satu topik.",
+      "description_en": "Text/Markdown mind map from one topic.",
       "deliverable": "Mind map hierarkis (Markdown/Mermaid) siap visualisasi.",
+      "deliverable_en": "Hierarchical mind map (Markdown/Mermaid) ready to visualize.",
       "execution_mode": "llm",
       "skill_id": "skill-writing-mind-map",
       "inputs": [
@@ -5620,7 +5794,9 @@
       "studio": "writing",
       "name": "AI Note Organizer",
       "description": "Rapikan catatan acak menjadi terstruktur.",
+      "description_en": "Tidy random notes into structured form.",
       "deliverable": "Catatan terorganisasi: topik, keputusan, tindak lanjut.",
+      "deliverable_en": "Organized notes: topics, decisions, follow-ups.",
       "execution_mode": "llm",
       "skill_id": "skill-writing-note-organizer",
       "inputs": [
@@ -5682,7 +5858,9 @@
       "studio": "writing",
       "name": "AI PDF Assistant",
       "description": "Tanya-jawab dan ringkasan dokumen PDF lokal.",
+      "description_en": "Q&A and summaries of local PDF documents.",
       "deliverable": "Jawaban berbasis isi dokumen + rujukan halaman.",
+      "deliverable_en": "Answers based on document contents + page references.",
       "execution_mode": "media",
       "skill_id": "skill-writing-pdf-assistant",
       "inputs": [
@@ -5744,7 +5922,9 @@
       "studio": "writing",
       "name": "AI Email Writer",
       "description": "Email profesional sesuai tujuan dan nada.",
+      "description_en": "Professional emails matching purpose and tone.",
       "deliverable": "Subjek + isi email + variasi nada.",
+      "deliverable_en": "Subject + email body + tone variations.",
       "execution_mode": "llm",
       "skill_id": "skill-writing-email-writer",
       "inputs": [
@@ -5806,7 +5986,9 @@
       "studio": "writing",
       "name": "AI Task Planner",
       "description": "Pecah tujuan menjadi tugas terjadwal realistis.",
+      "description_en": "Break goals into realistic scheduled tasks.",
       "deliverable": "Daftar tugas berprioritas dengan estimasi dan dependensi.",
+      "deliverable_en": "Prioritized task list with estimates and dependencies.",
       "execution_mode": "llm",
       "skill_id": "skill-writing-task-planner",
       "inputs": [
@@ -5868,7 +6050,9 @@
       "studio": "writing",
       "name": "AI Knowledge Assistant",
       "description": "Jelaskan konsep kompleks secara bertahap.",
+      "description_en": "Explain complex concepts step by step.",
       "deliverable": "Penjelasan berlapis: inti, contoh, analogi, latihan.",
+      "deliverable_en": "Layered explanation: core, examples, analogies, exercises.",
       "execution_mode": "llm",
       "skill_id": "skill-writing-knowledge-assistant",
       "inputs": [

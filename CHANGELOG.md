@@ -5,6 +5,47 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.24.0] - 2026-12-19
+
+### Added
+- Mode English dituntaskan untuk seluruh halaman utama: Beranda,
+  Semua Tools, halaman studio, halaman tool, Media Lab (termasuk
+  antrean banyak file dan Periksa Hasil), Video Pendek (preset seri,
+  ringkasan, cadangan, daftar periksa Siap Posting, riwayat render),
+  Workflow Otomatis, Instruksi Tool, Proyek Saya, Riwayat, Model AI,
+  Pengaturan, dan Panduan — termasuk teks dinamis dan pesan
+  (catatan preset/riwayat, kesiapan perangkat, hasil pemeriksaan,
+  nama/deskripsi contoh alur dan contoh proyek, serta pesan error
+  umum dari mesin aplikasi). Mekanismenya: `L()`/`Lf()` di
+  `frontend/src/i18n.ts` dengan kamus `frontend/src/i18n-en.ts`
+  berkunci teks Indonesia persis, jadi mode Bahasa Indonesia tampil
+  sama persis seperti sebelumnya dan tidak ada bahasa ketiga.
+- Deskripsi dan "yang kamu dapat" (deliverable) English untuk
+  seluruh 92 tools di katalog (`description_en`/`deliverable_en` di
+  `shared/tools.json`), dipakai di kartu tool, halaman tool, dan
+  pencarian; label/placeholder/pilihan kolom tool juga English.
+  Deskripsi skill di Instruksi Tool ikut English karena isinya sama
+  dengan deskripsi katalog.
+- Bahasa output bawaan mengikuti bahasa antarmuka: mode English
+  mengirim "English" ke tool/workflow (sebelumnya selalu Bahasa
+  Indonesia), dan tanggal tampil mengikuti bahasa antarmuka.
+- E2E mode English: mengunjungi seluruh halaman utama, memastikan
+  teks kunci English tampil dan memindai sisa kata Bahasa Indonesia
+  di teks halaman + placeholder.
+
+### Catatan jujur
+- Isi file ringkasan seri Video Pendek (`ringkasan-seri.txt`) tetap
+  berformat Bahasa Indonesia di kedua bahasa, karena file itu dibaca
+  kembali oleh fitur impor ringkasan; antarmuka di sekitarnya English.
+- Konten buatan pengguna (proyek, riwayat hasil, preset bernama
+  sendiri) tampil apa adanya dalam bahasa saat dibuat.
+- Pesan validasi manifest skill yang sangat teknis dari mesin
+  aplikasi masih bisa tampil Bahasa Indonesia; pesan error umum
+  sudah English.
+- Instruksi skill (SKILL.md) tetap Bahasa Indonesia — itu instruksi
+  untuk model, bukan teks antarmuka; bahasa output tetap mengikuti
+  pilihan pengguna.
+
 ## [5.23.0] - 2026-12-19
 
 ### Fixed

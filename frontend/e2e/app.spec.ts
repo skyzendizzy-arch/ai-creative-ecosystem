@@ -962,3 +962,96 @@ test('audit: media tool directs to Media Lab instead of inventing results', asyn
   await expect(page.getByText('Olah file-mu di Media Lab')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Brief-mu tersimpan di Riwayat')).toBeVisible();
 });
+
+test('english mode covers the main pages without Indonesian leftovers', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  const idWords = /\b(yang|dan|untuk|dengan|tidak|bisa|kamu|anda|dari|pada|akan|sudah|belum|juga|agar|karena|bila|jika|saat|setelah|sebelum|dalam|hanya|saja|masih|setiap|semua|ada|jadi|buat|gunakan|pilih|isi|klik|hasil|perangkat|langsung|kembali|simpan|hapus|unduh|unggah|buka|lihat|coba|lagi|langkah|cara|nama|judul|contoh|seperti|tentang|tanpa|perlu|harus|mau|cari|gagal|berhasil|selesai|tambah|ubah|salin|periksa|tampil|kosong|besar|kecil|baru|lama|baik|cepat|aman|mudah|penting|wajib|tersedia|terpasang|menyala|jalan|kirim|terima|posisi|ukuran|durasi|jeda|hening|suara|gambar|musik|teks|kata|kolom|pastikan|dulu|sedang|naskah|jadwal|berikutnya|terakhir|halaman|tombol|pengaturan|riwayat|proyek|panduan|beranda|gratis|sendiri)\b/i;
+  const checkPage = async (label: string) => {
+    const text = (await page.locator('body').innerText())
+      .replace(/Bahasa Indonesia/g, '');
+    const placeholders = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('input, textarea'))
+        .map((el) => (el as HTMLInputElement).placeholder || '')
+        .join(' '));
+    const hit = `${text} ${placeholders}`.match(idWords);
+    expect(hit, `${label}: Indonesian leftover "${hit?.[0]}"`).toBeNull();
+  };
+  await page.goto('/');
+  await expect(page.getByText('What do you want to create today?')).toBeVisible();
+  await expect(page.getByText('Quick Local Utilities')).toBeVisible();
+  await checkPage('home');
+
+  await page.getByRole('button', { name: /All Tools/ }).click();
+  await expect(page.getByText('Showing 92 of 92 tools')).toBeVisible();
+  await expect(page.getByText(
+    'Generate content ideas from niche, audience, and goals.')).toBeVisible();
+  await checkPage('all tools');
+
+  await page.getByRole('button', { name: /Creator/ }).first().click();
+  await expect(page.getByText(
+    'Ideas, scripts, hooks, and content calendars')).toBeVisible();
+  await checkPage('studio');
+
+  await page.getByRole('button', { name: /All Tools/ }).click();
+  await page.getByPlaceholder(/Search 92 tools/).fill('hashtag');
+  await page.getByText('Hashtag Generator').first().click();
+  await expect(page.getByText('What you get:')).toBeVisible();
+  await expect(page.getByText('Brief / topic / main material')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Create \+ Save to Projects/ }))
+    .toBeVisible();
+  await page.getByRole('button', { name: /Create Result/ }).first().click();
+  await expect(page.getByText(
+    'Fill in the brief / topic / main material field first.')).toBeVisible();
+  await checkPage('tool page');
+
+  await page.getByRole('button', { name: /Media Lab/ }).click();
+  await expect(page.getByText('What should happen to this file?')).toBeVisible();
+  await expect(page.getByText('Check the Result Before Posting')).toBeVisible();
+  await expect(page.getByText('Many-File Queue')).toBeVisible();
+  await checkPage('media lab');
+
+  await page.getByRole('button', { name: /Short Video/ }).click();
+  await expect(page.getByText('Short Video from Your Script & Images'))
+    .toBeVisible();
+  await expect(page.getByText('Step 1 — Script')).toBeVisible();
+  await expect(page.getByText('Series Summary — your series position at a glance')).toBeVisible();
+  await checkPage('short video');
+
+  await page.getByRole('button', { name: /Auto Workflow/ }).click();
+  await expect(page.getByText('ready-made flow examples').first()).toBeVisible();
+  await expect(page.getByText('Viral Content Package')).toBeVisible();
+  await checkPage('workflow');
+
+  await page.getByRole('button', { name: /Tool Instructions/ }).click();
+  await expect(page.getByText('Export All Skills')).toBeVisible();
+  await checkPage('tool instructions');
+
+  await page.getByRole('button', { name: /My Projects/ }).click();
+  await expect(page.getByText('Start a new project from an example:'))
+    .toBeVisible();
+  await checkPage('projects');
+
+  // Stored results from other tests are user content, not interface
+  // text; serve an empty history to this page instead of deleting
+  // shared data other tests may still need.
+  await page.route('**/api/executions*', (route) =>
+    route.fulfill({ json: { executions: [] } }),
+  );
+  await page.locator('nav').getByRole('button', { name: /History/ }).click();
+  await expect(page.getByText('Skill execution history on this device.'))
+    .toBeVisible();
+  await checkPage('history');
+
+  await page.getByRole('button', { name: /AI Models/ }).click();
+  await expect(page.getByText('Choose a model size')).toBeVisible();
+  await checkPage('models');
+
+  await page.getByRole('button', { name: /Settings/ }).click();
+  await expect(page.getByText('Web mode — app engine address')).toBeVisible();
+  await expect(page.getByText('Project principles')).toBeVisible();
+  await checkPage('settings');
+
+  await page.getByRole('button', { name: /Guide/ }).click();
+  await expect(page.getByText('If something does not work')).toBeVisible();
+  await checkPage('guide');
+});

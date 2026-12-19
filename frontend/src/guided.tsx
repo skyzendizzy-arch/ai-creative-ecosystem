@@ -6,6 +6,7 @@
 // Everything runs locally; rule-based helpers are labelled as not AI.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, apiUrl, downloadName, fetchPlain, getToken } from './api';
+import { L, Lf, currentLang } from './i18n';
 
 function authHeaders(): Record<string, string> {
   const token = getToken();
@@ -14,7 +15,7 @@ function authHeaders(): Record<string, string> {
 
 async function errorText(resp: Response, fallback: string): Promise<string> {
   const data = await resp.json().catch(() => ({})) as { detail?: unknown };
-  return typeof data.detail === 'string' ? data.detail : fallback;
+  return typeof data.detail === 'string' ? L(data.detail) : fallback;
 }
 
 /* ---------- Kesiapan perangkat (diagnostik per bagian) ---------- */
@@ -38,36 +39,31 @@ export function ReadinessPanel() {
   if (offline) {
     return (
       <div className="panel">
-        <h3>Kesiapan perangkatmu</h3>
-        <p className="muted">Mesin aplikasi belum menyala, jadi kesiapan
-          perangkat belum bisa diperiksa. Kamu tetap bisa menjelajahi tools
-          dan memakai Edit Gambar Cepat di bawah — itu jalan langsung di
-          browser tanpa mesin aplikasi.</p>
+        <h3>{L('Kesiapan perangkatmu')}</h3>
+        <p className="muted">{L('Mesin aplikasi belum menyala, jadi kesiapan perangkat belum bisa diperiksa. Kamu tetap bisa menjelajahi tools dan memakai Edit Gambar Cepat di bawah — itu jalan langsung di browser tanpa mesin aplikasi.')}</p>
       </div>
     );
   }
   if (!data) return null;
   return (
     <div className="panel">
-      <h3>Kesiapan perangkatmu{' '}
+      <h3>{L('Kesiapan perangkatmu')}{' '}
         <span className="mode-badge local">
-          {data.ready_count} dari {data.total_count} bagian siap</span></h3>
-      <p className="muted small">Diperiksa langsung di perangkat ini barusan
-        {data.ram_gb ? ` · RAM ${data.ram_gb} GB` : ''}
-        {data.disk_free_gb ? ` · ruang kosong ${data.disk_free_gb} GB` : ''}.
-        Bagian yang belum siap tidak menghalangi bagian lain.</p>
+          {data.ready_count}{L(' dari ')}{data.total_count}{L(' bagian siap')}</span></h3>
+      <p className="muted small">{L('Diperiksa langsung di perangkat ini barusan')}{data.ram_gb ? ` · RAM ${data.ram_gb} GB` : ''}
+        {data.disk_free_gb ? Lf(' · ruang kosong {0} GB', data.disk_free_gb) : ''}{L('. Bagian yang belum siap tidak menghalangi bagian lain.')}</p>
       <div className="list">
         {data.parts.map((p) => (
           <div key={p.key} className="list-row">
             <span aria-hidden>{p.ready ? '✅' : '⬜'}</span>
             <div className="grow">
-              <strong>{p.name}</strong>
-              <div className="muted small">{p.detail}</div>
+              <strong>{L(p.name)}</strong>
+              <div className="muted small">{L(p.detail)}</div>
               {!p.ready && p.next_step &&
-                <div className="small">Langkah berikutnya: {p.next_step}</div>}
+                <div className="small">{L('Langkah berikutnya: ')}{L(p.next_step)}</div>}
             </div>
             <span className={`mode-badge ${p.ready ? 'local' : 'media'}`}>
-              {p.ready ? 'siap' : 'belum'}</span>
+              {p.ready ? L('siap') : L('belum')}</span>
           </div>
         ))}
       </div>
@@ -102,17 +98,17 @@ export function BrowserImageStudio() {
     setError('');
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setError('File itu bukan gambar. Pilih gambar JPG, PNG, atau WebP.');
+      setError(L('File itu bukan gambar. Pilih gambar JPG, PNG, atau WebP.'));
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      setError('Gambarnya lebih dari 20 MB. Kecilkan dulu, misalnya lewat Media Lab.');
+      setError(L('Gambarnya lebih dari 20 MB. Kecilkan dulu, misalnya lewat Media Lab.'));
       return;
     }
     const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = () => setImg(image);
-    image.onerror = () => setError('Gambar tidak bisa dibaca browser ini.');
+    image.onerror = () => setError(L('Gambar tidak bisa dibaca browser ini.'));
     image.src = url;
   };
 
@@ -176,41 +172,37 @@ export function BrowserImageStudio() {
 
   return (
     <div className="panel">
-      <h3>Edit Gambar Cepat — langsung di browser</h3>
-      <p className="muted">Ubah ukuran, beri sentuhan warna, dan tambah teks
-        pada gambarmu <strong>tanpa mesin aplikasi dan tanpa AI</strong> —
-        gambar tidak pernah meninggalkan browser ini. Cocok saat kamu baru
-        membuka alamat webnya.</p>
+      <h3>{L('Edit Gambar Cepat — langsung di browser')}</h3>
+      <p className="muted">{L('Ubah ukuran, beri sentuhan warna, dan tambah teks pada gambarmu')}<strong>{L('tanpa mesin aplikasi dan tanpa AI')}</strong>{L('— gambar tidak pernah meninggalkan browser ini. Cocok saat kamu baru membuka alamat webnya.')}</p>
       {error && <p className="error">{error}</p>}
-      <label className="field"><span>Gambar milikmu</span>
+      <label className="field"><span>{L('Gambar milikmu')}</span>
         <input type="file" accept="image/*"
                onChange={(e) => pick(e.target.files?.[0] ?? null)} /></label>
       <div className="actions wrap">
-        <label className="field grow"><span>Ukuran hasil</span>
+        <label className="field grow"><span>{L('Ukuran hasil')}</span>
           <select value={size} onChange={(e) => setSize(e.target.value)}>
-            <option value="persegi">Persegi 1080×1080 (feed)</option>
-            <option value="vertikal">Vertikal 1080×1920 (story/reels)</option>
-            <option value="thumbnail">Thumbnail 1280×720 (YouTube)</option>
-            <option value="asli">Ukuran asli</option>
+            <option value="persegi">{L('Persegi 1080×1080 (feed)')}</option>
+            <option value="vertikal">{L('Vertikal 1080×1920 (story/reels)')}</option>
+            <option value="thumbnail">{L('Thumbnail 1280×720 (YouTube)')}</option>
+            <option value="asli">{L('Ukuran asli')}</option>
           </select></label>
-        <label className="field grow"><span>Sentuhan warna (bukan AI)</span>
+        <label className="field grow"><span>{L('Sentuhan warna (bukan AI)')}</span>
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="asli">Asli</option>
-            <option value="hidup">Lebih hidup</option>
-            <option value="hangat">Hangat</option>
-            <option value="hitamputih">Hitam-putih</option>
+            <option value="asli">{L('Asli')}</option>
+            <option value="hidup">{L('Lebih hidup')}</option>
+            <option value="hangat">{L('Hangat')}</option>
+            <option value="hitamputih">{L('Hitam-putih')}</option>
           </select></label>
       </div>
-      <label className="field"><span>Teks di gambar (boleh kosong)</span>
+      <label className="field"><span>{L('Teks di gambar (boleh kosong)')}</span>
         <input value={text} onChange={(e) => setText(e.target.value)}
-               placeholder="Mis. Promo minggu ini — cek syaratnya ya" /></label>
+               placeholder={L('Mis. Promo minggu ini — cek syaratnya ya')} /></label>
       {img && (
         <>
           <canvas ref={canvasRef}
                   style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 12 }} />
           <div className="actions">
-            <button className="btn primary" onClick={download}>
-              Unduh Gambar PNG</button>
+            <button className="btn primary" onClick={download}>{L('Unduh Gambar PNG')}</button>
           </div>
         </>
       )}
@@ -412,7 +404,7 @@ export function CaptionPreview({ caption, title, position, size,
   aspect: string;
 }) {
   const isExample = !caption.trim();
-  const text = isExample ? 'Contoh teks caption' : caption;
+  const text = isExample ? L('Contoh teks caption') : caption;
   const fontSize = size === 'kecil' ? 11 : size === 'besar' ? 18 : 14;
   const bandStyle: CSSProperties = {
     position: 'absolute', left: 8, right: 8, textAlign: 'center',
@@ -445,10 +437,7 @@ export function CaptionPreview({ caption, title, position, size,
           {text}
         </div>
       </div>
-      <p className="muted small" style={{ maxWidth: 240 }}>
-        Pratinjau penempatan caption{isExample ? ' (teks contoh)' : ''} —
-        ini hanya sketsa posisi &amp; ukuran teksnya; video hasil memakai
-        gambarmu sendiri.</p>
+      <p className="muted small" style={{ maxWidth: 240 }}>{L('Pratinjau penempatan caption')}{isExample ? L(' (teks contoh)') : ''}{L(' — ini hanya sketsa posisi & ukuran teksnya; video hasil memakai gambarmu sendiri.')}</p>
     </div>
   );
 }
@@ -646,7 +635,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   // only added when the user turned the pattern on — their title is
   // never changed behind their back.
   const finalTitle = episodeEnabled
-    ? `${title.trim() || activePresetName || 'Seri Video Pendek'}`
+    ? `${title.trim() || activePresetName || L('Seri Video Pendek')}`
       + ` — Episode ${episodeNext}`
     : title;
 
@@ -679,9 +668,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       ...base.filter((p) => p.name !== preset.name)].slice(0, 20);
     setPresets(next);
     if (!storePresets(next)) {
-      setPresetNote('Browser ini menolak menyimpan preset, jadi preset '
-        + 'hanya hidup selama halaman ini terbuka. Unduh resep (JSON) '
-        + 'supaya pengaturan serimu tetap bisa dipulihkan.');
+      setPresetNote(L('Browser ini menolak menyimpan preset, jadi preset ')
+        + L('hanya hidup selama halaman ini terbuka. Unduh resep (JSON) ')
+        + L('supaya pengaturan serimu tetap bisa dipulihkan.'));
     }
     return next;
   };
@@ -705,17 +694,17 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     setActivePresetName(preset.name);
     setPresetNameInput(preset.name);
     const last = lastSeriesRender(preset);
-    setPresetNote(`Preset “${preset.name}” diterapkan: ukuran video, `
-      + 'musik latar, posisi & ukuran caption, pola judul, dan nomor '
-      + 'episode berikutnya sudah seperti saat preset disimpan. '
-      + 'Gambar dan suara rekamanmu tidak ikut preset — pilih lagi '
-      + 'di Langkah 2 bila perlu.'
+    setPresetNote(Lf('Preset “{0}” diterapkan: ukuran video, ', preset.name)
+      + L('musik latar, posisi & ukuran caption, pola judul, dan nomor ')
+      + L('episode berikutnya sudah seperti saat preset disimpan. ')
+      + L('Gambar dan suara rekamanmu tidak ikut preset — pilih lagi ')
+      + L('di Langkah 2 bila perlu.')
       + (preset.scheduleNote
-        ? ` Pengingat jadwal serimu: ${preset.scheduleNote}.`
+        ? Lf(' Pengingat jadwal serimu: {0}.', preset.scheduleNote)
         : '')
       + (last
-        ? ` Episode terakhir dari seri ini dibuat `
-          + `${new Date(last.createdAt).toLocaleString('id-ID')} `
+        ? L(' Episode terakhir dari seri ini dibuat ')
+          + `${new Date(last.createdAt).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')} `
           + `(“${last.title}”).`
         : ''));
   };
@@ -723,31 +712,31 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const savePreset = () => {
     const name = (presetNameInput.trim() || activePresetName).slice(0, 60);
     if (!name) {
-      setPresetNote('Beri nama dulu untuk preset serimu, misalnya '
-        + '“Seri Tips Harian”, lalu klik Simpan Preset.');
+      setPresetNote(L('Beri nama dulu untuk preset serimu, misalnya ')
+        + L('“Seri Tips Harian”, lalu klik Simpan Preset.'));
       return;
     }
     upsertPreset(currentPreset(name));
     setActivePresetName(name);
     setPresetNameInput(name);
-    setPresetNote(`Preset “${name}” tersimpan di browser perangkat ini. `
-      + 'Preset juga ikut file resep (JSON) bila kamu mengunduhnya, '
-      + 'jadi bisa dipulihkan setelah data browser dibersihkan. '
-      + 'Gambar dan suara rekamanmu tidak ikut preset.');
+    setPresetNote(Lf('Preset “{0}” tersimpan di browser perangkat ini. ', name)
+      + L('Preset juga ikut file resep (JSON) bila kamu mengunduhnya, ')
+      + L('jadi bisa dipulihkan setelah data browser dibersihkan. ')
+      + L('Gambar dan suara rekamanmu tidak ikut preset.'));
   };
 
   const renamePreset = () => {
     const newName = presetNameInput.trim().slice(0, 60);
     if (!activePresetName || !newName || newName === activePresetName) {
-      setPresetNote('Pilih preset dulu, tulis nama barunya, lalu klik '
-        + 'Ganti Nama.');
+      setPresetNote(L('Pilih preset dulu, tulis nama barunya, lalu klik ')
+        + L('Ganti Nama.'));
       return;
     }
     const base = presets.filter((p) => p.name !== activePresetName);
     upsertPreset(currentPreset(newName), base);
     setActivePresetName(newName);
-    setPresetNote(`Preset diganti namanya menjadi “${newName}” `
-      + 'dengan pengaturan yang sedang tampil.');
+    setPresetNote(Lf('Preset diganti namanya menjadi “{0}” ', newName)
+      + L('dengan pengaturan yang sedang tampil.'));
   };
 
   const deletePreset = () => {
@@ -755,8 +744,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     const next = presets.filter((p) => p.name !== activePresetName);
     setPresets(next);
     storePresets(next);
-    setPresetNote(`Preset “${activePresetName}” dihapus dari browser ini. `
-      + 'Pengaturan yang sedang tampil tidak berubah.');
+    setPresetNote(Lf('Preset “{0}” dihapus dari browser ini. ', activePresetName)
+      + L('Pengaturan yang sedang tampil tidak berubah.'));
     setActivePresetName('');
     setPresetNameInput('');
   };
@@ -769,8 +758,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const downloadPresetFile = () => {
     const name = (presetNameInput.trim() || activePresetName).slice(0, 60);
     if (!name) {
-      setPresetNote('Beri nama dulu untuk preset serimu, lalu klik '
-        + 'Unduh File Preset.');
+      setPresetNote(L('Beri nama dulu untuk preset serimu, lalu klik ')
+        + L('Unduh File Preset.'));
       return;
     }
     const payload = {
@@ -785,9 +774,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     a.download = `preset-seri-${slug}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setPresetNote(`File preset “${name}” diunduh. Isinya hanya `
-      + 'pengaturan seri (tanpa naskah, gambar, dan suara), jadi '
-      + 'aman dipindah ke perangkat lain lalu diimpor di sana.');
+    setPresetNote(Lf('File preset “{0}” diunduh. Isinya hanya ', name)
+      + L('pengaturan seri (tanpa naskah, gambar, dan suara), jadi ')
+      + L('aman dipindah ke perangkat lain lalu diimpor di sana.'));
   };
 
   /**
@@ -806,7 +795,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         parsed && typeof parsed === 'object' && 'preset' in parsed
           ? parsed.preset : parsed);
       if (!candidate) {
-        throw new Error('isi preset tidak ditemukan');
+        throw new Error(L('isi preset tidak ditemukan'));
       }
       let name = candidate.name;
       if (presets.some((p) => p.name === name)) {
@@ -821,20 +810,20 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       const imported = { ...candidate, name };
       upsertPreset(imported);
       applyPreset(imported);
-      setPresetNote(`Preset “${name}” berhasil diimpor, tersimpan di `
-        + 'browser ini, dan langsung diterapkan.'
+      setPresetNote(Lf('Preset “{0}” berhasil diimpor, tersimpan di ', name)
+        + L('browser ini, dan langsung diterapkan.')
         + (name !== candidate.name
-          ? ` Namanya diberi penanda karena “${candidate.name}” `
-            + 'sudah ada di sini — preset lamamu tidak ditimpa.'
+          ? Lf(' Namanya diberi penanda karena “{0}” ', candidate.name)
+            + L('sudah ada di sini — preset lamamu tidak ditimpa.')
           : '')
         + (imported.scheduleNote
-          ? ` Pengingat jadwal serimu: ${imported.scheduleNote}.`
+          ? Lf(' Pengingat jadwal serimu: {0}.', imported.scheduleNote)
           : ''));
     } catch {
-      setPresetNote('File itu tidak bisa dibaca sebagai preset seri. '
-        + 'Pastikan file-nya adalah file preset yang diunduh dari '
-        + 'tombol Unduh File Preset (bukan file resep atau file lain), '
-        + 'lalu coba lagi. Pengaturanmu tidak berubah.');
+      setPresetNote(L('File itu tidak bisa dibaca sebagai preset seri. ')
+        + L('Pastikan file-nya adalah file preset yang diunduh dari ')
+        + L('tombol Unduh File Preset (bukan file resep atau file lain), ')
+        + L('lalu coba lagi. Pengaturanmu tidak berubah.'));
     }
   };
 
@@ -843,7 +832,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     const item: RenderHistoryItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       title: ((titleOverride ?? title).trim()
-        || 'Video pendek tanpa judul') + suffix,
+        || L('Video pendek tanpa judul')) + suffix,
       createdAt: Date.now(), aspect, blob,
       ...(postingText ? { postingText } : {}),
       ...(activePresetName ? { presetName: activePresetName } : {}),
@@ -881,11 +870,11 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     setFixedLines([]);
     setSaved('');
     setError('');
-    setSeriesNote('Siap untuk video berikutnya: gambar, suara/musik, '
-      + 'posisi & ukuran caption, ukuran video, dan judul dipertahankan. '
-      + 'Naskah dan caption dikosongkan, dan tiga pemeriksaan di '
-      + 'Langkah 3 perlu dicentang lagi untuk naskah baru. Hasil render '
-      + 'sebelumnya tetap ada di riwayat di bawah.');
+    setSeriesNote(L('Siap untuk video berikutnya: gambar, suara/musik, ')
+      + L('posisi & ukuran caption, ukuran video, dan judul dipertahankan. ')
+      + L('Naskah dan caption dikosongkan, dan tiga pemeriksaan di ')
+      + L('Langkah 3 perlu dicentang lagi untuk naskah baru. Hasil render ')
+      + L('sebelumnya tetap ada di riwayat di bawah.'));
     scriptRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     scriptRef.current?.focus();
   };
@@ -899,12 +888,12 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         method: 'POST', body: form, headers: authHeaders(),
       });
       if (!resp.ok) throw new Error(await errorText(resp,
-        'Pemeriksaan gagal. Pastikan mesin aplikasi menyala, lalu coba lagi.'));
+        L('Pemeriksaan gagal. Pastikan mesin aplikasi menyala, lalu coba lagi.')));
       const data = await resp.json() as Review;
       setHistoryReviews((prev) => ({ ...prev, [item.id]: data }));
     } catch (e) {
       setError(e instanceof Error ? e.message
-        : 'Mesin aplikasi belum menyala, jadi hasil belum bisa diperiksa.');
+        : L('Mesin aplikasi belum menyala, jadi hasil belum bisa diperiksa.'));
     } finally { setHistoryBusy(''); }
   };
 
@@ -937,13 +926,13 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     } else {
       setMusicStyle('none');
     }
-    setSeriesNote(`Pengaturan dari render “${item.title}” dipakai lagi: `
-      + `ukuran ${st.aspect}, caption ${st.captionPosition} `
-      + `(${st.captionSize})`
+    setSeriesNote(Lf('Pengaturan dari render “{0}” dipakai lagi: ', item.title)
+      + Lf('ukuran {0}, caption {1} ', st.aspect, L(st.captionPosition))
+      + `(${L(st.captionSize)})`
       + (st.music
-        ? `, musik ${MUSIC_STYLES[st.music.style]?.label ?? st.music.style}.`
-        : ', tanpa musik latar.')
-      + ' Naskah, gambar, dan suara yang sedang tampil tidak diubah.');
+        ? Lf(', musik {0}.', L(MUSIC_STYLES[st.music.style]?.label ?? st.music.style))
+        : L(', tanpa musik latar.'))
+      + L(' Naskah, gambar, dan suara yang sedang tampil tidak diubah.'));
     scriptRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
   const scenes = splitScenesPreview(script);
@@ -977,7 +966,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         method: 'POST', body: form, headers: authHeaders(),
       });
       if (!resp.ok) throw new Error(await errorText(resp,
-        'Video gagal dibuat. Pastikan mesin aplikasi menyala, lalu coba lagi.'));
+        L('Video gagal dibuat. Pastikan mesin aplikasi menyala, lalu coba lagi.')));
       const blob = await resp.blob();
       setResultUrl(URL.createObjectURL(blob));
       setResultBlob(blob);
@@ -1006,7 +995,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       }
     } catch (e) {
       setError(e instanceof Error ? e.message
-        : 'Mesin aplikasi belum menyala, jadi video belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.');
+        : L('Mesin aplikasi belum menyala, jadi video belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.'));
     } finally { setBusy(false); }
   };
 
@@ -1020,11 +1009,11 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         method: 'POST', body: form, headers: authHeaders(),
       });
       if (!resp.ok) throw new Error(await errorText(resp,
-        'Pemeriksaan gagal. Pastikan mesin aplikasi menyala, lalu coba lagi.'));
+        L('Pemeriksaan gagal. Pastikan mesin aplikasi menyala, lalu coba lagi.')));
       setReview(await resp.json() as Review);
     } catch (e) {
       setError(e instanceof Error ? e.message
-        : 'Mesin aplikasi belum menyala, jadi hasil belum bisa diperiksa.');
+        : L('Mesin aplikasi belum menyala, jadi hasil belum bisa diperiksa.'));
     } finally { setReviewBusy(false); }
   };
 
@@ -1038,13 +1027,13 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     try {
       await navigator.clipboard.writeText(text);
       setCopyFallback('');
-      setCopyNote('Judul + caption tersalin. Tempelkan di aplikasi '
-        + 'postingmu — videonya sendiri tetap kamu unggah sendiri, '
-        + 'tidak ada unggahan otomatis dari sini.');
+      setCopyNote(L('Judul + caption tersalin. Tempelkan di aplikasi ')
+        + L('postingmu — videonya sendiri tetap kamu unggah sendiri, ')
+        + L('tidak ada unggahan otomatis dari sini.'));
     } catch {
       setCopyFallback(text);
-      setCopyNote('Browser ini menolak salin otomatis, jadi teksnya '
-        + 'ditampilkan di bawah — salin manual dari kotak itu.');
+      setCopyNote(L('Browser ini menolak salin otomatis, jadi teksnya ')
+        + L('ditampilkan di bawah — salin manual dari kotak itu.'));
     }
   };
 
@@ -1055,13 +1044,13 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       await navigator.clipboard.writeText(item.postingText);
       setHistoryCopyFallback(null);
       setHistoryCopyNote({ id: item.id,
-        note: 'Judul + caption episode ini tersalin dari riwayat. '
+        note: L('Judul + caption episode ini tersalin dari riwayat. ')
           + 'Tempelkan di aplikasi postingmu.' });
     } catch {
       setHistoryCopyFallback({ id: item.id, text: item.postingText });
       setHistoryCopyNote({ id: item.id,
-        note: 'Browser ini menolak salin otomatis, jadi teksnya '
-          + 'ditampilkan di bawah — salin manual dari kotak itu.' });
+        note: L('Browser ini menolak salin otomatis, jadi teksnya ')
+          + L('ditampilkan di bawah — salin manual dari kotak itu.') });
     }
   };
 
@@ -1085,14 +1074,14 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       await api('/api/projects', {
         method: 'POST',
         body: JSON.stringify({
-          title: title.trim() || 'Video pendek tanpa judul',
+          title: title.trim() || L('Video pendek tanpa judul'),
           studio: 'creator', tool_id: '',
           content: script, inputs: {}, tags: ['video-pendek'],
         }),
       });
-      setSaved('Naskah tersimpan di Proyek Saya.');
+      setSaved(L('Naskah tersimpan di Proyek Saya.'));
     } catch {
-      setSaved('Belum bisa menyimpan — mesin aplikasi belum menyala.');
+      setSaved(L('Belum bisa menyimpan — mesin aplikasi belum menyala.'));
     }
   };
 
@@ -1109,13 +1098,13 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                                seed: musicSeed }),
       });
       if (!resp.ok) throw new Error(await errorText(resp,
-        'Contoh musik gagal dibuat. Pastikan mesin aplikasi menyala.'));
+        L('Contoh musik gagal dibuat. Pastikan mesin aplikasi menyala.')));
       const blob = await resp.blob();
       if (musicPreviewUrl) URL.revokeObjectURL(musicPreviewUrl);
       setMusicPreviewUrl(URL.createObjectURL(blob));
     } catch (e) {
       setError(e instanceof Error ? e.message
-        : 'Mesin aplikasi belum menyala, jadi musik belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.');
+        : L('Mesin aplikasi belum menyala, jadi musik belum bisa dibuat. Nyalakan lewat file mulai di folder proyek.'));
     } finally { setMusicBusy(false); }
   };
 
@@ -1129,7 +1118,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     // setup can be restored even after browser data is cleared.
     preset: currentPreset(
       (presetNameInput.trim() || activePresetName
-        || 'Seri Video Pendek Saya').slice(0, 60)),
+        || L('Seri Video Pendek Saya')).slice(0, 60)),
   });
 
   const exportRecipe = () => {
@@ -1180,7 +1169,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         .includes(parsed.captionSize ?? '')
         ? (parsed.captionSize as string) : 'sedang');
       // Recipes from before background music existed have no music
-      // field — they open with "tanpa musik", exactly as they were.
+      // field — they open with L('tanpa musik'), exactly as they were.
       const m = parsed.music;
       if (m && MUSIC_STYLES[m.style] && MUSIC_TEMPOS[m.tempo]) {
         setMusicStyle(m.style);
@@ -1201,9 +1190,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         setPresetNameInput(preset.name);
         setEpisodeEnabled(preset.episodeEnabled);
         setEpisodeNext(preset.episodeNext);
-        setPresetNote(`Preset seri “${preset.name}” dari file resep `
-          + 'sudah dipulihkan dan tersimpan di browser ini. Gambar dan '
-          + 'suara rekamanmu tidak ikut resep — pilih lagi di Langkah 2.');
+        setPresetNote(Lf('Preset seri “{0}” dari file resep ', preset.name)
+          + L('sudah dipulihkan dan tersimpan di browser ini. Gambar dan ')
+          + L('suara rekamanmu tidak ikut resep — pilih lagi di Langkah 2.'));
       }
       setError('');
       return true;
@@ -1214,10 +1203,10 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     try {
       const parsed = JSON.parse(await file.text()) as Partial<Recipe>;
       if (!applyRecipe(parsed, true)) {
-        throw new Error('isi naskah tidak ditemukan');
+        throw new Error(L('isi naskah tidak ditemukan'));
       }
     } catch {
-      setError('File resep itu tidak terbaca. Pakai file resep yang diunduh dari halaman ini.');
+      setError(L('File resep itu tidak terbaca. Pakai file resep yang diunduh dari halaman ini.'));
     }
   };
 
@@ -1331,9 +1320,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const importSummaryText = async (file: File | null) => {
     if (!file) return;
     const fail = () => setSummaryImportNote(
-      'File itu bukan ringkasan seri yang terbaca, jadi tidak ada '
-      + 'yang diubah. Pakai file “ringkasan-seri.txt” yang diunduh '
-      + 'dari tombol Unduh Ringkasan Seri di panel ini.');
+      L('File itu bukan ringkasan seri yang terbaca, jadi tidak ada ')
+      + L('yang diubah. Pakai file “ringkasan-seri.txt” yang diunduh ')
+      + L('dari tombol Unduh Ringkasan Seri di panel ini.'));
     let text: string;
     try {
       text = await file.text();
@@ -1404,16 +1393,16 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     const { restored, skipped, markerFilled } =
       await restoreEpisodes(episodes);
     setSummaryImportNote(
-      `Ringkasan seri${seriesName ? ` “${seriesName}”` : ''} diimpor: `
-      + `${restored} catatan episode dipulihkan`
+      Lf('Ringkasan seri{0} diimpor: ', seriesName ? ` “${seriesName}”` : '')
+      + Lf('{0} catatan episode dipulihkan', restored)
       + (markerFilled
-        ? `, ${markerFilled} tanda posting dilengkapi` : '')
+        ? Lf(', {0} tanda posting dilengkapi', markerFilled) : '')
       + (skipped
-        ? `, ${skipped} episode yang sudah ada di riwayat dilewati `
-          + 'supaya tidak dobel' : '')
-      + '. Yang pulih hanya catatan teksnya — judul, seri, dan tanda '
-      + 'posting — bukan file videonya, jadi episode hasil impor '
-      + 'tidak bisa diunduh atau diperiksa ulang dari sini.');
+        ? Lf(', {0} episode yang sudah ada di riwayat dilewati ', skipped)
+          + L('supaya tidak dobel') : '')
+      + L('. Yang pulih hanya catatan teksnya — judul, seri, dan tanda ')
+      + L('posting — bukan file videonya, jadi episode hasil impor ')
+      + L('tidak bisa diunduh atau diperiksa ulang dari sini.'));
   };
 
   /**
@@ -1503,11 +1492,11 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     setBackupNote(
-      `Cadangan satu file diunduh: ${backupPresets.length} preset, `
-      + 'resep yang sedang tampil, dan '
-      + `${history.length} catatan episode. Gambar, suara rekaman, `
-      + 'dan file video tidak ikut — simpan file videonya sendiri '
-      + 'bila masih dibutuhkan.');
+      Lf('Cadangan satu file diunduh: {0} preset, ', backupPresets.length)
+      + L('resep yang sedang tampil, dan ')
+      + Lf('{0} catatan episode. Gambar, suara rekaman, ', history.length)
+      + L('dan file video tidak ikut — simpan file videonya sendiri ')
+      + L('bila masih dibutuhkan.'));
   };
 
   /**
@@ -1520,9 +1509,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const importSeriesBackup = async (file: File | null) => {
     if (!file) return;
     const fail = () => setBackupNote(
-      'File itu bukan cadangan seri yang terbaca, jadi tidak ada '
-      + 'yang diubah. Pakai file “cadangan-seri-video-pendek.json” '
-      + 'yang diunduh dari tombol Unduh Cadangan Seri di panel ini.');
+      L('File itu bukan cadangan seri yang terbaca, jadi tidak ada ')
+      + L('yang diubah. Pakai file “cadangan-seri-video-pendek.json” ')
+      + L('yang diunduh dari tombol Unduh Cadangan Seri di panel ini.'));
     let parsed: {
       kind?: unknown; presets?: unknown; resep?: unknown;
       episode?: unknown;
@@ -1592,8 +1581,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     }
     setPresets(merged);
     if (!storePresets(merged)) {
-      setPresetNote('Browser ini menolak menyimpan preset, jadi '
-        + 'preset hasil impor hanya hidup selama halaman ini terbuka.');
+      setPresetNote(L('Browser ini menolak menyimpan preset, jadi ')
+        + L('preset hasil impor hanya hidup selama halaman ini terbuka.'));
     }
     // The recipe on screen in the backup becomes the recipe here;
     // its preset was already merged above under its final name.
@@ -1611,66 +1600,51 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     const { restored, skipped, markerFilled } =
       await restoreEpisodes(episodes);
     setBackupNote(
-      `Cadangan seri diimpor: ${presetsAdded} preset ditambahkan`
+      Lf('Cadangan seri diimpor: {0} preset ditambahkan', presetsAdded)
       + (presetsRenamed
-        ? ` (${presetsRenamed} diberi penanda “(impor)” karena `
-          + 'namanya sudah ada di sini — preset lamamu tidak ditimpa)'
+        ? Lf(' ({0} diberi penanda “(impor)” karena ', presetsRenamed)
+          + L('namanya sudah ada di sini — preset lamamu tidak ditimpa)')
         : '')
       + (presetsSkipped
-        ? `, ${presetsSkipped} preset dilewati karena batas 20 preset`
+        ? Lf(', {0} preset dilewati karena batas 20 preset', presetsSkipped)
         : '')
       + (recipeApplied
-        ? ', resep dari cadangan diterapkan di Langkah 1–2'
-        : ', resep di cadangan kosong jadi tidak diterapkan')
-      + `, ${restored} catatan episode dipulihkan`
+        ? L(', resep dari cadangan diterapkan di Langkah 1–2')
+        : L(', resep di cadangan kosong jadi tidak diterapkan'))
+      + Lf(', {0} catatan episode dipulihkan', restored)
       + (markerFilled
-        ? `, ${markerFilled} tanda posting dilengkapi` : '')
+        ? Lf(', {0} tanda posting dilengkapi', markerFilled) : '')
       + (skipped
-        ? `, ${skipped} episode yang sudah ada di riwayat dilewati `
-          + 'supaya tidak dobel' : '')
-      + '. Gambar, suara rekaman, dan file video memang tidak ikut '
-      + 'cadangan — pilih gambar dan suaramu lagi di Langkah 2 '
-      + 'sebelum render berikutnya.');
+        ? Lf(', {0} episode yang sudah ada di riwayat dilewati ', skipped)
+          + L('supaya tidak dobel') : '')
+      + L('. Gambar, suara rekaman, dan file video memang tidak ikut ')
+      + L('cadangan — pilih gambar dan suaramu lagi di Langkah 2 ')
+      + L('sebelum render berikutnya.'));
   };
 
   const checkLabels = [
-    'Saya sudah membaca naskahnya — tidak ada harga, spesifikasi, atau janji yang saya karang.',
-    'Gambar dan suara yang saya pakai adalah milik saya atau saya berizin memakainya (musik latar dibuat di perangkat ini, jadi aman dipakai).',
-    'Saya paham teks caption di video persis seperti yang saya periksa di Langkah 1 (dibagi per adegan dengan aturan tetap, bukan AI).',
+    L('Saya sudah membaca naskahnya — tidak ada harga, spesifikasi, atau janji yang saya karang.'),
+    L('Gambar dan suara yang saya pakai adalah milik saya atau saya berizin memakainya (musik latar dibuat di perangkat ini, jadi aman dipakai).'),
+    L('Saya paham teks caption di video persis seperti yang saya periksa di Langkah 1 (dibagi per adegan dengan aturan tetap, bukan AI).'),
   ];
 
   return (
     <section>
-      <h1 className="page-title">Video Pendek dari Naskah &amp; Gambarmu</h1>
-      <p className="muted">Satu alur terpandu: tulis naskah, pilih gambarmu,
-        beri musik latar bila mau, periksa, lalu buat videonya — semua di
-        perangkat ini, Rp0, tanpa footage stok dan tanpa suara buatan.
-        Belum punya naskah?{' '}
+      <h1 className="page-title">{L('Video Pendek dari Naskah & Gambarmu')}</h1>
+      <p className="muted">{L('Satu alur terpandu: tulis naskah, pilih gambarmu, beri musik latar bila mau, periksa, lalu buat videonya — semua di perangkat ini, Rp0, tanpa footage stok dan tanpa suara buatan. Belum punya naskah?')}{' '}
         <button className="link-btn inline"
-                onClick={() => goToTool('creator-video-script-generator')}>
-          Buat dulu dengan tool naskah video</button>, lalu klik tombol
-        “Kirim ke Video Pendek” di hasilnya — naskahnya langsung terisi
-        di sini, tanpa salin-tempel.</p>
+                onClick={() => goToTool('creator-video-script-generator')}>{L('Buat dulu dengan tool naskah video')}</button>{L(', lalu klik tombol “Kirim ke Video Pendek” di hasilnya — naskahnya langsung terisi di sini, tanpa salin-tempel.')}</p>
       {fromToolName && initialScript && (
-        <div className="banner ok">Naskah dari {fromToolName} sudah terisi
-          di Langkah 1. Periksa dan ubah seperlunya — kata-katanya persis
-          hasil tool itu, hanya tanda formatnya yang dibersihkan.</div>
+        <div className="banner ok">{L('Naskah dari ')}{fromToolName}{L(' sudah terisi di Langkah 1. Periksa dan ubah seperlunya — kata-katanya persis hasil tool itu, hanya tanda formatnya yang dibersihkan.')}</div>
       )}
       {error && <div className="banner warn">{error}</div>}
       {seriesNote && <div className="banner ok">{seriesNote}</div>}
 
       <div className="panel">
-        <h3>Preset Seri — pengaturan sekali, dipakai tiap hari</h3>
-        <p className="muted small">Simpan pengaturan serimu dengan nama,
-          misalnya “Seri Tips Harian”: ukuran video, musik latar, posisi
-          &amp; ukuran caption, pola judul, dan nomor episode berikutnya.
-          Preset tersimpan di browser perangkat ini dan juga ikut file
-          resep (JSON), jadi bisa dipulihkan setelah data browser
-          dibersihkan. Preset juga bisa diunduh sebagai file kecil
-          tersendiri untuk dipindah ke perangkat lain. Gambar dan
-          suara rekamanmu tidak ikut preset.</p>
+        <h3>{L('Preset Seri — pengaturan sekali, dipakai tiap hari')}</h3>
+        <p className="muted small">{L('Simpan pengaturan serimu dengan nama, misalnya “Seri Tips Harian”: ukuran video, musik latar, posisi & ukuran caption, pola judul, dan nomor episode berikutnya. Preset tersimpan di browser perangkat ini dan juga ikut file resep (JSON), jadi bisa dipulihkan setelah data browser dibersihkan. Preset juga bisa diunduh sebagai file kecil tersendiri untuk dipindah ke perangkat lain. Gambar dan suara rekamanmu tidak ikut preset.')}</p>
         <div className="actions wrap">
-          <label className="field grow"><span>Preset tersimpan</span>
+          <label className="field grow"><span>{L('Preset tersimpan')}</span>
             <select value={activePresetName}
                     onChange={(e) => {
                       const picked = presets.find(
@@ -1678,32 +1652,28 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                       if (picked) applyPreset(picked);
                       else setActivePresetName('');
                     }}>
-              <option value="">— belum memilih preset —</option>
+              <option value="">{L('— belum memilih preset —')}</option>
               {presets.map((p) => (
                 <option key={p.name} value={p.name}>{p.name}</option>
               ))}
             </select></label>
-          <label className="field grow"><span>Nama preset</span>
+          <label className="field grow"><span>{L('Nama preset')}</span>
             <input value={presetNameInput} maxLength={60}
                    onChange={(e) => setPresetNameInput(e.target.value)}
-                   placeholder="Mis. Seri Tips Harian" /></label>
-          <label className="field grow"><span>Pengingat jadwal seri
-            (catatan di halaman ini, bukan notifikasi)</span>
+                   placeholder={L('Mis. Seri Tips Harian')} /></label>
+          <label className="field grow"><span>{L('Pengingat jadwal seri (catatan di halaman ini, bukan notifikasi)')}</span>
             <input value={scheduleNote} maxLength={120}
                    onChange={(e) => setScheduleNote(e.target.value)}
-                   placeholder="Mis. tiap hari, besok pagi, Senin & Kamis" /></label>
+                   placeholder={L('Mis. tiap hari, besok pagi, Senin & Kamis')} /></label>
         </div>
         <div className="actions wrap">
-          <button className="btn small" onClick={savePreset}>
-            Simpan Preset</button>
+          <button className="btn small" onClick={savePreset}>{L('Simpan Preset')}</button>
           <button className="btn small" disabled={!activePresetName}
-                  onClick={renamePreset}>Ganti Nama</button>
+                  onClick={renamePreset}>{L('Ganti Nama')}</button>
           <button className="btn small" disabled={!activePresetName}
-                  onClick={deletePreset}>Hapus Preset</button>
-          <button className="btn small" onClick={downloadPresetFile}>
-            Unduh File Preset</button>
-          <label className="btn small file-btn">Impor File Preset
-            <input type="file" accept="application/json" hidden
+                  onClick={deletePreset}>{L('Hapus Preset')}</button>
+          <button className="btn small" onClick={downloadPresetFile}>{L('Unduh File Preset')}</button>
+          <label className="btn small file-btn">{L('Impor File Preset')}<input type="file" accept="application/json" hidden
                    onChange={(e) => {
                      importPresetFile(e.target.files?.[0] ?? null);
                      // Clear so picking the same file again still works.
@@ -1711,94 +1681,79 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                    }} />
           </label>
           {presets.length === 0 && (
-            <span className="muted small">Belum ada preset — atur dulu
-              Langkah 1–2 seperti yang kamu mau, beri nama, lalu simpan.</span>
+            <span className="muted small">{L('Belum ada preset — atur dulu Langkah 1–2 seperti yang kamu mau, beri nama, lalu simpan.')}</span>
           )}
         </div>
         {activePresetName && scheduleNote.trim() && (
-          <p className="muted small">Pengingat jadwal seri
-            “{activePresetName}”: {scheduleNote.trim()}.
+          <p className="muted small">{L('Pengingat jadwal seri “')}{activePresetName}”: {scheduleNote.trim()}.
             {(() => {
               const active = presets.find(
                 (p) => p.name === activePresetName);
               const last = active ? lastSeriesRender(active) : undefined;
               return last
-                ? ` Episode terakhir dibuat `
-                  + `${new Date(last.createdAt).toLocaleString('id-ID')}.`
+                ? L(' Episode terakhir dibuat ')
+                  + `${new Date(last.createdAt).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')}.`
                 : '';
             })()}
-            {' '}Pengingat ini hanya tampil di halaman ini — bukan
-            notifikasi yang berbunyi di luar aplikasi.</p>
+            {' '}{L('Pengingat ini hanya tampil di halaman ini — bukan notifikasi yang berbunyi di luar aplikasi.')}</p>
         )}
         {presetNote && <p className="muted small">{presetNote}</p>}
       </div>
 
       <div className="panel">
-        <h3>Ringkasan Seri — posisi serimu sekilas</h3>
+        <h3>{L('Ringkasan Seri — posisi serimu sekilas')}</h3>
         {summaryItems.length === 0 ? (
           <p className="muted small">
             {historyFilter !== ''
-              ? 'Tidak ada render yang cocok dengan saringan seri di '
-                + 'panel Hasil Render Terakhir di bawah. Ganti '
-                + 'saringannya ke “Semua seri” untuk melihat seluruh '
-                + 'riwayat, atau buat episode seri itu di Langkah 1–3.'
+              ? L('Tidak ada render yang cocok dengan saringan seri di ')
+                + L('panel Hasil Render Terakhir di bawah. Ganti ')
+                + L('saringannya ke “Semua seri” untuk melihat seluruh ')
+                + L('riwayat, atau buat episode seri itu di Langkah 1–3.')
               : activePreset
-                ? `Belum ada episode seri “${activePreset.name}” di `
-                  + 'riwayat render browser ini. Buat episode pertamamu '
-                  + 'di Langkah 1–3 di bawah — setelah render, '
-                  + 'ringkasannya terisi sendiri dari riwayat itu.'
-                : 'Belum ada render di riwayat browser ini. Buat video '
-                  + 'pertamamu di Langkah 1–3 di bawah — setelah render, '
-                  + 'ringkasannya terisi sendiri dari riwayat itu. '
-                  + 'Punya seri harian? Simpan preset di panel di atas '
-                  + 'supaya ringkasan ini khusus menghitung serimu.'}
+                ? Lf('Belum ada episode seri “{0}” di ', activePreset.name)
+                  + L('riwayat render browser ini. Buat episode pertamamu ')
+                  + L('di Langkah 1–3 di bawah — setelah render, ')
+                  + L('ringkasannya terisi sendiri dari riwayat itu.')
+                : L('Belum ada render di riwayat browser ini. Buat video ')
+                  + L('pertamamu di Langkah 1–3 di bawah — setelah render, ')
+                  + L('ringkasannya terisi sendiri dari riwayat itu. ')
+                  + L('Punya seri harian? Simpan preset di panel di atas ')
+                  + L('supaya ringkasan ini khusus menghitung serimu.')}
           </p>
         ) : (
           <>
             <p className="small">
               {historyFilter === '__none__'
-                ? 'Render tanpa preset seri: '
+                ? L('Render tanpa preset seri: ')
                 : historyFilter !== ''
-                  ? `Seri “${historyFilter}”: `
+                  ? Lf('Seri “{0}”: ', historyFilter)
                   : activePreset
-                    ? `Seri “${activePreset.name}”: `
-                    : 'Semua render di riwayat browser ini: '}
-              <strong>{summaryPosted} episode sudah diposting</strong>
-              {' '}· <strong>{summaryUnposted} belum diposting</strong>
-              {' '}dari {summaryItems.length} render tercatat.
-              {episodeEnabled
-                ? ` Episode berikutnya: Episode ${episodeNext}.`
-                : ' Nomor episode otomatis sedang mati — nyalakan di '
-                  + 'Langkah 1 bila mau judulmu ber-episode.'}
+                    ? Lf('Seri “{0}”: ', activePreset.name)
+                    : L('Semua render di riwayat browser ini: ')}
+              <strong>{summaryPosted}{L(' episode sudah diposting')}</strong>
+              {' '}· <strong>{summaryUnposted}{L(' belum diposting')}</strong>
+              {' '}{L('dari ')}{summaryItems.length}{L(' render tercatat.')}{episodeEnabled
+                ? Lf(' Episode berikutnya: Episode {0}.', episodeNext)
+                : L(' Nomor episode otomatis sedang mati — nyalakan di ')
+                  + L('Langkah 1 bila mau judulmu ber-episode.')}
               {activePreset && scheduleNote.trim()
-                ? ` Pengingat jadwal: ${scheduleNote.trim()}.`
+                ? Lf(' Pengingat jadwal: {0}.', scheduleNote.trim())
                 : ''}
             </p>
-            <p className="muted small">Angka ini dihitung dari riwayat
-              render dan tanda postingmu sendiri di browser ini —
-              riwayat hanya menyimpan render terakhir, jadi ringkasan
-              ini hanya sejauh data itu. Episode yang lebih lama dari
-              riwayat tidak ikut terhitung, dan aplikasi tidak
-              memeriksa platform mana pun.</p>
+            <p className="muted small">{L('Angka ini dihitung dari riwayat render dan tanda postingmu sendiri di browser ini — riwayat hanya menyimpan render terakhir, jadi ringkasan ini hanya sejauh data itu. Episode yang lebih lama dari riwayat tidak ikut terhitung, dan aplikasi tidak memeriksa platform mana pun.')}</p>
           </>
         )}
         <div className="actions wrap">
           {summaryItems.length > 0 && (
-            <button className="btn small" onClick={downloadSummaryText}>
-              Unduh Ringkasan Seri (Teks)</button>
+            <button className="btn small" onClick={downloadSummaryText}>{L('Unduh Ringkasan Seri (Teks)')}</button>
           )}
-          <label className="btn small file-btn">Impor Ringkasan Seri
-            <input type="file" accept="text/plain,.txt" hidden
+          <label className="btn small file-btn">{L('Impor Ringkasan Seri')}<input type="file" accept="text/plain,.txt" hidden
                    onChange={(e) => {
                      importSummaryText(e.target.files?.[0] ?? null);
                      e.target.value = '';
                    }} />
           </label>
-          <span className="muted small">Unduh file teks berisi posisi
-            serimu dan daftar episodenya, lalu impor kembali di sini
-            untuk memulihkan catatan episode dan tanda posting setelah
-            data browser dibersihkan. Yang pulih hanya catatan
-            teksnya, bukan file videonya.</span>
+          <span className="muted small">{L('Unduh file teks berisi posisi serimu dan daftar episodenya, lalu impor kembali di sini untuk memulihkan catatan episode dan tanda posting setelah data browser dibersihkan. Yang pulih hanya catatan teksnya, bukan file videonya.')}</span>
         </div>
         {summaryImportNote && (
           <p className="small" role="status">{summaryImportNote}</p>
@@ -1806,20 +1761,11 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       </div>
 
       <div className="panel">
-        <h3>Cadangan Seri — satu file untuk semuanya</h3>
-        <p className="muted small">Unduh satu file berisi semua preset
-          serimu, resep yang sedang tampil, dan catatan episode
-          (judul, seri, tanda posting, teks posting). Di perangkat
-          atau browser lain, impor file itu sekali dan semuanya
-          pulih. Gambar, suara rekaman, dan file video hasil render
-          tidak ikut cadangan ini — file videonya simpan sendiri.
-          File preset, resep, dan ringkasan lama tetap bisa diimpor
-          lewat tombolnya masing-masing.</p>
+        <h3>{L('Cadangan Seri — satu file untuk semuanya')}</h3>
+        <p className="muted small">{L('Unduh satu file berisi semua preset serimu, resep yang sedang tampil, dan catatan episode (judul, seri, tanda posting, teks posting). Di perangkat atau browser lain, impor file itu sekali dan semuanya pulih. Gambar, suara rekaman, dan file video hasil render tidak ikut cadangan ini — file videonya simpan sendiri. File preset, resep, dan ringkasan lama tetap bisa diimpor lewat tombolnya masing-masing.')}</p>
         <div className="actions wrap">
-          <button className="btn small" onClick={downloadSeriesBackup}>
-            Unduh Cadangan Seri (Satu File)</button>
-          <label className="btn small file-btn">Impor Cadangan Seri
-            <input type="file" accept="application/json" hidden
+          <button className="btn small" onClick={downloadSeriesBackup}>{L('Unduh Cadangan Seri (Satu File)')}</button>
+          <label className="btn small file-btn">{L('Impor Cadangan Seri')}<input type="file" accept="application/json" hidden
                    onChange={(e) => {
                      importSeriesBackup(e.target.files?.[0] ?? null);
                      e.target.value = '';
@@ -1832,19 +1778,19 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       </div>
 
       <div className="panel">
-        <h3>Langkah 1 — Naskah</h3>
-        <label className="field"><span>Judul video (tampil di adegan pertama, boleh kosong)</span>
+        <h3>{L('Langkah 1 — Naskah')}</h3>
+        <label className="field"><span>{L('Judul video (tampil di adegan pertama, boleh kosong)')}</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)}
-                 placeholder="Mis. 3 Kesalahan Pemula" /></label>
+                 placeholder={L('Mis. 3 Kesalahan Pemula')} /></label>
         <div className="actions wrap">
-          <label className="field grow"><span>Nomor episode otomatis pada judul</span>
+          <label className="field grow"><span>{L('Nomor episode otomatis pada judul')}</span>
             <select value={episodeEnabled ? 'nyala' : 'mati'}
                     onChange={(e) =>
                       setEpisodeEnabled(e.target.value === 'nyala')}>
-              <option value="mati">Mati — judul persis seperti kutulis</option>
-              <option value="nyala">Nyala — tambahkan “— Episode N”</option>
+              <option value="mati">{L('Mati — judul persis seperti kutulis')}</option>
+              <option value="nyala">{L('Nyala — tambahkan “— Episode N”')}</option>
             </select></label>
-          <label className="field grow"><span>Nomor episode berikutnya (bisa diubah manual)</span>
+          <label className="field grow"><span>{L('Nomor episode berikutnya (bisa diubah manual)')}</span>
             <input type="number" min={1} max={9999} value={episodeNext}
                    disabled={!episodeEnabled}
                    onChange={(e) => setEpisodeNext(Math.max(1,
@@ -1852,31 +1798,23 @@ export function ShortVideoPage({ goToTool, initialScript = '',
           </label>
         </div>
         {episodeEnabled && (
-          <p className="muted small">Judul video berikutnya akan tampil
-            sebagai “{finalTitle}”. Nomornya naik sendiri setelah video
-            berhasil dibuat, dan kamu bisa mengatur ulang angkanya kapan
-            pun di kotak di atas.</p>
+          <p className="muted small">{L('Judul video berikutnya akan tampil sebagai “')}{finalTitle}{L('”. Nomornya naik sendiri setelah video berhasil dibuat, dan kamu bisa mengatur ulang angkanya kapan pun di kotak di atas.')}</p>
         )}
-        <label className="field"><span>Naskah — satu kalimat per baris, tiap baris jadi satu adegan</span>
+        <label className="field"><span>{L('Naskah — satu kalimat per baris, tiap baris jadi satu adegan')}</span>
           <textarea ref={scriptRef} rows={6} value={script}
                     onChange={(e) => setScript(e.target.value)}
-                    placeholder={'Halo, ini video pertamaku.\nHari ini kita bahas tiga hal sederhana.\nSimpan video ini supaya tidak lupa.'} /></label>
+                    placeholder={L('Halo, ini video pertamaku.\nHari ini kita bahas tiga hal sederhana.\nSimpan video ini supaya tidak lupa.')} /></label>
         {scenes.length > 0 && (
           <>
-            <p className="muted small">{scenes.length} adegan · perkiraan
-              durasi ±{totalSeconds.toFixed(0)} detik (aturan tetap dari
-              jumlah kata, bukan AI). Teks caption tiap adegan bisa kamu
-              ubah di bawah — teks itulah yang tampil di video, tanpa
-              mengubah naskah dan durasinya. Kosongkan bila adegan itu
-              tidak mau ada teksnya.</p>
+            <p className="muted small">{scenes.length}{L(' adegan · perkiraan durasi ±')}{totalSeconds.toFixed(0)}{L(' detik (aturan tetap dari jumlah kata, bukan AI). Teks caption tiap adegan bisa kamu ubah di bawah — teks itulah yang tampil di video, tanpa mengubah naskah dan durasinya. Kosongkan bila adegan itu tidak mau ada teksnya.')}</p>
             <ol className="steps">
               {scenes.map((s, i) => (
                 <li key={i}>
                   <span className="mode-badge local">
-                    ±{sceneSeconds(s).toFixed(1)} dtk</span>
+                    ±{sceneSeconds(s).toFixed(1)} {L('dtk')}</span>
                   <label className="field"
                          style={{ marginTop: 6, width: 'min(640px, 100%)' }}>
-                    <span>Teks caption adegan {i + 1}</span>
+                    <span>{L('Teks caption adegan ')}{i + 1}</span>
                     <input value={captions[i]} maxLength={280}
                            onChange={(e) => setCaptionEdits(
                              { ...captionEdits, [i]: e.target.value })} />
@@ -1887,24 +1825,23 @@ export function ShortVideoPage({ goToTool, initialScript = '',
             {captionsEdited && (
               <div className="actions">
                 <button className="btn small"
-                        onClick={() => setCaptionEdits({})}>
-                  Kembalikan Caption seperti Naskah</button>
+                        onClick={() => setCaptionEdits({})}>{L('Kembalikan Caption seperti Naskah')}</button>
               </div>
             )}
             <div className="actions wrap">
-              <label className="field grow"><span>Posisi teks caption</span>
+              <label className="field grow"><span>{L('Posisi teks caption')}</span>
                 <select value={captionPosition}
                         onChange={(e) => setCaptionPosition(e.target.value)}>
-                  <option value="bawah">Di bawah (biasanya paling enak dibaca)</option>
-                  <option value="tengah">Di tengah</option>
-                  <option value="atas">Di atas</option>
+                  <option value="bawah">{L('Di bawah (biasanya paling enak dibaca)')}</option>
+                  <option value="tengah">{L('Di tengah')}</option>
+                  <option value="atas">{L('Di atas')}</option>
                 </select></label>
-              <label className="field grow"><span>Ukuran teks caption</span>
+              <label className="field grow"><span>{L('Ukuran teks caption')}</span>
                 <select value={captionSize}
                         onChange={(e) => setCaptionSize(e.target.value)}>
-                  <option value="kecil">Kecil</option>
-                  <option value="sedang">Sedang</option>
-                  <option value="besar">Besar (paling terbaca di HP)</option>
+                  <option value="kecil">{L('Kecil')}</option>
+                  <option value="sedang">{L('Sedang')}</option>
+                  <option value="besar">{L('Besar (paling terbaca di HP)')}</option>
                 </select></label>
               <CaptionPreview caption={captions.find((c) => c.trim()) ?? ''}
                 title={finalTitle} position={captionPosition}
@@ -1914,53 +1851,51 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         )}
         <div className="actions wrap">
           <button className="btn small" disabled={!script.trim()}
-                  onClick={exportRecipe}>Unduh Resep (JSON)</button>
-          <label className="btn small file-btn">Buka Resep
-            <input type="file" accept="application/json" hidden
+                  onClick={exportRecipe}>{L('Unduh Resep (JSON)')}</button>
+          <label className="btn small file-btn">{L('Buka Resep')}<input type="file" accept="application/json" hidden
                    onChange={(e) => {
                      importRecipe(e.target.files?.[0] ?? null);
                      e.target.value = '';
                    }} />
           </label>
           <button className="btn small" disabled={!script.trim()}
-                  onClick={saveProject}>Simpan Naskah ke Proyek Saya</button>
+                  onClick={saveProject}>{L('Simpan Naskah ke Proyek Saya')}</button>
         </div>
         {saved && <p className="muted small">{saved}</p>}
       </div>
 
       <div className="panel">
-        <h3>Langkah 2 — Gambar, suara &amp; musik latar</h3>
-        <label className="field"><span>Gambar (1-12; kalau adegan lebih banyak, gambar dipakai bergiliran)</span>
+        <h3>{L('Langkah 2 — Gambar, suara & musik latar')}</h3>
+        <label className="field"><span>{L('Gambar (1-12; kalau adegan lebih banyak, gambar dipakai bergiliran)')}</span>
           <input type="file" accept="image/*" multiple
                  onChange={(e) => setImages(
                    Array.from(e.target.files ?? []).slice(0, 12))} /></label>
         {images.length > 0 &&
-          <p className="muted small">{images.length} gambar dipilih: {images.map((f) => f.name).join(', ')}</p>}
-        <label className="field"><span>Suara utamamu / rekamanmu (boleh kosong)</span>
+          <p className="muted small">{images.length}{L(' gambar dipilih: ')}{images.map((f) => f.name).join(', ')}</p>}
+        <label className="field"><span>{L('Suara utamamu / rekamanmu (boleh kosong)')}</span>
           <input type="file" accept="audio/*"
                  onChange={(e) => setAudio(e.target.files?.[0] ?? null)} /></label>
         <div className="actions wrap">
-          <label className="field grow"><span>Musik latar — dibuat di perangkat ini (aturan musik, bukan AI)</span>
+          <label className="field grow"><span>{L('Musik latar — dibuat di perangkat ini (aturan musik, bukan AI)')}</span>
             <select value={musicStyle}
                     onChange={(e) => setMusicStyle(e.target.value)}>
-              <option value="none">Tanpa musik latar</option>
+              <option value="none">{L('Tanpa musik latar')}</option>
               {Object.entries(MUSIC_STYLES).map(([id, s]) => (
                 <option key={id} value={id}>{s.label}</option>
               ))}
             </select></label>
-          <label className="field grow"><span>Tempo musik</span>
+          <label className="field grow"><span>{L('Tempo musik')}</span>
             <select value={musicTempo} disabled={musicStyle === 'none'}
                     onChange={(e) => setMusicTempo(e.target.value)}>
-              <option value="pelan">Pelan</option>
-              <option value="sedang">Sedang</option>
-              <option value="cepat">Cepat</option>
+              <option value="pelan">{L('Pelan')}</option>
+              <option value="sedang">{L('Sedang')}</option>
+              <option value="cepat">{L('Cepat')}</option>
             </select></label>
         </div>
         {musicStyle !== 'none' && (
           <>
             <label className="field">
-              <span>Volume musik latar: {musicVolume}% — otomatis lebih
-                pelan lagi saat suara utamamu terdengar</span>
+              <span>{L('Volume musik latar: ')}{musicVolume}{L('% — otomatis lebih pelan lagi saat suara utamamu terdengar')}</span>
               <input type="range" min={0} max={80} step={5}
                      value={musicVolume}
                      onChange={(e) => setMusicVolume(Number(e.target.value))} />
@@ -1968,34 +1903,29 @@ export function ShortVideoPage({ goToTool, initialScript = '',
             <div className="actions wrap">
               <button className="btn small" disabled={musicBusy}
                       onClick={previewMusic}>
-                {musicBusy ? 'Sedang membuat contoh…'
-                  : 'Dengarkan Contoh Musiknya'}</button>
+                {musicBusy ? L('Sedang membuat contoh…')
+                  : L('Dengarkan Contoh Musiknya')}</button>
               <button className="btn small"
-                      onClick={() => setMusicSeed(musicSeed + 1)}>
-                Ganti Variasi Musik</button>
+                      onClick={() => setMusicSeed(musicSeed + 1)}>{L('Ganti Variasi Musik')}</button>
             </div>
             {musicPreviewUrl && (
               <audio controls src={musicPreviewUrl}
                      style={{ width: '100%', marginTop: 8 }} />
             )}
-            <p className="muted small">Musiknya dirangkai dari aturan teori
-              musik di perangkat ini — bukan AI, tanpa unduhan, dan aman
-              dipakai untuk videomu. Di video akhir, musik menyesuaikan
-              durasi dan memudar halus di akhir.</p>
+            <p className="muted small">{L('Musiknya dirangkai dari aturan teori musik di perangkat ini — bukan AI, tanpa unduhan, dan aman dipakai untuk videomu. Di video akhir, musik menyesuaikan durasi dan memudar halus di akhir.')}</p>
           </>
         )}
-        <label className="field"><span>Ukuran video</span>
+        <label className="field"><span>{L('Ukuran video')}</span>
           <select value={aspect} onChange={(e) => setAspect(e.target.value)}>
-            <option value="9:16">Vertikal 9:16 — Shorts / Reels / TikTok</option>
-            <option value="1:1">Persegi 1:1 — feed</option>
+            <option value="9:16">{L('Vertikal 9:16 — Shorts / Reels / TikTok')}</option>
+            <option value="1:1">{L('Persegi 1:1 — feed')}</option>
             <option value="16:9">Landscape 16:9 — YouTube</option>
           </select></label>
       </div>
 
       <div className="panel">
-        <h3>Langkah 3 — Periksa dulu, baru buat</h3>
-        <p className="muted small">Pemeriksaan singkat sebelum video dibuat,
-          supaya tidak ada yang terlanjur salah:</p>
+        <h3>{L('Langkah 3 — Periksa dulu, baru buat')}</h3>
+        <p className="muted small">{L('Pemeriksaan singkat sebelum video dibuat, supaya tidak ada yang terlanjur salah:')}</p>
         {checkLabels.map((label, i) => (
           <label key={i} className="field" style={{ display: 'flex', gap: 10 }}>
             <input type="checkbox" checked={checks[i]}
@@ -2007,9 +1937,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         <div className="actions">
           <button className="btn primary" disabled={!ready || busy}
                   onClick={render}>
-            {busy ? 'Sedang membuat video…' : 'Buat Videonya'}</button>
-          {!ready && <span className="muted small">
-            Isi naskah, pilih gambar, dan centang tiga pemeriksaan di atas.</span>}
+            {busy ? L('Sedang membuat video…') : L('Buat Videonya')}</button>
+          {!ready && <span className="muted small">{L('Isi naskah, pilih gambar, dan centang tiga pemeriksaan di atas.')}</span>}
         </div>
         {resultUrl && (
           <>
@@ -2017,28 +1946,19 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                    style={{ maxWidth: '100%', maxHeight: 480, borderRadius: 12, marginTop: 14 }} />
             <div className="actions wrap">
               <a className="btn primary" href={resultUrl}
-                 download="ace-video-pendek.mp4">Unduh Video</a>
+                 download="ace-video-pendek.mp4">{L('Unduh Video')}</a>
               <button className="btn" disabled={reviewBusy}
                       onClick={reviewResult}>
-                {reviewBusy ? 'Sedang memeriksa…' : 'Periksa Hasilnya'}</button>
-              <button className="btn" onClick={nextVideoSameSettings}>
-                Buat Video Berikutnya dengan Pengaturan Sama</button>
-              <span className="muted small">Periksa durasi, ukuran, level
-                suara, jeda hening, dan bagian hitam sebelum posting —
-                diukur dari file hasilmu, aturan tetap (bukan AI).</span>
+                {reviewBusy ? L('Sedang memeriksa…') : L('Periksa Hasilnya')}</button>
+              <button className="btn" onClick={nextVideoSameSettings}>{L('Buat Video Berikutnya dengan Pengaturan Sama')}</button>
+              <span className="muted small">{L('Periksa durasi, ukuran, level suara, jeda hening, dan bagian hitam sebelum posting — diukur dari file hasilmu, aturan tetap (bukan AI).')}</span>
             </div>
-            <p className="muted small">Membuat seri harian? Tombol “Buat
-              Video Berikutnya dengan Pengaturan Sama” mempertahankan
-              gambar, suara/musik, posisi &amp; ukuran caption, ukuran
-              video, dan judul — hanya naskah dan caption yang
-              dikosongkan. Video ini tetap tersimpan di riwayat di
-              bawah.</p>
+            <p className="muted small">{L('Membuat seri harian? Tombol “Buat Video Berikutnya dengan Pengaturan Sama” mempertahankan gambar, suara/musik, posisi & ukuran caption, ukuran video, dan judul — hanya naskah dan caption yang dikosongkan. Video ini tetap tersimpan di riwayat di bawah.')}</p>
             {fixedLines.length > 0 && (
               <div className="banner ok">
-                <strong>Sebelum → sesudah (diukur dari file-nya):</strong>
+                <strong>{L('Sebelum → sesudah (diukur dari file-nya):')}</strong>
                 {fixedLines.map((line) => <div key={line}>{line}</div>)}
-                <div>Hasil perbaikan sudah menggantikan video di atas —
-                  unduh bila sudah siap.</div>
+                <div>{L('Hasil perbaikan sudah menggantikan video di atas — unduh bila sudah siap.')}</div>
               </div>
             )}
             {review && <ReviewResult review={review} />}
@@ -2059,68 +1979,57 @@ export function ShortVideoPage({ goToTool, initialScript = '',
             )}
             {posting && (
               <div className="banner" style={{ marginTop: 14 }}>
-                <strong>Siap Posting — Daftar Periksa Episode Ini</strong>
+                <strong>{L('Siap Posting — Daftar Periksa Episode Ini')}</strong>
                 <div className="list" style={{ marginTop: 8 }}>
                   <div className="list-row">
                     <span aria-hidden>✅</span>
-                    <div className="grow">Video selesai dibuat
-                      <div className="muted small">Judul final: “
-                        {posting.title || '(tanpa judul)'}”</div>
+                    <div className="grow">{L('Video selesai dibuat')}<div className="muted small">{L('Judul final: “')}{posting.title || L('(tanpa judul)')}”</div>
                     </div>
                   </div>
                   <div className="list-row">
                     <span aria-hidden>{review ? '✅' : '⏳'}</span>
                     <div className="grow">
                       {review
-                        ? <>Sudah diperiksa — {review.checks.some(
+                        ? <>{L('Sudah diperiksa — ')}{review.checks.some(
                             (c) => c.status === 'warn')
-                            ? 'ada catatan perbaikan, detailnya '
-                              + 'di hasil Periksa Hasil di atas.'
-                            : 'tidak ada peringatan, detailnya di hasil '
-                              + 'Periksa Hasil di atas.'}</>
-                        : <>Belum diperiksa — klik “Periksa Hasilnya”
-                          di atas supaya durasi, suara, jeda hening, dan
-                          bagian hitam terukur sebelum posting.</>}
+                            ? L('ada catatan perbaikan, detailnya ')
+                              + L('di hasil Periksa Hasil di atas.')
+                            : L('tidak ada peringatan, detailnya di hasil ')
+                              + L('Periksa Hasil di atas.')}</>
+                        : <>{L('Belum diperiksa — klik “Periksa Hasilnya” di atas supaya durasi, suara, jeda hening, dan bagian hitam terukur sebelum posting.')}</>}
                     </div>
                   </div>
                   <div className="list-row">
                     <span aria-hidden>📝</span>
-                    <div className="grow">Caption tiap adegan
-                      {posting.captions.map((c, i) => (
-                        <div key={i} className="muted small">
-                          Adegan {i + 1}: {c.trim()
-                            ? `“${c.trim()}”` : '(tanpa teks)'}
+                    <div className="grow">{L('Caption tiap adegan')}{posting.captions.map((c, i) => (
+                        <div key={i} className="muted small">{L('Adegan')} {i + 1}: {c.trim()
+                            ? `“${c.trim()}”` : L('(tanpa teks)')}
                         </div>
                       ))}
                     </div>
                   </div>
                   <div className="list-row">
                     <span aria-hidden>🗓️</span>
-                    <div className="grow">Episode berikutnya
-                      <div className="muted small">
+                    <div className="grow">{L('Episode berikutnya')}<div className="muted small">
                         {posting.scheduleNote
-                          ? `Pengingat jadwal seri${posting.presetName
-                            ? ` “${posting.presetName}”` : ''}: `
-                            + `${posting.scheduleNote}.`
-                          : 'Belum ada pengingat jadwal untuk seri ini — '
-                            + 'isi kolom “Pengingat jadwal seri” di panel '
-                            + 'preset supaya ritmemu tercatat.'}
+                          ? Lf('Pengingat jadwal seri{0}: {1}',
+                            posting.presetName ? ` “${posting.presetName}”` : '',
+                            posting.scheduleNote)
+                          : L('Belum ada pengingat jadwal untuk seri ini — ')
+                            + L('isi kolom “Pengingat jadwal seri” di panel ')
+                            + L('preset supaya ritmemu tercatat.')}
                       </div>
                     </div>
                   </div>
                 </div>
                 <div className="actions wrap" style={{ marginTop: 10 }}>
-                  <button className="btn primary" onClick={copyPostingText}>
-                    Salin Caption + Judul</button>
-                  <span className="muted small">Menyalin judul final dan
-                    caption adegan berurutan, siap tempel ke aplikasi
-                    posting. Tidak ada unggahan otomatis — videonya tetap
-                    kamu posting sendiri.</span>
+                  <button className="btn primary" onClick={copyPostingText}>{L('Salin Caption + Judul')}</button>
+                  <span className="muted small">{L('Menyalin judul final dan caption adegan berurutan, siap tempel ke aplikasi posting. Tidak ada unggahan otomatis — videonya tetap kamu posting sendiri.')}</span>
                 </div>
                 {copyNote && <p className="small" role="status">{copyNote}</p>}
                 {copyFallback && (
                   <label className="field">
-                    <span>Teks judul + caption (salin manual)</span>
+                    <span>{L('Teks judul + caption (salin manual)')}</span>
                     <textarea readOnly rows={6} value={copyFallback}
                       onFocus={(e) => e.target.select()} />
                   </label>
@@ -2132,55 +2041,42 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       </div>
 
       <div className="panel">
-        <h3>Hasil Render Terakhir</h3>
+        <h3>{L('Hasil Render Terakhir')}</h3>
         <p className="muted small">
           {historyPersistent
-            ? `Sepuluh render terakhirmu tersimpan di browser perangkat `
-              + 'ini, jadi tetap ada setelah halaman dimuat ulang dan bisa '
-              + 'diunduh atau diperiksa ulang tanpa render lagi. Riwayat '
-              + 'ini hilang bila data browser dibersihkan atau kamu ganti '
-              + 'browser/perangkat — unduh videonya untuk menyimpan '
-              + 'permanen.'
-            : 'Browser ini tidak mengizinkan penyimpanan riwayat, jadi '
-              + 'daftar ini hanya hidup selama halaman ini terbuka. Unduh '
-              + 'videonya sebelum menutup halaman.'}
-          {' '}Teks posting (judul final + caption) tiap episode ikut
-          tercatat di sini, dan kamu bisa menandai episode yang sudah
-          diposting. Penanda itu catatanmu sendiri di browser ini —
-          aplikasi tidak memeriksa atau memposting ke platform mana pun.
-        </p>
+            ? L('Sepuluh render terakhirmu tersimpan di browser perangkat ')
+              + L('ini, jadi tetap ada setelah halaman dimuat ulang dan bisa ')
+              + L('diunduh atau diperiksa ulang tanpa render lagi. Riwayat ')
+              + L('ini hilang bila data browser dibersihkan atau kamu ganti ')
+              + L('browser/perangkat — unduh videonya untuk menyimpan ')
+              + L('permanen.')
+            : L('Browser ini tidak mengizinkan penyimpanan riwayat, jadi ')
+              + L('daftar ini hanya hidup selama halaman ini terbuka. Unduh ')
+              + L('videonya sebelum menutup halaman.')}
+          {' '}{L('Teks posting (judul final + caption) tiap episode ikut tercatat di sini, dan kamu bisa menandai episode yang sudah diposting. Penanda itu catatanmu sendiri di browser ini — aplikasi tidak memeriksa atau memposting ke platform mana pun.')}</p>
         {history.length > 0 && (
           <div className="actions wrap">
-            <label className="field grow"><span>Saring riwayat per seri</span>
+            <label className="field grow"><span>{L('Saring riwayat per seri')}</span>
               <select value={historyFilter}
                       onChange={(e) => setHistoryFilter(e.target.value)}>
-                <option value="">Semua seri</option>
+                <option value="">{L('Semua seri')}</option>
                 {historyPresetNames.map((name) => (
                   <option key={name} value={name}>{name}</option>
                 ))}
                 {historyHasNoPreset && (
-                  <option value="__none__">Tanpa preset seri</option>
+                  <option value="__none__">{L('Tanpa preset seri')}</option>
                 )}
               </select></label>
-            <span className="muted small">Menampilkan
-              {' '}{filteredHistory.length} dari {history.length} render.
-              Ringkasan Seri di atas mengikuti saringan ini. Render lama
-              yang presetnya belum tercatat masuk kelompok “Tanpa preset
-              seri”.</span>
+            <span className="muted small">{L('Menampilkan')}{' '}{filteredHistory.length}{L(' dari ')}{history.length}{L(' render. Ringkasan Seri di atas mengikuti saringan ini. Render lama yang presetnya belum tercatat masuk kelompok “Tanpa preset seri”.')}</span>
           </div>
         )}
         {history.length === 0 ? (
-          <p className="muted">Belum ada hasil render. Buat video pertamamu
-            di Langkah 3 — hasilnya otomatis tercatat di sini.</p>
+          <p className="muted">{L('Belum ada hasil render. Buat video pertamamu di Langkah 3 — hasilnya otomatis tercatat di sini.')}</p>
         ) : filteredHistory.length === 0 ? (
           <div>
-            <p className="muted">Tidak ada render untuk saringan ini —
-              mungkin rendernya sudah dihapus atau tergeser render yang
-              lebih baru. Ganti saringan ke “Semua seri”, atau buat
-              episode baru di Langkah 1–3.</p>
+            <p className="muted">{L('Tidak ada render untuk saringan ini — mungkin rendernya sudah dihapus atau tergeser render yang lebih baru. Ganti saringan ke “Semua seri”, atau buat episode baru di Langkah 1–3.')}</p>
             <button className="btn small"
-                    onClick={() => setHistoryFilter('')}>
-              Tampilkan Semua Seri</button>
+                    onClick={() => setHistoryFilter('')}>{L('Tampilkan Semua Seri')}</button>
           </div>
         ) : (
           <div className="list">
@@ -2190,64 +2086,60 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   <div className="grow">
                     <strong>{item.title}</strong>
                     <div className="muted small">
-                      {new Date(item.createdAt).toLocaleString('id-ID')}
+                      {new Date(item.createdAt).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')}
                       {item.recordOnly
-                        ? ' · catatan hasil impor ringkasan — file '
-                          + 'videonya tidak ikut'
+                        ? L(' · catatan hasil impor ringkasan — file ')
+                          + L('videonya tidak ikut')
                         : ` · ${item.aspect} · `
                           + fmtFileSize(item.blob.size)}
                       {item.presetName
-                        ? ` · seri “${item.presetName}”` : ''}</div>
+                        ? Lf(' · seri “{0}”', item.presetName) : ''}</div>
                   </div>
                   {!item.recordOnly && (
                     <>
                       <button className="btn small"
-                              onClick={() => downloadHistoryItem(item)}>
-                        Unduh Lagi</button>
+                              onClick={() => downloadHistoryItem(item)}>{L('Unduh Lagi')}</button>
                       <button className="btn small"
                               disabled={historyBusy === item.id}
                               onClick={() => reviewHistoryItem(item)}>
                         {historyBusy === item.id
-                          ? 'Sedang memeriksa…' : 'Periksa Ulang'}</button>
+                          ? L('Sedang memeriksa…') : L('Periksa Ulang')}</button>
                     </>
                   )}
                   {item.settings ? (
                     <button className="btn small"
-                            onClick={() => applyHistorySettings(item)}>
-                      Pakai Pengaturan Render Ini</button>
+                            onClick={() => applyHistorySettings(item)}>{L('Pakai Pengaturan Render Ini')}</button>
                   ) : (
                     <span className="muted small">{item.recordOnly
-                      ? 'Pengaturan render tidak ikut file ringkasan.'
-                      : 'Pengaturan render lama ini belum tersimpan '
-                        + '(mulai tercatat dari render berikutnya).'}</span>
+                      ? L('Pengaturan render tidak ikut file ringkasan.')
+                      : L('Pengaturan render lama ini belum tersimpan ')
+                        + L('(mulai tercatat dari render berikutnya).')}</span>
                   )}
                   <button className="btn small"
-                          onClick={() => removeHistoryItem(item)}>
-                    Hapus</button>
+                          onClick={() => removeHistoryItem(item)}>{L('Hapus')}</button>
                 </div>
                 <div className="actions wrap" style={{ marginTop: 6 }}>
                   <span className="small">
                     {item.postedAt
-                      ? `✅ Sudah diposting (kamu tandai `
-                        + `${new Date(item.postedAt)
-                          .toLocaleString('id-ID')})`
-                      : '⏳ Belum diposting'}
+                      ? Lf('✅ Sudah diposting (kamu tandai {0})',
+                        new Date(item.postedAt)
+                          .toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID'))
+                      : L('⏳ Belum diposting')}
                   </span>
                   {item.postingText ? (
                     <button className="btn small"
-                            onClick={() => copyHistoryPostingText(item)}>
-                      Salin Caption + Judul</button>
+                            onClick={() => copyHistoryPostingText(item)}>{L('Salin Caption + Judul')}</button>
                   ) : (
                     <span className="muted small">{item.recordOnly
-                      ? 'Teks posting tidak ada di file ringkasan itu.'
-                      : 'Teks posting render lama ini belum tersimpan '
-                        + '(mulai tercatat dari render berikutnya).'}</span>
+                      ? L('Teks posting tidak ada di file ringkasan itu.')
+                      : L('Teks posting render lama ini belum tersimpan ')
+                        + L('(mulai tercatat dari render berikutnya).')}</span>
                   )}
                   <button className="btn small"
                           onClick={() => togglePosted(item)}>
                     {item.postedAt
-                      ? 'Batalkan Tanda Posting'
-                      : 'Tandai Sudah Diposting'}</button>
+                      ? L('Batalkan Tanda Posting')
+                      : L('Tandai Sudah Diposting')}</button>
                 </div>
                 {historyCopyNote?.id === item.id && (
                   <p className="small" role="status">
@@ -2255,7 +2147,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                 )}
                 {historyCopyFallback?.id === item.id && (
                   <label className="field">
-                    <span>Teks judul + caption (salin manual)</span>
+                    <span>{L('Teks judul + caption (salin manual)')}</span>
                     <textarea readOnly rows={6}
                       value={historyCopyFallback.text}
                       onFocus={(e) => e.target.select()} />
@@ -2309,7 +2201,7 @@ export function BatchQueue({ operation, operationLabel }: {
         const resp = await fetchPlain(apiUrl('/api/media/convert'), {
           method: 'POST', body: form, headers: authHeaders(),
         });
-        if (!resp.ok) throw new Error(await errorText(resp, 'Gagal diproses.'));
+        if (!resp.ok) throw new Error(await errorText(resp, L('Gagal diproses.')));
         const blob = await resp.blob();
         const ext = (downloadName(resp, 'ace-hasil').split('.').pop() ?? 'bin');
         queue[i] = {
@@ -2320,7 +2212,7 @@ export function BatchQueue({ operation, operationLabel }: {
       } catch (e) {
         queue[i] = {
           ...queue[i], status: 'gagal',
-          message: e instanceof Error ? e.message : 'Gagal diproses.',
+          message: e instanceof Error ? e.message : L('Gagal diproses.'),
         };
       }
       setItems([...queue]);
@@ -2330,21 +2222,15 @@ export function BatchQueue({ operation, operationLabel }: {
 
   return (
     <div className="panel">
-      <h3>Antrean Banyak File</h3>
-      <p className="muted">Punya banyak file dengan kebutuhan yang sama?
-        Pilih semuanya sekaligus — antrean mengerjakannya satu per satu
-        memakai operasi terpilih di atas (<strong>{operationLabel}</strong>),
-        jadi perangkat tidak keberatan. Kamu bisa membatalkan sisanya
-        kapan pun; yang sudah selesai tetap bisa diunduh.</p>
+      <h3>{L('Antrean Banyak File')}</h3>
+      <p className="muted">{L('Punya banyak file dengan kebutuhan yang sama? Pilih semuanya sekaligus — antrean mengerjakannya satu per satu memakai operasi terpilih di atas (')}<strong>{operationLabel}</strong>{L('), jadi perangkat tidak keberatan. Kamu bisa membatalkan sisanya kapan pun; yang sudah selesai tetap bisa diunduh.')}</p>
       <div className="actions wrap">
-        <label className="btn file-btn">Pilih Banyak File &amp; Masukkan Antrean
-          <input type="file" accept="video/*,audio/*,image/*" multiple hidden
+        <label className="btn file-btn">{L('Pilih Banyak File & Masukkan Antrean')}<input type="file" accept="video/*,audio/*,image/*" multiple hidden
                  disabled={running}
                  onChange={(e) => run(Array.from(e.target.files ?? []).slice(0, 30))} />
         </label>
         {running && (
-          <button className="btn" onClick={() => { cancelRef.current = true; }}>
-            Batalkan Sisanya</button>
+          <button className="btn" onClick={() => { cancelRef.current = true; }}>{L('Batalkan Sisanya')}</button>
         )}
       </div>
       {items.length > 0 && (
@@ -2355,10 +2241,10 @@ export function BatchQueue({ operation, operationLabel }: {
                 {item.message &&
                   <div className="muted small">{item.message}</div>}</div>
               <span className={`mode-badge ${item.status === 'selesai' ? 'local' : 'media'}`}>
-                {item.status}</span>
+                {L(item.status)}</span>
               {item.url && (
                 <a className="btn small" href={item.url}
-                   download={item.downloadName}>Unduh</a>
+                   download={item.downloadName}>{L('Unduh')}</a>
               )}
             </div>
           ))}
@@ -2389,13 +2275,13 @@ function fmtSeconds(v: number): string {
   return v.toFixed(1).replace('.', ',');
 }
 function soundLabel(m?: ReviewMetrics): string {
-  if (!m || m.mean_volume_db === null) return 'tidak terukur';
+  if (!m || m.mean_volume_db === null) return L('tidak terukur');
   const db = `${Math.round(m.mean_volume_db)} dB`;
-  if (m.mean_volume_db < -35) return `sangat pelan (${db})`;
+  if (m.mean_volume_db < -35) return Lf('sangat pelan ({0})', db);
   if (m.peak_volume_db !== null && m.peak_volume_db > -0.5) {
-    return `nyaris pecah (puncak ${m.peak_volume_db.toFixed(1).replace('.', ',')} dB)`;
+    return Lf('nyaris pecah (puncak {0} dB)', m.peak_volume_db.toFixed(1).replace('.', ','));
   }
-  return `wajar (${db})`;
+  return Lf('wajar ({0})', db);
 }
 
 /**
@@ -2409,20 +2295,20 @@ export function comparisonLines(before: Review, after: Review,
   if (!b || !a) return [];
   const lines: string[] = [];
   if (fix === 'naikkan-volume' || fix === 'rapikan-volume') {
-    lines.push(`Suara: ${soundLabel(b)} → ${soundLabel(a)}`);
+    lines.push(Lf('Suara: {0} → {1}', soundLabel(b), soundLabel(a)));
   }
   if (fix === 'potong-hening') {
-    lines.push(`Durasi: ${fmtSeconds(b.duration_seconds)} detik → `
-      + `${fmtSeconds(a.duration_seconds)} detik setelah hening ujung dipotong`);
+    lines.push(Lf('Durasi: {0} detik → {1} detik setelah hening ujung dipotong',
+      fmtSeconds(b.duration_seconds), fmtSeconds(a.duration_seconds)));
     if (b.silent_seconds !== null && a.silent_seconds !== null) {
-      lines.push(`Jeda hening: ${fmtSeconds(b.silent_seconds)} detik → `
-        + `${fmtSeconds(a.silent_seconds)} detik`);
+      lines.push(Lf('Jeda hening: {0} detik → {1} detik',
+        fmtSeconds(b.silent_seconds), fmtSeconds(a.silent_seconds)));
     }
   }
   if (fix !== 'potong-hening'
       && Math.abs(a.duration_seconds - b.duration_seconds) > 0.2) {
-    lines.push(`Durasi: ${fmtSeconds(b.duration_seconds)} detik → `
-      + `${fmtSeconds(a.duration_seconds)} detik`);
+    lines.push(Lf('Durasi: {0} detik → {1} detik',
+      fmtSeconds(b.duration_seconds), fmtSeconds(a.duration_seconds)));
   }
   return lines;
 }
@@ -2430,15 +2316,15 @@ export function comparisonLines(before: Review, after: Review,
 export function ReviewResult({ review }: { review: Review }) {
   return (
     <>
-      <p><strong>{review.summary}</strong>{' '}
-        <span className="muted small">({review.method})</span></p>
+      <p><strong>{L(review.summary)}</strong>{' '}
+        <span className="muted small">({L(review.method)})</span></p>
       <div className="list">
         {review.checks.map((c) => (
           <div key={c.name} className="list-row">
             <span aria-hidden>{c.status === 'ok' ? '✅' : c.status === 'warn' ? '⚠️' : 'ℹ️'}</span>
-            <div className="grow"><strong>{c.name}</strong>
-              <div className="muted small">{c.detail}</div>
-              {c.saran && <div className="small">Saran: {c.saran}</div>}
+            <div className="grow"><strong>{L(c.name)}</strong>
+              <div className="muted small">{L(c.detail)}</div>
+              {c.saran && <div className="small">{L('Saran: ')}{L(c.saran)}</div>}
             </div>
           </div>
         ))}
@@ -2449,9 +2335,9 @@ export function ReviewResult({ review }: { review: Review }) {
 
 
 const FIX_LABELS: Record<string, string> = {
-  'naikkan-volume': 'Naikkan Volume & Buat Ulang',
-  'rapikan-volume': 'Rapikan Volume & Buat Ulang',
-  'potong-hening': 'Potong Hening di Awal/Akhir & Buat Ulang',
+  'naikkan-volume': L('Naikkan Volume & Buat Ulang'),
+  'rapikan-volume': L('Rapikan Volume & Buat Ulang'),
+  'potong-hening': L('Potong Hening di Awal/Akhir & Buat Ulang'),
 };
 
 /**
@@ -2482,7 +2368,7 @@ export function FixButtons({ review, source, sourceName, onFixed }: {
         method: 'POST', body: form, headers: authHeaders(),
       });
       if (!resp.ok) throw new Error(await errorText(resp,
-        'Perbaikan gagal. Pastikan mesin aplikasi menyala, lalu coba lagi.'));
+        L('Perbaikan gagal. Pastikan mesin aplikasi menyala, lalu coba lagi.')));
       const blob = await resp.blob();
       // Measure the repaired file right away so the before/after
       // comparison comes from real measurements, not a promise.
@@ -2494,31 +2380,29 @@ export function FixButtons({ review, source, sourceName, onFixed }: {
         const checkResp = await fetchPlain(apiUrl('/api/media/review'), {
           method: 'POST', body: checkForm, headers: authHeaders(),
         });
-        if (!checkResp.ok) throw new Error('ukur ulang gagal');
+        if (!checkResp.ok) throw new Error(L('ukur ulang gagal'));
         afterReview = await checkResp.json() as Review;
         comparison = comparisonLines(review, afterReview, fix);
       } catch {
-        comparison = ['Perbaikan selesai, tapi pengukuran sesudahnya '
-          + 'gagal — klik Periksa Hasilnya untuk mengukur ulang.'];
+        comparison = [L('Perbaikan selesai, tapi pengukuran sesudahnya ')
+          + L('gagal — klik Periksa Hasilnya untuk mengukur ulang.')];
       }
       onFixed(blob, comparison, afterReview);
     } catch (e) {
       setError(e instanceof Error ? e.message
-        : 'Mesin aplikasi belum menyala, jadi perbaikan belum bisa dibuat.');
+        : L('Mesin aplikasi belum menyala, jadi perbaikan belum bisa dibuat.'));
     } finally { setBusyFix(''); }
   };
 
   return (
     <div style={{ marginTop: 10 }}>
-      <p className="muted small">Perbaikan satu klik untuk temuan di atas —
-        dikerjakan di perangkat ini dengan aturan tetap (bukan AI), file
-        aslimu tidak diubah:</p>
+      <p className="muted small">{L('Perbaikan satu klik untuk temuan di atas — dikerjakan di perangkat ini dengan aturan tetap (bukan AI), file aslimu tidak diubah:')}</p>
       <div className="actions wrap">
         {fixes.map((c) => (
           <button key={c.fix} className="btn primary"
                   disabled={busyFix !== ''}
                   onClick={() => run(c.fix as string)}>
-            {busyFix === c.fix ? 'Sedang memperbaiki…'
+            {busyFix === c.fix ? L('Sedang memperbaiki…')
               : FIX_LABELS[c.fix as string]}</button>
         ))}
       </div>
@@ -2545,26 +2429,23 @@ export function ReviewPanel({ file }: { file: File | null }) {
       const resp = await fetchPlain(apiUrl('/api/media/review'), {
         method: 'POST', body: form, headers: authHeaders(),
       });
-      if (!resp.ok) throw new Error(await errorText(resp, 'Pemeriksaan gagal.'));
+      if (!resp.ok) throw new Error(await errorText(resp, L('Pemeriksaan gagal.')));
       setReview(await resp.json() as Review);
     } catch (e) {
       setError(e instanceof Error ? e.message
-        : 'Mesin aplikasi belum menyala, jadi file belum bisa diperiksa.');
+        : L('Mesin aplikasi belum menyala, jadi file belum bisa diperiksa.'));
     } finally { setBusy(false); }
   };
 
   return (
     <div className="panel">
-      <h3>Periksa Hasil Sebelum Posting</h3>
-      <p className="muted">Pilih file hasilmu di panel paling atas, lalu
-        periksa di sini: durasi, ukuran gambar, level suara, jeda hening,
-        dan bagian hitam — diukur dari file aslinya dengan aturan tetap
-        (<strong>bukan AI</strong>), lengkap dengan saran perbaikannya.</p>
+      <h3>{L('Periksa Hasil Sebelum Posting')}</h3>
+      <p className="muted">{L('Pilih file hasilmu di panel paling atas, lalu periksa di sini: durasi, ukuran gambar, level suara, jeda hening, dan bagian hitam — diukur dari file aslinya dengan aturan tetap (')}<strong>{L('bukan AI')}</strong>{L('), lengkap dengan saran perbaikannya.')}</p>
       {error && <p className="error">{error}</p>}
       <button className="btn primary" disabled={busy || !file}
               onClick={() => run()}>
-        {busy ? 'Sedang memeriksa…' : 'Periksa File Terpilih'}</button>
-      {!file && <span className="muted small"> Pilih file dulu di panel atas.</span>}
+        {busy ? L('Sedang memeriksa…') : L('Periksa File Terpilih')}</button>
+      {!file && <span className="muted small">{L(' Pilih file dulu di panel atas.')}</span>}
       {review && <ReviewResult review={review} />}
       {review && file && (
         <FixButtons review={review} source={fixedBlob ?? file}
@@ -2579,17 +2460,16 @@ export function ReviewPanel({ file }: { file: File | null }) {
       )}
       {fixedLines.length > 0 && (
         <div className="banner ok">
-          <strong>Sebelum → sesudah (diukur dari file-nya):</strong>
+          <strong>{L('Sebelum → sesudah (diukur dari file-nya):')}</strong>
           {fixedLines.map((line) => <div key={line}>{line}</div>)}
         </div>
       )}
       {fixedUrl && (
         <div className="actions wrap" style={{ marginTop: 10 }}>
           <a className="btn primary" href={fixedUrl}
-             download="ace-video-diperbaiki.mp4">Unduh Hasil Perbaikan</a>
+             download="ace-video-diperbaiki.mp4">{L('Unduh Hasil Perbaikan')}</a>
           <button className="btn" disabled={busy || !fixedBlob}
-                  onClick={() => fixedBlob && run(fixedBlob)}>
-            Periksa Hasil Perbaikan</button>
+                  onClick={() => fixedBlob && run(fixedBlob)}>{L('Periksa Hasil Perbaikan')}</button>
         </div>
       )}
     </div>
