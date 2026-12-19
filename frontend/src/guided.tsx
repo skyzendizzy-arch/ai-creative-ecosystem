@@ -466,6 +466,20 @@ interface RenderHistoryItem {
   // Settings captured at render time (from v5.14.0). Older history
   // items do not have this; the UI says so instead of guessing.
   settings?: RenderSettings;
+  // Posting text (final title + scene captions) captured at render
+  // time (from v5.17.0), so old episodes can be copied again from
+  // the history. Older items do not have it; the UI says so.
+  postingText?: string;
+  // When the user marked this episode as posted. This is the user's
+  // own note in this browser — nothing checks any platform.
+  postedAt?: number;
+}
+
+/** The exact text copied for posting: final title, blank line, then
+ * each non-empty scene caption in order. */
+function buildPostingText(title: string, captions: string[]): string {
+  const lines = captions.map((c) => c.trim()).filter(Boolean);
+  return [title.trim(), '', ...lines].join('\n').trim();
 }
 
 const HISTORY_LIMIT = 10;
@@ -486,9 +500,13 @@ function historyTx<T>(mode: IDBTransactionMode,
   return openHistoryDb().then((db) => new Promise<T>((resolve, reject) => {
     const tx = db.transaction('renders', mode);
     const req = run(tx.objectStore('renders'));
-    req.onsuccess = () => resolve(req.result);
+    let result: T;
+    req.onsuccess = () => { result = req.result; };
     req.onerror = () => reject(req.error);
-    tx.oncomplete = () => db.close();
+    // Resolve only once the transaction commits, so a saved item is
+    // really on disk before the UI calls it recorded.
+    tx.oncomplete = () => { db.close(); resolve(result); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
   }));
 }
 
@@ -583,6 +601,10 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   } | null>(null);
   const [copyNote, setCopyNote] = useState('');
   const [copyFallback, setCopyFallback] = useState('');
+  const [historyCopyNote, setHistoryCopyNote] =
+    useState<{ id: string; note: string } | null>(null);
+  const [historyCopyFallback, setHistoryCopyFallback] =
+    useState<{ id: string; text: string } | null>(null);
   const scriptRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -788,12 +810,13 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   };
 
   const addToHistory = async (blob: Blob, suffix = '',
-    titleOverride?: string) => {
+    titleOverride?: string, postingText?: string) => {
     const item: RenderHistoryItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       title: ((titleOverride ?? title).trim()
         || 'Video pendek tanpa judul') + suffix,
       createdAt: Date.now(), aspect, blob,
+      ...(postingText ? { postingText } : {}),
       settings: {
         aspect, captionPosition, captionSize,
         music: musicStyle === 'none' ? null : {
@@ -939,7 +962,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       setCopyFallback('');
       setFixedLines([]);
       setSeriesNote('');
-      await addToHistory(blob, '', finalTitle);
+      await addToHistory(blob, '', finalTitle,
+        buildPostingText(finalTitle, captions));
       // The episode counter only moves after a render really
       // succeeded, and the active preset remembers the next number.
       if (episodeEnabled) {
@@ -980,8 +1004,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   // can be copied by hand instead of pretending it worked.
   const copyPostingText = async () => {
     if (!posting) return;
-    const lines = posting.captions.map((c) => c.trim()).filter(Boolean);
-    const text = [posting.title.trim(), '', ...lines].join('\n').trim();
+    const text = buildPostingText(posting.title, posting.captions);
     try {
       await navigator.clipboard.writeText(text);
       setCopyFallback('');
@@ -993,6 +1016,38 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       setCopyNote('Browser ini menolak salin otomatis, jadi teksnya '
         + 'ditampilkan di bawah — salin manual dari kotak itu.');
     }
+  };
+
+  /** Copy an old episode's saved posting text from the history. */
+  const copyHistoryPostingText = async (item: RenderHistoryItem) => {
+    if (!item.postingText) return;
+    try {
+      await navigator.clipboard.writeText(item.postingText);
+      setHistoryCopyFallback(null);
+      setHistoryCopyNote({ id: item.id,
+        note: 'Judul + caption episode ini tersalin dari riwayat. '
+          + 'Tempelkan di aplikasi postingmu.' });
+    } catch {
+      setHistoryCopyFallback({ id: item.id, text: item.postingText });
+      setHistoryCopyNote({ id: item.id,
+        note: 'Browser ini menolak salin otomatis, jadi teksnya '
+          + 'ditampilkan di bawah — salin manual dari kotak itu.' });
+    }
+  };
+
+  /**
+   * Mark (or unmark) an episode as posted. This is only the user's
+   * own note, saved with the history in this browser — the app does
+   * not check or post to any platform.
+   */
+  const togglePosted = async (item: RenderHistoryItem) => {
+    const updated: RenderHistoryItem = item.postedAt
+      ? { ...item, postedAt: undefined }
+      : { ...item, postedAt: Date.now() };
+    // Save first, then show it: what is on screen is really recorded.
+    if (!await saveRenderHistory(updated)) setHistoryPersistent(false);
+    setHistory((prev) => prev.map(
+      (h) => (h.id === item.id ? updated : h)));
   };
 
   const saveProject = async () => {
@@ -1439,7 +1494,10 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   setResultBlob(blob);
                   setReview(afterReview);
                   setFixedLines(comparison);
-                  void addToHistory(blob, ' (diperbaiki)');
+                  void addToHistory(blob, ' (diperbaiki)',
+                    posting?.title,
+                    posting ? buildPostingText(posting.title,
+                      posting.captions) : undefined);
                 }} />
             )}
             {posting && (
@@ -1529,6 +1587,10 @@ export function ShortVideoPage({ goToTool, initialScript = '',
             : 'Browser ini tidak mengizinkan penyimpanan riwayat, jadi '
               + 'daftar ini hanya hidup selama halaman ini terbuka. Unduh '
               + 'videonya sebelum menutup halaman.'}
+          {' '}Teks posting (judul final + caption) tiap episode ikut
+          tercatat di sini, dan kamu bisa menandai episode yang sudah
+          diposting. Penanda itu catatanmu sendiri di browser ini —
+          aplikasi tidak memeriksa atau memposting ke platform mana pun.
         </p>
         {history.length === 0 ? (
           <p className="muted">Belum ada hasil render. Buat video pertamamu
@@ -1566,6 +1628,41 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                           onClick={() => removeHistoryItem(item)}>
                     Hapus</button>
                 </div>
+                <div className="actions wrap" style={{ marginTop: 6 }}>
+                  <span className="small">
+                    {item.postedAt
+                      ? `✅ Sudah diposting (kamu tandai `
+                        + `${new Date(item.postedAt)
+                          .toLocaleString('id-ID')})`
+                      : '⏳ Belum diposting'}
+                  </span>
+                  {item.postingText ? (
+                    <button className="btn small"
+                            onClick={() => copyHistoryPostingText(item)}>
+                      Salin Caption + Judul</button>
+                  ) : (
+                    <span className="muted small">Teks posting render
+                      lama ini belum tersimpan (mulai tercatat dari
+                      render berikutnya).</span>
+                  )}
+                  <button className="btn small"
+                          onClick={() => togglePosted(item)}>
+                    {item.postedAt
+                      ? 'Batalkan Tanda Posting'
+                      : 'Tandai Sudah Diposting'}</button>
+                </div>
+                {historyCopyNote?.id === item.id && (
+                  <p className="small" role="status">
+                    {historyCopyNote.note}</p>
+                )}
+                {historyCopyFallback?.id === item.id && (
+                  <label className="field">
+                    <span>Teks judul + caption (salin manual)</span>
+                    <textarea readOnly rows={6}
+                      value={historyCopyFallback.text}
+                      onFocus={(e) => e.target.select()} />
+                  </label>
+                )}
                 {historyReviews[item.id] &&
                   <ReviewResult review={historyReviews[item.id]} />}
               </div>

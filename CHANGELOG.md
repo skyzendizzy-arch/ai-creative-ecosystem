@@ -5,6 +5,20 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.17.0] - 2026-12-19
+
+### Added
+- Teks posting tiap episode (judul final + caption adegan) kini ikut
+  tersimpan bersama riwayat render di halaman Video Pendek, jadi
+  tombol "Salin Caption + Judul" tersedia juga dari panel Hasil
+  Render Terakhir untuk episode lama tanpa render lagi. Render lama
+  yang teksnya belum tersimpan dinyatakan apa adanya.
+- Penanda "sudah diposting" per episode di riwayat render: pengguna
+  menandai sendiri episode yang sudah tayang (bisa dibatalkan),
+  tersimpan di browser bersama riwayat. Ini catatan pengguna, bukan
+  deteksi otomatis ke platform mana pun; tanpa unggah/posting
+  otomatis.
+
 ## [5.16.0] - 2026-12-19
 
 ### Added

@@ -560,7 +560,7 @@ test('short video posting checklist copies title and captions', async ({ page })
   await expect(page.getByText(/tiap hari, besok pagi/).first())
     .toBeVisible();
   await page.getByRole('button', { name: /Salin Caption \+ Judul/ })
-    .click();
+    .first().click();
   await expect(page.getByText(/Judul \+ caption tersalin/)).toBeVisible();
   const copied = await page.evaluate(
     () => navigator.clipboard.readText());
@@ -571,4 +571,36 @@ test('short video posting checklist copies title and captions', async ({ page })
   await page.getByRole('button', { name: /Periksa Hasilnya/ }).click();
   await expect(page.getByText(/Sudah diperiksa —/))
     .toBeVisible({ timeout: 30_000 });
+  // The posting text is saved with the render history: after a
+  // reload the episode is still there, marked not posted yet, and
+  // its title + captions can be copied again without re-rendering.
+  await page.reload();
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await expect(page.getByText('Seri Siap Posting — Episode 1',
+    { exact: true })).toBeVisible();
+  await expect(page.getByText(/⏳ Belum diposting/)).toBeVisible();
+  await expect(page.getByText(
+    /Penanda itu catatanmu sendiri/)).toBeVisible();
+  await page.getByRole('button', { name: /Salin Caption \+ Judul/ })
+    .click();
+  await expect(page.getByText(
+    /tersalin dari riwayat/)).toBeVisible();
+  const copiedFromHistory = await page.evaluate(
+    () => navigator.clipboard.readText());
+  expect(copiedFromHistory).toContain('Seri Siap Posting — Episode 1');
+  expect(copiedFromHistory)
+    .toContain('Caption adegan kedua untuk videoku hari ini.');
+  // Marking it posted is the user's own note and survives a reload;
+  // it can also be undone.
+  await page.getByRole('button', { name: /Tandai Sudah Diposting/ })
+    .click();
+  await expect(page.getByText(/✅ Sudah diposting \(kamu tandai/))
+    .toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await expect(page.getByText(/✅ Sudah diposting \(kamu tandai/))
+    .toBeVisible();
+  await page.getByRole('button', { name: /Batalkan Tanda Posting/ })
+    .click();
+  await expect(page.getByText(/⏳ Belum diposting/)).toBeVisible();
 });
