@@ -263,21 +263,87 @@ menafsirkan maksud pengguna dengan benar.
   bebas.
 - **Tes otomatis**: +5 E2E di `frontend/e2e/app.spec.ts`.
 
+## Yang sudah berjalan (tahap kesembilan, v5.35.0)
+
+- **Riwayat disaring per studio dan dihapus terpilih/semua**
+  (menuntaskan batas jujur tahap kedelapan): halaman Riwayat kini
+  punya tombol saringan Semua + Creator, Clipper, Affiliate,
+  Musik, Desain, dan Writing & Productivity lengkap dengan
+  jumlahnya (id/en), mengikuti studio yang benar-benar tercatat
+  pada tiap riwayat — studio ikut dicatat saat tool dijalankan
+  sejak versi ini; entri lama yang tool-nya masih dikenal katalog
+  mengikuti studio tool itu, sedangkan entri lama yang studionya
+  tidak tercatat dan tool-nya tidak dikenal lagi masuk kelompok
+  "Studio tidak tercatat" dengan penjelasan apa adanya, tidak
+  ditebak. Tiap baris bisa dicentang; tombol Pilih semua yang
+  tampil, Hapus yang dipilih (n), dan Hapus semua riwayat (n)
+  (atau Hapus semua yang tampil (n) bila saringan/pencarian
+  aktif) menghapus sekaligus setelah konfirmasi berbahasa awam
+  yang menyebut jumlahnya dan bahwa hapus tidak bisa
+  dikembalikan; Batal tidak menghapus apa pun. Panel kalimat
+  bebas Riwayat diperbarui: "riwayat musik aja" (juga studio lain
+  dan English "music history only") langsung memasang saringan
+  studionya — aman karena tombol Semua mengembalikannya —
+  sedangkan "riwayatku mau dibersihin", "hapus semua riwayat",
+  dan "clear my history" mengarahkan ke tombol hapus yang nyata
+  dan memfokuskannya; panel tetap tidak menghapus sendiri.
+  Contoh teruji E2E id/en sampai konfirmasi, Batal, dan jumlah
+  yang benar-benar terhapus.
+- **Lima kebutuhan dalam satu kalimat dipisah per kelompok**
+  (lanjutan pola empat kebutuhan v5.31.0, `splitManyWithoutConnector`
+  kini dicoba untuk lima dulu dan potongan penghubung boleh
+  berisi sampai empat kebutuhan): "jualan tiktok lagu ultah
+  caption ig logo toko email kantor" → lima kelompok; "jualan
+  tiktok sekalian lagu ultah caption ig logo toko email kantor"
+  → lima kelompok; English "sell on tiktok birthday song make a
+  logo write an email hashtag ig" → lima kelompok. Pengaman anti
+  salah-pecah yang sama: semua potongan skor teratasnya ≥ 20,
+  keluarga kebutuhan berbeda semua, keluarga terkait hanya
+  menghalangi potongan bersebelahan kecuali kata kerja pembuat
+  diulang, batas kata tujuan dijaga ("jualan di tiktok buat
+  ultah pacar" dan "bikin caption jualan di tiktok" tetap satu
+  kelompok — diuji E2E). Kamus niat ditambah "email
+  kantor"/"email kerja".
+- **Tes otomatis**: +1 tes backend di `backend/tests/test_api.py`
+  (studio tercatat, hapus terpilih/semua, penolakan permintaan
+  kosong/campur) + 4 E2E baru di `frontend/e2e/app.spec.ts`;
+  E2E panel Riwayat tahap kedelapan diperbarui.
+
+## Yang sudah berjalan (tahap kesepuluh, v5.36.0)
+
+- **Unduh proyek langsung dari daftar Proyek Saya**
+  (menuntaskan batas jujur tahap kedelapan "ekspor butuh proyek
+  dibuka dulu"): tiap baris proyek punya tombol Unduh yang
+  membuka pilihan format yang sama persis dengan ekspor di panel
+  editor (.md/.txt/.json/.docx/.pdf, endpoint yang sama, id/en),
+  jadi proyek tidak perlu dibuka hanya untuk diunduh. Panel
+  kalimat bebas Proyek Saya diperbarui: "mau unduh proyekku jadi
+  pdf" dan English "download my project as pdf" mengarahkan ke
+  tombol Unduh proyek pertama yang tampil di daftar,
+  memfokuskannya, dan membuka pilihan formatnya; format tetap
+  dipilih sendiri oleh pengguna — panel tidak mengunduh sendiri.
+  Contoh teruji E2E id/en sampai file .pdf/.md benar-benar
+  terunduh dari daftar tanpa proyek dibuka, kelima format
+  menunjuk endpoint ekspor proyek yang benar, dan menu bisa
+  ditutup lagi. Aturan tetap, dilabeli bukan AI.
+- **Tes otomatis**: +2 E2E di `frontend/e2e/app.spec.ts`; E2E
+  panel Proyek Saya tahap kedelapan diperbarui.
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
   tulisan pengguna nyata yang masuk (belum ada telemetri —
   penambahan berdasarkan contoh yang dilaporkan pengguna).
 - Pemecahan kebutuhan hanya bila tiap potongan kuat dan jelas
-  berbeda (dua sampai empat kebutuhan); kalimat samar, lima
+  berbeda (dua sampai lima kebutuhan); kalimat samar, enam
   kebutuhan atau lebih, atau kebutuhan lanjutan yang hanya
   disebut samar masih bisa tersaji sebagai gabungan (saran
   tetap tampil, tidak hilang).
-- Batas jujur panel tahap kedelapan: saran hanya mengarahkan
-  ke bagian halaman, tidak menjalankan aksinya (mis. tidak
-  menghapus, mengekspor, atau menjadwalkan sendiri); Riwayat
-  hanya bisa disaring lewat kotak cari nama tool/kata hasil
-  (tidak ada saringan per studio) dan dihapus satu per satu;
-  ekspor proyek butuh proyek dibuka dulu; jadwal workflow
-  butuh alur tersimpan dulu. Contoh kalimat yang bisa diklik
-  diperluas dari kebutuhan tersering yang dilaporkan pengguna.
+- Batas jujur panel kalimat bebas: saran hanya mengarahkan ke
+  bagian halaman (saran studio di Riwayat memasang saringannya,
+  yang aman dan bisa dibatalkan), tidak menjalankan aksi yang
+  mengubah data sendiri (mis. tidak menghapus, mengekspor, atau
+  menjadwalkan sendiri); jadwal workflow butuh alur tersimpan
+  dulu. Contoh
+  kalimat yang bisa diklik diperluas dari kebutuhan tersering
+  yang dilaporkan pengguna.

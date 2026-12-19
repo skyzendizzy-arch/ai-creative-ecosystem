@@ -221,6 +221,10 @@ summary { cursor: pointer; font-weight: 600; color: var(--muted); }
   .page-title { font-size: 30px; overflow-wrap: break-word; }
   .panel { padding: 16px; }
   .actions .btn { flex: 1 1 auto; justify-content: center; }
+  /* Baris daftar (proyek/riwayat/alur): judul tidak terjepit tombol
+     di HP — tombol turun ke baris berikutnya (v5.36.0). */
+  .list-row { flex-wrap: wrap; }
+  .list-row > .grow { flex: 1 1 100%; }
 }
 
 /* Penyegaran visual berani (permintaan Sky) */

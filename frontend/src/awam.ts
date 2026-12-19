@@ -437,7 +437,8 @@ const INTENTS: Intent[] = [
         'Terjemahan Indonesia–English yang menjaga maksudmu.',
         'Indonesian–English translation that keeps your meaning.'],
     ] },
-  { phrases: ['bikin email', 'email buat', 'write an email', 'surat lamaran'],
+  { phrases: ['bikin email', 'email buat', 'email kantor',
+      'email kerja', 'write an email', 'surat lamaran'],
     words: ['email', 'surel', 'surat'],
     tools: [
       ['writing-email-writer',
@@ -705,9 +706,10 @@ function splitWithoutConnector(
   return groups.length >= 2 ? groups : null;
 }
 
-/* Tiga/empat kebutuhan (v5.30.0/v5.31.0): "jualan tiktok lagu
- * ultah caption ig" dipisah tiga kelompok, "jualan tiktok lagu
- * ultah caption ig logo toko" empat kelompok, hanya bila semua
+/* Tiga/empat/lima kebutuhan (v5.30.0/v5.31.0/v5.35.0): "jualan
+ * tiktok lagu ultah caption ig" dipisah tiga kelompok, "jualan
+ * tiktok lagu ultah caption ig logo toko" empat kelompok, dan
+ * "... email kantor" lima kelompok, hanya bila semua
  * potongan sama-sama kuat (skor teratas tiap potongan >= 20),
  * keluarga kebutuhannya berbeda semua, dan batasnya lolos
  * pengaman yang sama seperti pemecahan dua kebutuhan. Keluarga
@@ -796,12 +798,15 @@ export function suggestToolGroups(
   const cleaned = parts.map((p) => p.trim().replace(/^[,.\s]+|[,.\s]+$/g, ''))
     .filter((p) => p.length >= 3);
   if (cleaned.length >= 2) {
-    // Tiap potongan penghubung masih boleh berisi dua kebutuhan
-    // tanpa penghubung ("jualan tiktok sekalian lagu ultah
-    // caption ig" -> tiga kelompok), dengan pengaman yang sama.
+    // Tiap potongan penghubung masih boleh berisi beberapa
+    // kebutuhan tanpa penghubung ("jualan tiktok sekalian lagu
+    // ultah caption ig" -> tiga kelompok; potongan berisi empat
+    // kebutuhan + satu kebutuhan lain -> lima kelompok), dengan
+    // pengaman yang sama.
     const groups: ToolSuggestionGroup[] = [];
     for (const label of cleaned) {
-      const sub = splitManyWithoutConnector(label, validToolIds, 3)
+      const sub = splitManyWithoutConnector(label, validToolIds, 4)
+        ?? splitManyWithoutConnector(label, validToolIds, 3)
         ?? splitWithoutConnector(label, validToolIds);
       if (sub) groups.push(...sub);
       else {
@@ -814,6 +819,8 @@ export function suggestToolGroups(
       return dedupeGroups(groups);
     }
   }
+  const five = splitManyWithoutConnector(sentence, validToolIds, 5);
+  if (five) return five;
   const four = splitManyWithoutConnector(sentence, validToolIds, 4);
   if (four) return four;
   const three = splitManyWithoutConnector(sentence, validToolIds, 3);
@@ -1613,10 +1620,12 @@ export function suggestShortVideoSections(
  * di tiga halaman lain yang belum punya. Saran hanya menunjuk
  * bagian/aksi yang benar-benar ada di tiap halaman (diperiksa dari
  * isi halamannya): Proyek Saya = contoh proyek, kotak cari + daftar,
- * panel editor (judul/tag/isi + ekspor), hapus per proyek; Riwayat =
- * kotak cari (nama tool / kata dari hasil — tidak ada saringan per
- * studio), daftar dengan Buka Tool + Hapus per baris (tidak ada
- * hapus semua sekaligus); Workflow Otomatis = contoh alur, buat alur
+ * panel editor (judul/tag/isi + ekspor), unduh langsung dari
+ * daftar per proyek (v5.36.0), hapus per proyek; Riwayat =
+ * kotak cari (nama tool / kata dari hasil), saringan per studio
+ * (v5.35.0, termasuk kelompok studio tidak tercatat untuk entri
+ * lama), hapus terpilih/semua dengan konfirmasi jumlah, daftar
+ * dengan Buka Tool + Hapus per baris; Workflow Otomatis = contoh alur, buat alur
  * sendiri, jalankan alur, jadwalkan, antrean terjadwal, mode manual.
  * Panel hanya mengarahkan — aksi tetap dilakukan pengguna sendiri.
  * Aturan tetap (bukan AI). */
@@ -1653,9 +1662,9 @@ const PAGE_INTENTS: Record<PageKind, PageSectionIntent[]> = {
       words: ['ekspor', 'export', 'unduh', 'download', 'cadangan',
         'backup', 'pdf', 'docx', 'donlod', 'donlot', 'cadangin'],
       sections: [
-        ['proj-ekspor',
-          'Buka panel editor proyek — setelah proyek dibuka dari daftar, tombol Ekspor .md/.txt/.json/.docx/.pdf ada di sana untuk mengunduhnya.',
-          'Open the project editor panel — after you open a project from the list, the Export .md/.txt/.json/.docx/.pdf buttons there download it.'],
+        ['proj-unduh',
+          'Buka tombol Unduh di daftar proyek — klik Unduh pada proyekmu lalu pilih formatnya (.md/.txt/.json/.docx/.pdf), tidak perlu membuka proyeknya dulu.',
+          'Open the Download button in the project list — click Download on your project, then pick a format (.md/.txt/.json/.docx/.pdf); no need to open the project first.'],
       ] },
     { phrases: ['edit proyek', 'edit judul', 'ubah isi', 'ubah judul',
         'ganti judul', 'tambah tag', 'kasih tag', 'edit my project',
@@ -1688,15 +1697,57 @@ const PAGE_INTENTS: Record<PageKind, PageSectionIntent[]> = {
       ] },
   ],
   history: [
-    { phrases: ['hapus riwayat', 'bersihin riwayat',
-        'bersihkan riwayat', 'clear history', 'clear my history',
-        'delete history', 'hapus hasil lama'],
+    { phrases: ['hapus riwayat', 'hapus semua riwayat',
+        'hapus riwayatku', 'riwayatku mau dibersihin',
+        'bersihin riwayat', 'bersihkan riwayat', 'clear history',
+        'clear my history', 'delete history', 'delete all history',
+        'delete my history', 'remove my history', 'hapus hasil lama',
+        'hapus yang dipilih', 'delete selected'],
       words: ['hapus', 'delete', 'bersihin', 'dibersihin',
         'dibersihkan', 'bersihkan', 'dihapus'],
       sections: [
         ['hist-hapus',
-          'Buka daftar riwayat — tombol Hapus ada di tiap baris, jadi riwayat dihapus satu per satu; di halaman ini tidak ada tombol hapus semua sekaligus.',
-          'Open the history list — each row has a Delete button, so entries are removed one by one; this page has no delete-all button.'],
+          'Buka tombol hapus riwayat — centang riwayat yang mau dibuang lalu klik Hapus yang dipilih, atau klik Hapus semua riwayat; sebelum terhapus aplikasi meminta konfirmasi dan menyebut jumlahnya, jadi tidak ada yang terhapus tanpa kamu setujui.',
+          'Open the history delete buttons — tick the entries you want gone and click Delete selected, or click Delete all history; before anything is deleted the app asks for confirmation and states how many, so nothing is deleted without your approval.'],
+      ] },
+    // Saringan per studio (v5.35.0): klik saran langsung memasang
+    // saringan studio itu (aman, tombol Semua mengembalikannya).
+    ...([
+      ['creator', 'Creator', 'Creator',
+        ['riwayat creator', 'riwayat kreator', 'riwayat konten',
+         'creator aja', 'kreator aja', 'konten aja',
+         'creator history', 'content history', 'only creator']],
+      ['clipper', 'Clipper', 'Clipper',
+        ['riwayat clipper', 'riwayat klip', 'clipper aja',
+         'klip aja', 'clipper history', 'clip history',
+         'only clipper', 'only clips']],
+      ['affiliate', 'Affiliate', 'Affiliate',
+        ['riwayat affiliate', 'riwayat afiliasi', 'affiliate aja',
+         'afiliasi aja', 'affiliate history', 'only affiliate']],
+      ['music', 'Musik', 'Music',
+        ['riwayat musik', 'riwayat lagu', 'musik aja', 'lagu aja',
+         'yang musik', 'music history', 'only music', 'music only']],
+      ['design', 'Desain', 'Design',
+        ['riwayat desain', 'riwayat design', 'desain aja',
+         'yang desain', 'design history', 'only design']],
+      ['writing', 'Writing & Productivity', 'Writing & Productivity',
+        ['riwayat tulisan', 'riwayat writing', 'tulisan aja',
+         'yang tulisan', 'writing history', 'only writing']],
+    ] as [string, string, string, string[]][]).map(
+      ([studioId, labelId, labelEn, phrases]): PageSectionIntent => ({
+        phrases, words: [],
+        sections: [[`hist-studio-${studioId}`,
+          `Tampilkan riwayat ${labelId} saja — klik saran ini dan saringan studio langsung dipasang ke ${labelId}; klik tombol Semua untuk melihat lagi semuanya.`,
+          `Show ${labelEn} history only — click this suggestion and the studio filter is set to ${labelEn} right away; click the All button to see everything again.`]],
+      })),
+    { phrases: ['saring per studio', 'saring riwayat',
+        'saring studio', 'filter riwayat', 'per studio',
+        'filter by studio', 'filter history'],
+      words: ['saring', 'filter'],
+      sections: [
+        ['hist-studio',
+          'Buka saringan studio — klik nama studionya (Creator, Clipper, Affiliate, Musik, Desain, atau Writing) dan daftar riwayat langsung menyaring studio itu saja.',
+          'Open the studio filter — click a studio name (Creator, Clipper, Affiliate, Music, Design, or Writing) and the history list filters to that studio only.'],
       ] },
     { phrases: ['buka lagi toolnya', 'pakai lagi tool', 'buka toolnya',
         'lihat hasil lama', 'open that tool again',

@@ -1315,7 +1315,7 @@ test('english mode covers the main pages without Indonesian leftovers', async ({
   // Stored results from other tests are user content, not interface
   // text; serve an empty history to this page instead of deleting
   // shared data other tests may still need.
-  await page.route('**/api/executions*', (route) =>
+  await page.route('**/api/executions**', (route) =>
     route.fulfill({ json: { executions: [] } }),
   );
   await page.locator('nav').getByRole('button', { name: /History/ }).click();
@@ -1600,16 +1600,89 @@ test('projects sentence finder opens the right sections', async ({ page }) => {
   await find('edit judul proyekku', /panel editor — klik Buka/,
     '#proj-editor');
   await find('hapus proyek yang lama', /daftar proyekmu/, '#proj-daftar');
-  // Belum ada proyek dibuka: saran ekspor jatuh ke panel editornya.
-  await find('mau unduh proyekku jadi pdf', /panel editor proyek/,
-    '#proj-editor');
-  // Setelah proyek dibuka, saran ekspor memfokuskan tombol ekspornya.
+  // v5.36.0: unduh langsung dari daftar — saran memfokuskan tombol
+  // Unduh proyek pertama yang tampil dan membuka pilihan formatnya,
+  // tanpa proyek dibuka dulu (panel tidak mengunduh sendiri).
   await page.locator('#proj-contoh button').first().click();
-  await page.getByRole('button', { name: 'Buka', exact: true })
-    .first().click();
-  await expect(page.locator('#proj-ekspor')).toBeVisible();
-  await find('mau unduh proyekku jadi pdf', /panel editor proyek/,
-    '#proj-ekspor');
+  await expect(page.locator('#proj-unduh')).toBeVisible();
+  await find('mau unduh proyekku jadi pdf', /tombol Unduh di daftar proyek/,
+    '#proj-unduh');
+  await expect(page.getByText('Unduh sebagai:')).toBeVisible();
+  await expect(page.getByRole('link', { name: /sebagai \.pdf/ }))
+    .toBeVisible();
+});
+
+test('project downloads directly from the list without opening it',
+  async ({ page, request }) => {
+    const title = `Proyek Unduh Langsung ${Date.now()}`;
+    const created = await request.post('http://127.0.0.1:8000/api/projects', {
+      data: { title, studio: 'creator', tool_id: 'uji',
+        content: '# Isi uji\n\nHalo dari daftar proyek.', tags: ['uji'] } });
+    expect(created.ok()).toBeTruthy();
+    const project = await created.json() as { id: string };
+    try {
+      await page.goto('/');
+      await page.getByRole('button', { name: /Proyek Saya/ }).click();
+      await page.getByPlaceholder(/Cari proyek/).fill(title);
+      await expect(page.getByText(title)).toBeVisible();
+      // Belum dibuka: panel editor masih kosong, tapi Unduh tersedia.
+      await expect(page.getByText(/tidak perlu dibuka dulu/)).toBeVisible();
+      await page.getByRole('button',
+        { name: `Unduh proyek ${title}` }).click();
+      await expect(page.getByText('Unduh sebagai:')).toBeVisible();
+      for (const fmt of ['md', 'txt', 'json', 'docx', 'pdf']) {
+        await expect(page.getByRole('link',
+          { name: `Unduh ${title} sebagai .${fmt}` }))
+          .toHaveAttribute('href',
+            new RegExp(`/api/projects/${project.id}/export\\?format=${fmt}$`));
+      }
+      const downloadPromise = page.waitForEvent('download');
+      await page.getByRole('link',
+        { name: `Unduh ${title} sebagai .pdf` }).click();
+      const download = await downloadPromise;
+      expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+      // Menu bisa ditutup lagi dengan tombol yang sama.
+      await page.getByRole('button',
+        { name: `Unduh proyek ${title}` }).click();
+      await expect(page.getByText('Unduh sebagai:')).toHaveCount(0);
+    } finally {
+      await request.delete(
+        `http://127.0.0.1:8000/api/projects/${project.id}`);
+    }
+  });
+
+test('project list download works in English', async ({ page, request }) => {
+  const title = `Direct Download Project ${Date.now()}`;
+  const created = await request.post('http://127.0.0.1:8000/api/projects', {
+    data: { title, studio: 'creator', tool_id: 'uji',
+      content: '# Test content', tags: [] } });
+  expect(created.ok()).toBeTruthy();
+  const project = await created.json() as { id: string };
+  try {
+    await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+    await page.goto('/');
+    await page.getByRole('button', { name: /My Projects/ }).click();
+    await page.getByPlaceholder(/Search projects/).fill(title);
+    await expect(page.getByText(title)).toBeVisible();
+    await page.getByRole('button',
+      { name: `Download project ${title}` }).click();
+    await expect(page.getByText('Download as:')).toBeVisible();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('link',
+      { name: `Download ${title} as .md` }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/\.md$/);
+    // Kalimat bebas English mengarahkan ke tombol Download yang nyata.
+    const box = page.getByPlaceholder(/download my project as pdf/);
+    await box.fill('download my project as pdf');
+    await page.getByRole('button', { name: /Find the section/ }).click();
+    await page.getByRole('button',
+      { name: /Download button in the project list/ }).first().click();
+    await expect(page.locator('#proj-unduh')).toBeFocused();
+  } finally {
+    await request.delete(
+      `http://127.0.0.1:8000/api/projects/${project.id}`);
+  }
 });
 
 test('history sentence finder opens the right sections', async ({ page }) => {
@@ -1625,10 +1698,16 @@ test('history sentence finder opens the right sections', async ({ page }) => {
   await find('hasil kemarin mana ya', /kotak cari riwayat/, '#hist-cari');
   await find('cari riwayat caption', /kotak cari riwayat/, '#hist-cari');
   await find('buka lagi toolnya', /Buka Tool/, '#hist-daftar');
-  await find('hapus riwayat lama', /tidak ada tombol hapus semua/,
-    '#hist-daftar');
-  await find('riwayatku mau dibersihin', /tidak ada tombol hapus semua/,
-    '#hist-daftar');
+  // v5.35.0: hapus terpilih/semua kini nyata — saran mengarahkan ke
+  // tombol hapusnya (panel sendiri tidak menghapus).
+  await find('hapus riwayat lama', /tombol hapus riwayat/, '#hist-hapus');
+  await find('riwayatku mau dibersihin', /tombol hapus riwayat/,
+    '#hist-hapus');
+  await find('hapus semua riwayat', /Hapus semua riwayat/, '#hist-hapus');
+  // Saran saring per studio langsung memasang saringannya.
+  await find('riwayat musik aja', /riwayat Musik saja/, '#hist-studio');
+  await expect(page.getByRole('button', { name: /Musik \(\d+\)/ }))
+    .toHaveClass(/active/);
 });
 
 test('workflow sentence finder opens the right sections', async ({ page }) => {
@@ -1690,12 +1769,20 @@ test('page sentence finders work in English', async ({ page }) => {
   };
   await findOn(/My Projects/, /download my project as pdf/,
     'where is my old project', /project search box/, '#proj-cari');
+  // v5.36.0: saran unduh memfokuskan tombol Download di daftar.
+  await page.locator('#proj-contoh button').first().click();
+  await expect(page.locator('#proj-unduh')).toBeVisible();
   await findOn(/My Projects/, /download my project as pdf/,
-    'download my project as pdf', /project editor panel/, '#proj-editor');
+    'download my project as pdf', /Download button in the project list/,
+    '#proj-unduh');
   await findOn(/History/, /clear my history/,
     'find my old result', /history search box/, '#hist-cari');
   await findOn(/History/, /clear my history/,
-    'clear my history', /no delete-all button/, '#hist-daftar');
+    'clear my history', /history delete buttons/, '#hist-hapus');
+  await findOn(/History/, /clear my history/,
+    'music history only', /Music history only/, '#hist-studio');
+  await expect(page.getByRole('button', { name: /Music \(\d+\)/ }))
+    .toHaveClass(/active/);
   await findOn(/Auto Workflow/, /create my own workflow/,
     'run my workflow automatically every day', /Schedule button/,
     '#wf-jalankan');
@@ -1703,4 +1790,203 @@ test('page sentence finders work in English', async ({ page }) => {
     'create my own workflow', /build-your-own workflow/, '#wf-buat');
   await findOn(/Auto Workflow/, /create my own workflow/,
     'see my scheduled queue', /Scheduled queue — running/, '#wf-antrean');
+});
+
+test('history filters by studio and deletes selected/all with confirmation',
+  async ({ page }) => {
+    // Data riwayat terkendali: studio tercatat, entri lama tanpa
+    // studio tapi tool dikenal, dan entri lama yang tool-nya sudah
+    // tidak dikenal (studio tidak ditebak).
+    let entries = [
+      { id: 'h-musik', skill_id: 'skill-music-lyrics-generator',
+        tool_id: 'music-lyrics-generator', studio: 'music',
+        output: 'lirik lagu ultah', status: 'completed',
+        provider: 'local-rule-based', model: '-',
+        created_at: '2026-12-19T10:00:00Z', inputs: {} },
+      { id: 'h-desain', skill_id: 'skill-design-color-palette-generator',
+        tool_id: 'design-color-palette-generator', studio: 'design',
+        output: 'palet biru pastel', status: 'completed',
+        provider: 'local-rule-based', model: '-',
+        created_at: '2026-12-19T11:00:00Z', inputs: {} },
+      { id: 'h-lama-creator', skill_id: 'skill-creator-hashtag-generator',
+        tool_id: 'creator-hashtag-generator',
+        output: '#kopi #rumahan', status: 'completed',
+        provider: 'local-rule-based', model: '-',
+        created_at: '2026-12-18T10:00:00Z', inputs: {} },
+      { id: 'h-lama-asing', skill_id: 'skill-lama-xyz',
+        tool_id: 'tool-lama-xyz',
+        output: 'hasil dari tool lama', status: 'completed',
+        provider: 'local-rule-based', model: '-',
+        created_at: '2026-12-17T10:00:00Z', inputs: {} },
+    ];
+    const deleteCalls: unknown[] = [];
+    await page.route('**/api/executions**', async (route) => {
+      const req = route.request();
+      if (req.method() === 'POST' && req.url().includes('/delete')) {
+        const body = req.postDataJSON() as
+          { ids?: string[]; all?: boolean };
+        deleteCalls.push(body);
+        const before = entries.length;
+        entries = body.all ? []
+          : entries.filter((e) => !(body.ids ?? []).includes(e.id));
+        await route.fulfill({ json: { deleted: before - entries.length } });
+        return;
+      }
+      await route.fulfill({
+        json: { executions: entries, total: entries.length } });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: /Riwayat/ }).click();
+    await expect(page.getByRole('button', { name: /Semua \(4\)/ }))
+      .toBeVisible();
+    await expect(page.getByRole('button', { name: /Musik \(1\)/ }))
+      .toBeVisible();
+    await expect(page.getByRole('button', { name: /Desain \(1\)/ }))
+      .toBeVisible();
+    await expect(page.getByRole('button', { name: /Creator \(1\)/ }))
+      .toBeVisible();
+    await expect(page.getByRole('button',
+      { name: /Studio tidak tercatat \(1\)/ })).toBeVisible();
+    await expect(page.getByText(/tidak kami tebak studionya/))
+      .toBeVisible();
+
+    // Saring per studio: hanya riwayat musik yang tampil.
+    await page.getByRole('button', { name: /Musik \(1\)/ }).click();
+    await expect(page.getByText('Lyrics Generator')).toBeVisible();
+    await expect(page.getByText('Color Palette Generator'))
+      .toHaveCount(0);
+    await expect(page.getByText(/Menampilkan 1 dari 4 riwayat/))
+      .toBeVisible();
+    // Kelompok studio tidak tercatat hanya berisi entri lama asing.
+    await page.getByRole('button',
+      { name: /Studio tidak tercatat \(1\)/ }).click();
+    await expect(page.getByText('hasil dari tool lama')).toBeVisible();
+    await expect(page.getByText('Lyrics Generator')).toHaveCount(0);
+    await page.getByRole('button', { name: /Semua \(4\)/ }).click();
+    await expect(page.getByText('Color Palette Generator'))
+      .toBeVisible();
+
+    // Hapus terpilih: konfirmasi menyebut jumlah, Batal tidak
+    // menghapus apa pun.
+    await page.getByLabel(/Pilih riwayat Color Palette Generator/)
+      .check();
+    await page.getByLabel(/Pilih riwayat skill-lama-xyz/).check();
+    await page.getByRole('button', { name: /Hapus yang dipilih \(2\)/ })
+      .click();
+    await expect(page.getByText(/Hapus 2 riwayat yang dipilih\?/))
+      .toBeVisible();
+    await expect(page.getByText(/tidak bisa dikembalikan/))
+      .toBeVisible();
+    await page.getByRole('button', { name: 'Batal', exact: true })
+      .click();
+    await expect(page.getByText('Color Palette Generator'))
+      .toBeVisible();
+    expect(deleteCalls).toEqual([]);
+
+    // Konfirmasi sungguhan: hanya dua yang dipilih yang terhapus.
+    await page.getByRole('button', { name: /Hapus yang dipilih \(2\)/ })
+      .click();
+    await page.getByRole('button', { name: /Ya, hapus 2 riwayat/ })
+      .click();
+    await expect(page.getByText('2 riwayat terhapus.')).toBeVisible();
+    await expect(page.getByText('Color Palette Generator'))
+      .toHaveCount(0);
+    await expect(page.getByText('Lyrics Generator')).toBeVisible();
+    expect(deleteCalls).toEqual([
+      { ids: ['h-desain', 'h-lama-asing'] }]);
+
+    // Hapus semua riwayat yang tersisa, juga dengan konfirmasi.
+    await page.getByRole('button', { name: /Hapus semua riwayat \(2\)/ })
+      .click();
+    await expect(page.getByText(/Hapus 2 riwayat semua riwayatmu\?/))
+      .toBeVisible();
+    await page.getByRole('button', { name: /Ya, hapus 2 riwayat/ })
+      .click();
+    await expect(page.getByText(/Belum ada riwayat/)).toBeVisible();
+    expect(deleteCalls).toEqual([
+      { ids: ['h-desain', 'h-lama-asing'] }, { all: true }]);
+  });
+
+test('history studio filter and delete all work in English',
+  async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+    let entries = [
+      { id: 'h-musik', skill_id: 'skill-music-lyrics-generator',
+        tool_id: 'music-lyrics-generator', studio: 'music',
+        output: 'birthday lyrics', status: 'completed',
+        provider: 'local-rule-based', model: '-',
+        created_at: '2026-12-19T10:00:00Z', inputs: {} },
+      { id: 'h-desain', skill_id: 'skill-design-color-palette-generator',
+        tool_id: 'design-color-palette-generator', studio: 'design',
+        output: 'pastel palette', status: 'completed',
+        provider: 'local-rule-based', model: '-',
+        created_at: '2026-12-19T11:00:00Z', inputs: {} },
+    ];
+    await page.route('**/api/executions**', async (route) => {
+      const req = route.request();
+      if (req.method() === 'POST' && req.url().includes('/delete')) {
+        const body = req.postDataJSON() as
+          { ids?: string[]; all?: boolean };
+        const before = entries.length;
+        entries = body.all ? []
+          : entries.filter((e) => !(body.ids ?? []).includes(e.id));
+        await route.fulfill({ json: { deleted: before - entries.length } });
+        return;
+      }
+      await route.fulfill({
+        json: { executions: entries, total: entries.length } });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: /History/ }).click();
+    await expect(page.getByRole('button', { name: /All \(2\)/ }))
+      .toBeVisible();
+    await page.getByRole('button', { name: /Music \(1\)/ }).click();
+    await expect(page.getByText('Lyrics Generator')).toBeVisible();
+    await expect(page.getByText('Color Palette Generator'))
+      .toHaveCount(0);
+    await page.getByRole('button', { name: /All \(2\)/ }).click();
+    await page.getByRole('button', { name: /Delete all history \(2\)/ })
+      .click();
+    await expect(page.getByText(
+      /Delete 2 history entries — all of your history\?/)).toBeVisible();
+    await expect(page.getByText(/cannot be brought back/)).toBeVisible();
+    await page.getByRole('button', { name: /Yes, delete 2 entries/ })
+      .click();
+    await expect(page.getByText('2 history entries deleted.'))
+      .toBeVisible();
+    await expect(page.getByText(/No history yet/)).toBeVisible();
+  });
+
+test('home need finder splits five needs with guards', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  // Lima kebutuhan tanpa kata penghubung, semuanya kuat.
+  await box.fill(
+    'jualan tiktok lagu ultah caption ig logo toko email kantor');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(5);
+  await expect(page.getByText(/Untuk kebutuhan:.*email kantor/))
+    .toBeVisible();
+  // Campuran: satu penghubung + empat kebutuhan tanpa penghubung.
+  await box.fill(
+    'jualan tiktok sekalian lagu ultah caption ig logo toko email kantor');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(5);
+  // Pengaman anti salah-pecah tetap berlaku.
+  await box.fill('jualan di tiktok buat ultah pacar');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await box.fill('bikin caption jualan di tiktok');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+});
+
+test('home need finder splits five needs in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByPlaceholder(/I want to sell on TikTok/)
+    .fill('sell on tiktok birthday song make a logo write an email ' +
+      'hashtag ig');
+  await page.getByRole('button', { name: /Find my tool/ }).click();
+  await expect(page.getByText(/For this need:/)).toHaveCount(5);
 });

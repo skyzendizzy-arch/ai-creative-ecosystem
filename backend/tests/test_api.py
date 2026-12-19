@@ -1302,6 +1302,46 @@ def test_review_fix_and_caption_placement(tmp_path):
     assert bad.status_code == 422, bad.text
 
 
+def test_history_records_studio_and_bulk_delete():
+    # v5.35.0: riwayat mencatat studio asalnya, bisa dihapus terpilih
+    # atau semuanya sekaligus, dan permintaan kosong/campur ditolak.
+    music = client.post(
+        "/api/skills/skill-music-chord-progression-assistant/execute",
+        json={"inputs": {"brief": "lagu pop kunci G"}}).json()
+    design = client.post(
+        "/api/skills/skill-design-color-palette-generator/execute",
+        json={"inputs": {"brief": "brand kopi hangat"}}).json()
+    listing = client.get("/api/executions?limit=1000").json()
+    by_id = {e["id"]: e for e in listing["executions"]}
+    assert by_id[music["execution_id"]]["studio"] == "music"
+    assert by_id[design["execution_id"]]["studio"] == "design"
+    assert listing["total"] == len(listing["executions"])
+
+    empty = client.post("/api/executions/delete", json={"ids": []})
+    assert empty.status_code == 422
+    mixed = client.post("/api/executions/delete",
+                        json={"ids": [music["execution_id"]], "all": True})
+    assert mixed.status_code == 422
+
+    # Hapus terpilih: hanya yang dipilih yang hilang.
+    gone = client.post("/api/executions/delete",
+                       json={"ids": [music["execution_id"],
+                                     music["execution_id"],
+                                     "id-tidak-ada"]}).json()
+    assert gone["deleted"] == 1
+    ids_left = {e["id"] for e in
+                client.get("/api/executions?limit=1000").json()["executions"]}
+    assert music["execution_id"] not in ids_left
+    assert design["execution_id"] in ids_left
+
+    # Hapus semua: jumlah yang dilaporkan sama dengan isi sebelumnya.
+    before = client.get("/api/executions?limit=1000").json()["total"]
+    wiped = client.post("/api/executions/delete", json={"all": True}).json()
+    assert wiped["deleted"] == before
+    after = client.get("/api/executions").json()
+    assert after["total"] == 0 and after["executions"] == []
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

@@ -5,6 +5,74 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.36.0] - 2026-12-20
+
+### Added
+- Proyek bisa diunduh langsung dari daftar Proyek Saya, tanpa
+  harus membuka proyeknya dulu (menuntaskan batas jujur v5.34.0):
+  tiap baris proyek kini punya tombol Unduh yang membuka pilihan
+  format yang sama persis dengan ekspor di panel editor
+  (.md/.txt/.json/.docx/.pdf, endpoint yang sama, id/en). Panel
+  kalimat bebas Proyek Saya diperbarui: "mau unduh proyekku jadi
+  pdf" (juga English "download my project as pdf") kini
+  mengarahkan ke tombol Unduh proyek pertama yang tampil di
+  daftar, memfokuskannya, dan membuka pilihan formatnya — format
+  tetap dipilih sendiri oleh pengguna, panel tidak mengunduh
+  sendiri. Teks halaman diperbarui apa adanya (klik Unduh di
+  daftar, tidak perlu dibuka dulu). Aturan tetap, dilabeli bukan
+  AI.
+- Tes: +2 E2E (unduh .pdf langsung dari daftar tanpa proyek
+  dibuka, kelima format menunjuk endpoint ekspor proyek yang
+  benar, menu bisa ditutup lagi; versi English mengunduh .md dan
+  kalimat bebasnya memfokuskan tombol Download); E2E panel
+  Proyek Saya id/en diperbarui ke tombol Unduh di daftar.
+
+## [5.35.0] - 2026-12-20
+
+### Added
+- Riwayat bisa disaring per studio dan dihapus terpilih/semua
+  (menuntaskan batas jujur v5.34.0): tombol saringan Semua +
+  Creator, Clipper, Affiliate, Musik, Desain, dan Writing &
+  Productivity lengkap dengan jumlah riwayat tiap studio (id/en),
+  mengikuti studio yang benar-benar tercatat pada tiap riwayat
+  (studio kini ikut dicatat saat tool dijalankan; entri lama yang
+  tool-nya masih dikenal katalog mengikuti studio tool itu, dan
+  entri lama yang studionya tidak tercatat serta tool-nya tidak
+  dikenal lagi masuk kelompok "Studio tidak tercatat" dengan
+  penjelasan apa adanya — tidak ditebak). Tiap baris riwayat bisa
+  dicentang, ada tombol Pilih semua yang tampil, Hapus yang
+  dipilih (n), dan Hapus semua riwayat (n) — atau Hapus semua yang
+  tampil (n) bila saringan/pencarian sedang aktif. Sebelum
+  terhapus aplikasi meminta konfirmasi berbahasa awam yang
+  menyebut jumlahnya dan bahwa riwayat yang dihapus tidak bisa
+  dikembalikan (Proyek Saya dan file unduhan tidak ikut terhapus);
+  Batal tidak menghapus apa pun. Panel kalimat bebas Riwayat
+  diperbarui: "riwayat musik aja" (dan studio lain, juga English
+  "music history only") langsung memasang saringan studionya,
+  "riwayatku mau dibersihin" / "hapus semua riwayat" / "clear my
+  history" mengarahkan ke tombol hapus yang nyata. Panel tetap
+  hanya mengarahkan/menyaring, tidak menghapus sendiri. Aturan
+  tetap, dilabeli bukan AI.
+- Lima kebutuhan sekaligus di Beranda dipisah per kelompok
+  (lanjutan pola empat kebutuhan v5.31.0): "jualan tiktok lagu
+  ultah caption ig logo toko email kantor" → lima kelompok,
+  campuran satu penghubung + empat kebutuhan tanpa penghubung
+  juga lima kelompok, English "sell on tiktok birthday song make
+  a logo write an email hashtag ig" → lima kelompok. Pengaman
+  anti salah-pecah yang sama tetap berlaku dan diuji: semua
+  potongan harus kuat, keluarga kebutuhan berbeda, batas kata
+  tujuan dijaga ("jualan di tiktok buat ultah pacar" dan "bikin
+  caption jualan di tiktok" tetap satu kelompok). Kamus niat
+  ditambah frasa "email kantor"/"email kerja".
+- Tes: +1 tes backend (studio tercatat pada riwayat, hapus
+  terpilih hanya menghapus yang dipilih, hapus semua melaporkan
+  jumlah yang benar, permintaan kosong/campur ditolak) dan +4 E2E
+  (saringan studio + kelompok tidak tercatat + hapus terpilih/
+  semua dengan konfirmasi dan Batal id, saringan + hapus semua
+  English, lima kebutuhan id dengan pengaman, lima kebutuhan
+  English); E2E panel Riwayat diperbarui ke tombol hapus nyata
+  dan saringan studio dari kalimat bebas.
+
 ## [5.34.0] - 2026-12-19
 
 ### Added

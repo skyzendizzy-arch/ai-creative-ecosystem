@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS projects (
 );
 CREATE TABLE IF NOT EXISTS executions (
     id TEXT PRIMARY KEY, skill_id TEXT NOT NULL, tool_id TEXT DEFAULT '',
+    studio TEXT DEFAULT '',
     inputs_json TEXT DEFAULT '{}', output TEXT DEFAULT '',
     status TEXT NOT NULL, provider TEXT DEFAULT '', model TEXT DEFAULT '',
     created_at TEXT NOT NULL
@@ -68,6 +69,15 @@ def init_db() -> None:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(projects)")}
         if "tags_json" not in columns:
             conn.execute("ALTER TABLE projects ADD COLUMN tags_json TEXT DEFAULT '[]'")
+        # v5.35.0: studio tercatat pada tiap riwayat agar bisa disaring
+        # per studio. Baris lama studio-nya kosong (tidak ditebak);
+        # antarmuka menampilkannya sebagai "Studio tidak tercatat"
+        # kecuali tool-nya masih dikenal katalog.
+        exec_columns = {row[1] for row in
+                        conn.execute("PRAGMA table_info(executions)")}
+        if "studio" not in exec_columns:
+            conn.execute(
+                "ALTER TABLE executions ADD COLUMN studio TEXT DEFAULT ''")
 
 
 def rows_to_dicts(rows: list[sqlite3.Row], json_fields: tuple[str, ...] = ()) -> list[dict[str, Any]]:

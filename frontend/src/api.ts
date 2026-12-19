@@ -85,7 +85,10 @@ export interface Project {
   inputs: Record<string, string>; tags?: string[]; created_at: string; updated_at: string;
 }
 export interface Execution {
-  id: string; skill_id: string; tool_id: string; output: string; status: string;
+  id: string; skill_id: string; tool_id: string;
+  // Studio tercatat sejak v5.35.0; entri lama bisa kosong.
+  studio?: string;
+  output: string; status: string;
   provider: string; model: string; created_at: string;
   inputs: Record<string, string>;
 }

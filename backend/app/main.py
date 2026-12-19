@@ -43,7 +43,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.34.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.36.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -129,12 +129,16 @@ def skill_enabled_map() -> dict[str, bool]:
 
 
 def record_execution(skill_id: str, tool_id: str, inputs: dict, output: str,
-                     status: str, provider: str = "", model: str = "") -> str:
+                     status: str, provider: str = "", model: str = "",
+                     studio: str = "") -> str:
     eid = db.new_id()
     with db.connect() as conn:
         conn.execute(
-            "INSERT INTO executions VALUES (?,?,?,?,?,?,?,?,?)",
-            (eid, skill_id, tool_id, json.dumps(inputs, ensure_ascii=False),
+            "INSERT INTO executions (id, skill_id, tool_id, studio,"
+            " inputs_json, output, status, provider, model, created_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (eid, skill_id, tool_id, studio,
+             json.dumps(inputs, ensure_ascii=False),
              output, status, provider, model, db.now()))
     return eid
 
@@ -215,7 +219,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.34.0",
+            {"app": "ai-creative-ecosystem", "version": "5.36.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -609,7 +613,8 @@ async def execute_skill(skill_id: str, payload: ExecuteRequest) -> dict:
     def finish(output: str, provider: str, model: str, result_mode: str,
                extra: dict | None = None) -> dict:
         eid = record_execution(skill_id, tool_id, payload.inputs, output,
-                               "completed", provider, model)
+                               "completed", provider, model,
+                               studio=str(skill.manifest.get("studio", "")))
         result = {"execution_id": eid, "output": output, "provider": provider,
                   "model": model, "mode": result_mode}
         if extra:
@@ -664,7 +669,8 @@ async def execute_skill(skill_id: str, payload: ExecuteRequest) -> dict:
         output, provider, model = await providers.generate(
             system, user, model=payload.model, provider=payload.provider)
     except providers.ProviderUnavailable as exc:
-        record_execution(skill_id, tool_id, payload.inputs, "", "no-model")
+        record_execution(skill_id, tool_id, payload.inputs, "", "no-model",
+                         studio=str(skill.manifest.get("studio", "")))
         raise HTTPException(503, {"detail": exc.message,
                                   "rendered_prompt": {"system": system, "user": user},
                                   "execution_mode": mode})
@@ -771,8 +777,43 @@ def export_project(project_id: str, format: str = "md"):
 def list_executions(limit: int = 50):
     with db.connect() as conn:
         rows = conn.execute("SELECT * FROM executions ORDER BY created_at DESC LIMIT ?",
-                            (min(limit, 200),)).fetchall()
-    return {"executions": db.rows_to_dicts(rows, ("inputs_json",))}
+                            (max(1, min(limit, 1000)),)).fetchall()
+        total = conn.execute("SELECT COUNT(*) FROM executions").fetchone()[0]
+    return {"executions": db.rows_to_dicts(rows, ("inputs_json",)),
+            "total": total}
+
+
+class ExecutionsDeleteIn(BaseModel):
+    ids: list[str] = Field(default_factory=list, max_length=1000)
+    all: bool = False
+
+
+@app.post("/api/executions/delete")
+def delete_executions(payload: ExecutionsDeleteIn):
+    """Hapus riwayat terpilih (ids) atau semuanya (all) sekaligus.
+
+    Antarmuka wajib meminta konfirmasi berbahasa awam yang menyebut
+    jumlahnya sebelum memanggil ini; endpoint ini hanya menghapus
+    persis yang diminta dan melaporkan berapa yang benar terhapus.
+    """
+    ids = list(dict.fromkeys(i for i in payload.ids if i))
+    if payload.all and ids:
+        raise HTTPException(
+            422, "Pilih salah satu: hapus riwayat terpilih atau hapus "
+                 "semua riwayat, bukan keduanya sekaligus.")
+    if not payload.all and not ids:
+        raise HTTPException(
+            422, "Belum ada riwayat yang dipilih untuk dihapus. "
+                 "Centang dulu riwayatnya, ya.")
+    with db.connect() as conn:
+        if payload.all:
+            cur = conn.execute("DELETE FROM executions")
+        else:
+            marks = ",".join("?" for _ in ids)
+            cur = conn.execute(
+                f"DELETE FROM executions WHERE id IN ({marks})", ids)
+        deleted = cur.rowcount
+    return {"deleted": deleted}
 
 
 @app.delete("/api/executions/{execution_id}")

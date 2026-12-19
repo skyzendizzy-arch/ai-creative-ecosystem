@@ -1264,7 +1264,25 @@ function ProjectsPage({ go }: { go: Go }) {
   const [selected, setSelected] = useState<Project | null>(null);
   const [notice, setNotice] = useState('');
   const { focusedSection, openSection } = useSectionFocus({
-    'proj-ekspor': 'proj-editor' });
+    'proj-unduh': 'proj-daftar' });
+  // Unduh langsung dari daftar (v5.36.0): tiap baris proyek punya
+  // tombol Unduh yang membuka pilihan format yang sama persis dengan
+  // ekspor di panel editor (endpoint yang sama), jadi proyek tidak
+  // perlu dibuka dulu hanya untuk diunduh. Satu menu terbuka pada
+  // satu waktu; panel kalimat bebas membuka menu proyek pertama yang
+  // tampil dan memfokuskan tombolnya — format tetap dipilih sendiri
+  // oleh pengguna, panel tidak mengunduh sendiri.
+  const [downloadOpenId, setDownloadOpenId] = useState('');
+  const visibleProjects = projects.filter((p) =>
+    `${p.title} ${p.content} ${p.studio} ${(p.tags ?? []).join(' ')}`
+      .toLowerCase().includes(query.toLowerCase())
+    && (!tagFilter || (p.tags ?? []).includes(tagFilter)));
+  const openProjectSection = (sectionId: string) => {
+    if (sectionId === 'proj-unduh' && visibleProjects.length > 0) {
+      setDownloadOpenId(visibleProjects[0].id);
+    }
+    openSection(sectionId);
+  };
   const load = useCallback(() => {
     api<{ projects: Project[] }>('/api/projects').then((d) => setProjects(d.projects)).catch(() => {});
   }, []);
@@ -1288,7 +1306,7 @@ function ProjectsPage({ go }: { go: Go }) {
   return (
     <section>
       <h1 className="page-title">{t('projects')}</h1>
-      <p className="muted">{L('Semua hasil kerjamu tersimpan aman di perangkat ini — tidak ada yang dikirim ke internet. Klik Buka untuk mengedit, perubahan tersimpan otomatis.')}</p>
+      <p className="muted">{L('Semua hasil kerjamu tersimpan aman di perangkat ini — tidak ada yang dikirim ke internet. Klik Buka untuk mengedit (perubahan tersimpan otomatis), atau klik Unduh pada proyek di daftar untuk mengunduhnya langsung tanpa membuka dulu.')}</p>
       {notice && <div className="banner ok">{notice}</div>}
       <SentenceFinder page="projects"
         label={'🧭 Ceritakan maumu di halaman ini (mis. "proyek lamaku mana ya")'}
@@ -1300,7 +1318,7 @@ function ProjectsPage({ go }: { go: Go }) {
           'download my project as pdf',
           'start a new project from a template',
           'edit my project title', 'delete an old project']}
-        onOpen={openSection} />
+        onOpen={openProjectSection} />
       <div className={`actions wrap${focusedSection === 'proj-contoh'
              ? ' focused-panel' : ''}`} id="proj-contoh" tabIndex={-1}
            style={{ marginBottom: 12 }}>
@@ -1315,24 +1333,42 @@ function ProjectsPage({ go }: { go: Go }) {
       <input className={`grow${focusedSection === 'proj-cari'
                ? ' focused-panel' : ''}`} id="proj-cari"
              placeholder={L('Cari proyek (judul/isi/studio/tag)…')} value={query}
-             onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 12, width: '100%' }} />
+             onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 12, width: '100%',
+                        background: 'var(--bg-soft)',
+                        border: '1px solid var(--border)',
+                        borderRadius: 10, padding: '10px 12px',
+                        color: 'var(--text)' }} />
       <div className="workspace">
         <div className={`list${focusedSection === 'proj-daftar'
                ? ' focused-panel' : ''}`} id="proj-daftar" tabIndex={-1}>
-          {projects.filter((p) => `${p.title} ${p.content} ${p.studio} ${(p.tags ?? []).join(' ')}`
-            .toLowerCase().includes(query.toLowerCase())
-            && (!tagFilter || (p.tags ?? []).includes(tagFilter))).map((p) => (
-            <div key={p.id} className="list-row">
+          {visibleProjects.map((p, idx) => (
+            <div key={p.id}>
+            <div className="list-row">
               <div className="grow"><strong>{p.title}</strong>
                 <div className="muted small">{p.studio} · {new Date(p.updated_at).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')}
                   {(p.tags ?? []).map((tag) => (
                     <button key={tag} className="link-btn inline" style={{ marginLeft: 6 }}
                             onClick={() => setTagFilter(tag)}>#{tag}</button>))}</div></div>
               <button className="btn small" onClick={() => setSelected(p)}>{L('Buka')}</button>
+              <button className="btn small" id={idx === 0 ? 'proj-unduh' : undefined}
+                      aria-expanded={downloadOpenId === p.id}
+                      aria-label={Lf('Unduh proyek {0}', p.title)}
+                      onClick={() => setDownloadOpenId(
+                        downloadOpenId === p.id ? '' : p.id)}>{L('Unduh')}</button>
               <button className="btn small ghost" onClick={async () => {
                 await api(`/api/projects/${p.id}`, { method: 'DELETE' });
                 if (selected?.id === p.id) setSelected(null); load();
               }}>{L('Hapus')}</button>
+            </div>
+            {downloadOpenId === p.id && (
+              <div className="actions wrap" style={{ margin: '8px 0 2px' }}>
+                <span className="muted small">{L('Unduh sebagai:')}</span>
+                {['md', 'txt', 'json', 'docx', 'pdf'].map((fmt) => (
+                  <a key={fmt} className="btn small"
+                     aria-label={Lf('Unduh {0} sebagai .{1}', p.title, fmt)}
+                     href={apiUrl(`/api/projects/${p.id}/export?format=${fmt}`)}>
+                    {L(`Ekspor .${fmt}`)}</a>))}
+              </div>)}
             </div>))}
           {projects.length === 0 && (
             <div className="empty">
@@ -1340,8 +1376,8 @@ function ProjectsPage({ go }: { go: Go }) {
               <button className="btn small" onClick={() => go({ kind: 'explore' })}>{L('Jelajahi tools')}</button>
             </div>)}
         </div>
-        <div className={`panel${['proj-editor', 'proj-ekspor']
-               .includes(focusedSection) ? ' focused-panel' : ''}`}
+        <div className={`panel${focusedSection === 'proj-editor'
+               ? ' focused-panel' : ''}`}
              id="proj-editor" tabIndex={-1}>
           {selected ? (
             <>
@@ -1355,8 +1391,7 @@ function ProjectsPage({ go }: { go: Go }) {
               <label className="field"><span>{L('Isi (Markdown)')}</span>
                 <textarea rows={16} value={selected.content}
                           onChange={(e) => edit({ content: e.target.value })} /></label>
-              <div className={`actions wrap${focusedSection === 'proj-ekspor'
-                     ? ' focused-panel' : ''}`} id="proj-ekspor" tabIndex={-1}>
+              <div className="actions wrap" id="proj-ekspor" tabIndex={-1}>
                 <button className="btn primary" onClick={save}>{dirty ? L('Simpan sekarang') : L('Tersimpan ✓')}</button>
                 <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=md`)}>{L('Ekspor .md')}</a>
                 <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=txt`)}>{L('Ekspor .txt')}</a>
@@ -1367,7 +1402,7 @@ function ProjectsPage({ go }: { go: Go }) {
               <h3>{L('Pratinjau')}</h3>
               <Markdown text={selected.content} />
             </>
-          ) : <div className="empty">{L('Pilih proyek di sebelah kiri untuk mengedit dan mengekspornya. Belum punya proyek? Mulai dari contoh di atas, atau buat hasil dari tool lalu simpan.')}</div>}
+          ) : <div className="empty">{L('Pilih proyek di sebelah kiri untuk mengeditnya. Untuk mengunduh, klik Unduh pada proyek di daftar — tidak perlu dibuka dulu. Belum punya proyek? Mulai dari contoh di atas, atau buat hasil dari tool lalu simpan.')}</div>}
         </div>
       </div>
     </section>
@@ -1376,15 +1411,85 @@ function ProjectsPage({ go }: { go: Go }) {
 
 function HistoryPage({ go }: { go: Go }) {
   const [items, setItems] = useState<Execution[]>([]);
+  const [total, setTotal] = useState(0);
   const [query, setQuery] = useState('');
+  // Saringan studio (v5.35.0): 'all', id studio, atau 'unknown' untuk
+  // entri lama yang studionya tidak tercatat dan tool-nya tidak lagi
+  // dikenal katalog — ditampilkan apa adanya, tidak ditebak.
+  const [studioFilter, setStudioFilter] = useState('all');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [confirm, setConfirm] = useState<{
+    ids: string[]; all: boolean; count: number; label: string;
+  } | null>(null);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
   const { focusedSection, openSection } = useSectionFocus({
     'hist-hapus': 'hist-daftar' });
   const load = useCallback(() => {
-    api<{ executions: Execution[] }>('/api/executions').then((d) => setItems(d.executions)).catch(() => {});
+    api<{ executions: Execution[]; total?: number }>(
+      '/api/executions?limit=1000')
+      .then((d) => {
+        setItems(d.executions);
+        setTotal(d.total ?? d.executions.length);
+        setSelected((prev) => prev.filter(
+          (id) => d.executions.some((item) => item.id === id)));
+      }).catch(() => {});
   }, []);
   useEffect(load, [load]);
-  const visible = items.filter((item) => `${item.tool_id} ${item.output ?? ''}`
-    .toLowerCase().includes(query.toLowerCase()));
+  const studioOfItem = (item: Execution): string => {
+    if (item.studio && studioOf(item.studio)) return item.studio;
+    return toolOf(item.tool_id)?.studio ?? 'unknown';
+  };
+  const countOf = (studioId: string) =>
+    items.filter((item) => studioOfItem(item) === studioId).length;
+  const unknownCount = countOf('unknown');
+  const filtered = studioFilter !== 'all' || query.trim() !== '';
+  const visible = items.filter((item) =>
+    (studioFilter === 'all' || studioOfItem(item) === studioFilter) &&
+    (`${toolOf(item.tool_id)?.name ?? ''} ${item.tool_id} ` +
+     `${studioOf(studioOfItem(item))?.name ?? ''} ${item.output ?? ''}`)
+      .toLowerCase().includes(query.toLowerCase()));
+  const visibleIds = visible.map((item) => item.id);
+  const allVisibleSelected = visible.length > 0 &&
+    visibleIds.every((id) => selected.includes(id));
+  const toggleSelected = (id: string) => setSelected((prev) =>
+    prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  const doDelete = async () => {
+    if (!confirm) return;
+    setError('');
+    try {
+      const r = await api<{ deleted: number }>('/api/executions/delete', {
+        method: 'POST',
+        body: JSON.stringify(confirm.all
+          ? { all: true } : { ids: confirm.ids }),
+      });
+      setNotice(Lf('{0} riwayat terhapus.', r.deleted));
+      setSelected([]);
+      setConfirm(null);
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message
+        : L('Riwayat belum bisa dihapus. Coba lagi sebentar lagi.'));
+      setConfirm(null);
+    }
+  };
+  // Panel kalimat bebas: saran studio langsung memasang saringannya
+  // (aman, bisa dibatalkan lewat tombol Semua); saran hapus hanya
+  // mengarahkan ke tombolnya — panel tidak menghapus sendiri.
+  const openHistorySection = (sectionId: string) => {
+    if (sectionId.startsWith('hist-studio-')) {
+      setStudioFilter(sectionId.slice('hist-studio-'.length));
+      openSection('hist-studio');
+      return;
+    }
+    openSection(sectionId);
+  };
+  const shortStudio = (s: Studio) => {
+    const idLabel: Record<string, string> = {
+      music: 'Musik', design: 'Desain' };
+    if (currentLang() !== 'en' && idLabel[s.id]) return idLabel[s.id];
+    return s.name.replace('AI ', '').replace(' Studio', '');
+  };
   return (
     <section>
       <h1 className="page-title">{t('history')}</h1>
@@ -1392,24 +1497,105 @@ function HistoryPage({ go }: { go: Go }) {
       <SentenceFinder page="history"
         label={'🧭 Ceritakan maumu di halaman ini (mis. "hasil kemarin mana ya")'}
         placeholder={'Mis. hapus riwayat lama…'}
-        examplesId={['hasil kemarin mana ya', 'cari riwayat caption',
-          'buka lagi toolnya', 'hapus riwayat lama']}
-        examplesEn={['find my old result', 'search my history',
-          'open that tool again', 'clear my history']}
-        onOpen={openSection} />
+        examplesId={['hasil kemarin mana ya', 'riwayat musik aja',
+          'cari riwayat caption', 'buka lagi toolnya',
+          'hapus semua riwayat']}
+        examplesEn={['find my old result', 'music history only',
+          'search my history', 'open that tool again',
+          'clear my history']}
+        onOpen={openHistorySection} />
       <input className={focusedSection === 'hist-cari' ? 'focused-panel' : ''}
              id="hist-cari"
              placeholder={L('Cari riwayat (tool/output)…')} value={query}
              onChange={(e) => setQuery(e.target.value)}
-             style={{ marginBottom: 12, width: '100%' }} />
+             style={{ marginBottom: 12, width: '100%',
+                        background: 'var(--bg-soft)',
+                        border: '1px solid var(--border)',
+                        borderRadius: 10, padding: '10px 12px',
+                        color: 'var(--text)' }} />
+      <div className={`filters${focusedSection === 'hist-studio'
+             ? ' focused-panel' : ''}`}
+           id="hist-studio" tabIndex={-1}
+           aria-label={L('Saring riwayat per studio')}>
+        <button className={studioFilter === 'all' ? 'chip active' : 'chip'}
+                onClick={() => setStudioFilter('all')}>
+          {Lf('Semua ({0})', total)}</button>
+        {studios.map((s) => (
+          <button key={s.id}
+                  className={studioFilter === s.id ? 'chip active' : 'chip'}
+                  onClick={() => setStudioFilter(s.id)}>
+            {s.icon} {shortStudio(s)} ({countOf(s.id)})</button>))}
+        {unknownCount > 0 && (
+          <button className={studioFilter === 'unknown'
+                    ? 'chip active' : 'chip'}
+                  onClick={() => setStudioFilter('unknown')}>
+            {Lf('Studio tidak tercatat ({0})', unknownCount)}</button>)}
+      </div>
+      {unknownCount > 0 && (
+        <p className="muted small">{Lf('Ada {0} riwayat lama yang studionya tidak tercatat dan tool-nya tidak dikenal lagi, jadi tidak kami tebak studionya — riwayat itu tetap tampil di Semua dan di tombol Studio tidak tercatat.', unknownCount)}</p>)}
+      <div className={`actions wrap${focusedSection === 'hist-hapus'
+             ? ' focused-panel' : ''}`}
+           id="hist-hapus" tabIndex={-1} style={{ marginTop: 12 }}>
+        <span className="muted small">
+          {Lf('Menampilkan {0} dari {1} riwayat.', visible.length, total)}
+        </span>
+        <button className="btn small" disabled={visible.length === 0}
+                onClick={() => setSelected(allVisibleSelected
+                  ? selected.filter((id) => !visibleIds.includes(id))
+                  : [...new Set([...selected, ...visibleIds])])}>
+          {allVisibleSelected
+            ? L('Batalkan pilihan yang tampil')
+            : L('Pilih semua yang tampil')}</button>
+        <button className="btn small" disabled={selected.length === 0}
+                onClick={() => setConfirm({
+                  ids: selected, all: false, count: selected.length,
+                  label: L('yang dipilih') })}>
+          {Lf('Hapus yang dipilih ({0})', selected.length)}</button>
+        <button className="btn small ghost"
+                disabled={filtered ? visible.length === 0 : total === 0}
+                onClick={() => setConfirm(filtered
+                  ? { ids: visibleIds, all: false, count: visible.length,
+                      label: L('yang sedang tampil') }
+                  : { ids: [], all: true, count: total,
+                      label: L('semua riwayatmu') })}>
+          {filtered
+            ? Lf('Hapus semua yang tampil ({0})', visible.length)
+            : Lf('Hapus semua riwayat ({0})', total)}</button>
+      </div>
+      {confirm && (
+        <div className="banner warn" role="alertdialog"
+             aria-label={L('Konfirmasi hapus riwayat')}>
+          <p><strong>{Lf('Hapus {0} riwayat {1}?', confirm.count,
+            confirm.label)}</strong></p>
+          <p>{L('Riwayat yang dihapus tidak bisa dikembalikan. Proyek Saya dan file yang sudah kamu unduh tidak ikut terhapus.')}</p>
+          <span className="actions wrap">
+            <button className="btn small" autoFocus
+                    onClick={() => setConfirm(null)}>{L('Batal')}</button>
+            <button className="btn small primary" onClick={doDelete}>
+              {Lf('Ya, hapus {0} riwayat', confirm.count)}</button>
+          </span>
+        </div>)}
+      {notice && <div className="banner ok">{notice}</div>}
+      {error && <div className="banner warn">{error}</div>}
       <div className={`list${['hist-daftar', 'hist-hapus']
              .includes(focusedSection) ? ' focused-panel' : ''}`}
            id="hist-daftar" tabIndex={-1}>
-        {visible.map((item) => (
+        {visible.map((item) => {
+          const itemStudio = studioOf(studioOfItem(item));
+          const toolName = toolOf(item.tool_id)?.name ?? item.skill_id;
+          return (
           <div key={item.id} className="list-row">
+            <input type="checkbox" checked={selected.includes(item.id)}
+                   aria-label={Lf('Pilih riwayat {0}', toolName)}
+                   onChange={() => toggleSelected(item.id)}
+                   style={{ width: 20, height: 20, flex: 'none',
+                            accentColor: 'var(--accent)' }} />
             <div className="grow">
-              <strong>{toolOf(item.tool_id)?.name ?? item.skill_id}</strong>
+              <strong>{toolName}</strong>
               <div className="muted small">{new Date(item.created_at).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')} ·
+                {' '}{itemStudio
+                  ? `${itemStudio.icon} ${shortStudio(itemStudio)}`
+                  : L('Studio tidak tercatat')} ·
                 {' '}{L(item.status)} · {item.provider}{item.model && item.model !== '-' ? ` / ${item.model}` : ''}</div>
               <div className="muted small clamp">{item.output.slice(0, 180)}</div>
             </div>
@@ -1418,7 +1604,7 @@ function HistoryPage({ go }: { go: Go }) {
             <button className="btn small ghost" onClick={async () => {
               await api(`/api/executions/${item.id}`, { method: 'DELETE' }); load();
             }}>{L('Hapus')}</button>
-          </div>))}
+          </div>); })}
         {items.length === 0 && (
           <div className="empty">
             <p>{L('Belum ada riwayat. Setiap tool yang kamu jalankan akan tercatat di sini, jadi mudah dibuka lagi.')}</p>
@@ -1426,8 +1612,10 @@ function HistoryPage({ go }: { go: Go }) {
           </div>)}
         {items.length > 0 && visible.length === 0 && (
           <div className="empty">
-            <p>{L('Tidak ada riwayat yang cocok dengan pencarianmu. Coba kata yang lebih umum.')}</p>
-            <button className="btn small" onClick={() => setQuery('')}>{L('Hapus pencarian')}</button>
+            <p>{L('Tidak ada riwayat yang cocok dengan saringan atau pencarianmu. Coba tampilkan semuanya lagi.')}</p>
+            <button className="btn small" onClick={() => {
+              setQuery(''); setStudioFilter('all');
+            }}>{L('Tampilkan semua riwayat')}</button>
           </div>)}
       </div>
     </section>
