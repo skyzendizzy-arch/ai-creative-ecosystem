@@ -2033,3 +2033,179 @@ export function suggestPageSections(
   }
   return [...bySection.values()].sort((a, b) => b.score - a.score).slice(0, 3);
 }
+
+/* ---------- Pertanyaan penjelas panel halaman lain (v5.41.0) --
+ * Pola pertanyaan penjelas Beranda (v5.40.0) dibawa ke panel
+ * kalimat bebas Media Lab, Video Pendek, Proyek Saya, Riwayat,
+ * dan Workflow Otomatis: kalimat yang maksudnya terbaca sebagian
+ * tetapi bentuk kebutuhannya belum jelas ("fileku mau diapakan
+ * ya", "proyekku gimana", "alurku dong") ditanya dulu dengan
+ * pilihan kontekstual halaman itu yang bisa diklik, bukan jalan
+ * buntu. Klik pilihan menggabungkan kata pengguna apa adanya
+ * dengan kata pilihan itu lalu saran dicarikan untuk gabungannya.
+ * Kalimat yang sudah jelas (frasa penanda terbaca) tidak
+ * diganggu; kalimat yang sama sekali belum terbaca tetap diberi
+ * contoh kalimat oleh UI. Aturan tetap (bukan AI). */
+
+export type PanelKind = 'media' | 'shortvideo' | PageKind;
+
+interface PanelClarifySpec {
+  vague: string[];
+  specific: string[];
+  choices: ClarifyChoice[];
+}
+
+const PANEL_CLARIFY: Record<PanelKind, PanelClarifySpec> = {
+  media: {
+    vague: ['file', 'fileku', 'video', 'vidio', 'foto', 'gambar',
+      'suara', 'audio', 'rekaman', 'rekamanku', 'pdf', 'media',
+      'photo', 'picture', 'image', 'recording'],
+    specific: ['kegedean', 'dikecilin', 'ngecilin', 'berisik',
+      'tegak', 'vertikal', 'vertical', 'kompres', 'compress',
+      'noise', 'background', 'latar', 'transkripsi', 'subtitle',
+      'watermark', 'meme', 'ocr', 'gif', 'mp3', 'shrink',
+      'kresek', 'sensor', 'karaoke', 'gema', 'persegi', 'kotak'],
+    choices: [
+      { key: 'shrink', labelId: 'Kecilkan ukuran file-nya',
+        labelEn: 'Make the file smaller',
+        query: 'vidio ku kegedean mau dikecilin' },
+      { key: 'vertical', labelId: 'Bikin tegak buat story/reels',
+        labelEn: 'Make it vertical for story/reels',
+        query: 'foto ini mau dibikin tegak buat story' },
+      { key: 'removebg', labelId: 'Hilangkan latar foto',
+        labelEn: 'Remove the photo background',
+        query: 'foto produkku latarnya mau dihilangin' },
+      { key: 'transcribe', labelId: 'Rekaman jadi tulisan',
+        labelEn: 'Turn a recording into text',
+        query: 'rekaman rapatku mau jadi tulisan' },
+      { key: 'denoise', labelId: 'Bersihkan suara yang berisik',
+        labelEn: 'Clean up noisy audio',
+        query: 'suara rekamanku berisik banget' },
+      { key: 'check', labelId: 'Cek dulu sebelum posting',
+        labelEn: 'Check it before posting',
+        query: 'cek vidio sebelum posting dong' },
+    ],
+  },
+  shortvideo: {
+    vague: ['video', 'vidio', 'videoku', 'vidioku', 'seri',
+      'seriku', 'episode', 'konten',
+      'series', 'content'],
+    specific: ['caption', 'naskah', 'musik', 'music', 'cadangan',
+      'backup', 'preset', 'ringkasan', 'render', 'diposting',
+      'judul', 'gambar', 'suara', 'posting'],
+    choices: [
+      { key: 'series', labelId: 'Bikin seri tiap hari',
+        labelEn: 'Make a daily series',
+        query: 'mau bikin seri tiktok tiap hari' },
+      { key: 'script', labelId: 'Tulis naskah & atur caption',
+        labelEn: 'Write the script & set captions',
+        query: 'captionnya pengen di atas' },
+      { key: 'music', labelId: 'Kasih musik latar santai',
+        labelEn: 'Add calm background music',
+        query: 'musik latar yg santai' },
+      { key: 'backup', labelId: 'Cadangkan data seriku',
+        labelEn: 'Back up my series data',
+        query: 'cadangin data seriku' },
+      { key: 'posted', labelId: 'Episode kemarin sudah kuposting',
+        labelEn: "Yesterday's episode is already posted",
+        query: 'episode kemarin udah kuposting' },
+      { key: 'render', labelId: 'Buat videonya sekarang',
+        labelEn: 'Make the video now',
+        query: 'buat videonya render sekarang' },
+    ],
+  },
+  projects: {
+    vague: ['proyek', 'proyekku', 'project', 'kerjaanku',
+      'kerjaan'],
+    specific: ['unduh', 'download', 'ekspor', 'export', 'hapus',
+      'delete', 'edit', 'template', 'contoh', 'cari', 'pdf',
+      'docx', 'tag', 'judul', 'donlod', 'cadangin', 'backup'],
+    choices: [
+      { key: 'find', labelId: 'Cari proyek lamaku',
+        labelEn: 'Find my old project',
+        query: 'proyek lamaku mana ya' },
+      { key: 'download', labelId: 'Unduh proyekku jadi PDF',
+        labelEn: 'Download my project as PDF',
+        query: 'mau unduh proyekku jadi pdf' },
+      { key: 'template', labelId: 'Mulai dari contoh proyek',
+        labelEn: 'Start from a project example',
+        query: 'mulai proyek baru dari contoh' },
+      { key: 'edit', labelId: 'Edit judul / isi proyek',
+        labelEn: 'Edit the project title / content',
+        query: 'edit judul proyekku' },
+      { key: 'delete', labelId: 'Hapus proyek yang lama',
+        labelEn: 'Delete an old project',
+        query: 'hapus proyek yang lama' },
+    ],
+  },
+  history: {
+    vague: ['riwayat', 'riwayatku', 'hasil', 'hasilku', 'history',
+      'result', 'results'],
+    specific: ['hapus', 'delete', 'bersihin', 'dibersihin',
+      'saring', 'filter', 'musik', 'lagu', 'desain', 'creator',
+      'clipper', 'affiliate', 'tulisan', 'cari', 'studio'],
+    choices: [
+      { key: 'find', labelId: 'Cari hasil kemarin',
+        labelEn: "Find yesterday's result",
+        query: 'hasil kemarin mana ya' },
+      { key: 'music', labelId: 'Riwayat musik saja',
+        labelEn: 'Music history only',
+        query: 'riwayat musik aja' },
+      { key: 'filter', labelId: 'Saring per studio',
+        labelEn: 'Filter by studio',
+        query: 'saring per studio' },
+      { key: 'reuse', labelId: 'Buka lagi tool-nya',
+        labelEn: 'Open that tool again',
+        query: 'buka lagi toolnya' },
+      { key: 'clear', labelId: 'Bersihkan riwayatku',
+        labelEn: 'Clear my history',
+        query: 'riwayatku mau dibersihin' },
+    ],
+  },
+  workflow: {
+    vague: ['alur', 'alurku', 'workflow', 'otomatis', 'langkah',
+      'automatically'],
+    specific: ['jadwal', 'jadwalkan', 'jadwalin', 'schedule',
+      'antrean', 'manual', 'setujui', 'contoh', 'template',
+      'hapus', 'delete', 'jalankan', 'jalanin', 'runbook'],
+    choices: [
+      { key: 'schedule', labelId: 'Jalan otomatis tiap hari',
+        labelEn: 'Run automatically every day',
+        query: 'mau alurku jalan otomatis tiap hari' },
+      { key: 'example', labelId: 'Contoh alur siap pakai',
+        labelEn: 'Ready-made workflow example',
+        query: 'contoh alur siap pakai dong' },
+      { key: 'build', labelId: 'Bikin alur sendiri',
+        labelEn: 'Build my own workflow',
+        query: 'bikin workflow sendiri' },
+      { key: 'run', labelId: 'Jalankan alurku',
+        labelEn: 'Run my workflow',
+        query: 'jalankan alurku' },
+      { key: 'queue', labelId: 'Lihat antrean terjadwal',
+        labelEn: 'See the scheduled queue',
+        query: 'lihat antrean terjadwal' },
+      { key: 'manual', labelId: 'Setujui tiap langkah dulu',
+        labelEn: 'Approve each step first',
+        query: 'pengen setujui tiap langkah dulu' },
+    ],
+  },
+};
+
+/**
+ * Apakah kalimat di panel halaman ini masih samar sehingga perlu
+ * pertanyaan penjelas? topScore adalah skor saran teratas panel
+ * itu (frasa penanda = 30, kata penanda = 10); saran kuat tidak
+ * diganggu. Mengembalikan pilihan kontekstual halaman, atau null
+ * bila kalimatnya sudah jelas / sama sekali belum terbaca.
+ */
+export function clarifyPanel(
+  kind: PanelKind, sentence: string,
+  topScore: number): NeedClarification | null {
+  if (topScore >= 30) return null;
+  const tokens = casualTokens(sentence);
+  if (tokens.length === 0) return null;
+  const spec = PANEL_CLARIFY[kind];
+  if (spec.specific.some((w) => wordHit(w, tokens))) return null;
+  if (!spec.vague.some((w) => wordHit(w, tokens))) return null;
+  return { choices: spec.choices };
+}

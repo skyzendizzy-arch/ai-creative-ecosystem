@@ -2400,3 +2400,103 @@ test('clear home sentence is not interrupted by a clarifying question', async ({
     .click();
   await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
 });
+
+test('vague panel sentences ask clarifying question with choices', async ({ page }) => {
+  await page.goto('/');
+  // Media Lab: kalimat samar ditanya dulu, pilihan nyata.
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const mediaBox = page.getByPlaceholder(/kegedean mau dikecilin/);
+  await mediaBox.fill('fileku mau diapakan ya');
+  await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await expect(page.getByText(/aturan tetap, bukan AI/)).toBeVisible();
+  await page.getByRole('button', { name: 'Kecilkan ukuran file-nya' }).click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Kompres video/ }).first())
+    .toBeVisible();
+  await expect(mediaBox).toHaveValue(
+    'fileku mau diapakan ya vidio ku kegedean mau dikecilin');
+  // Kalimat Media Lab yang sudah jelas tidak diganggu.
+  await mediaBox.fill('vidio ku kegedean mau dikecilin');
+  await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  // Video Pendek.
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  const svBox = page.getByPlaceholder(/captionnya pengen di atas/);
+  await svBox.fill('videoku gimana ya');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Bikin seri tiap hari' }).click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Preset Seri/ }).first().click();
+  await expect(page.locator('#sv-preset')).toBeFocused();
+  // Proyek Saya.
+  await page.getByRole('button', { name: /Proyek Saya/ }).first().click();
+  const projBox = page.getByPlaceholder(/unduh proyekku jadi pdf/);
+  await projBox.fill('proyekku gimana ya');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Cari proyek lamaku' }).click();
+  await page.getByRole('button', { name: /kotak cari proyek/ }).first().click();
+  await expect(page.locator('#proj-cari')).toBeFocused();
+  // Riwayat.
+  await page.getByRole('button', { name: /Riwayat/ }).first().click();
+  const histBox = page.getByPlaceholder(/hapus riwayat lama/);
+  await histBox.fill('riwayatku gimana');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Riwayat musik saja' }).click();
+  await page.getByRole('button', { name: /riwayat Musik saja/ }).first().click();
+  await expect(page.locator('#hist-studio')).toBeFocused();
+  await expect(page.getByRole('button', { name: /Musik \(\d+\)/ }))
+    .toHaveClass(/active/);
+  // Workflow Otomatis.
+  await page.getByRole('button', { name: /Workflow Otomatis/ }).first().click();
+  const wfBox = page.getByPlaceholder(/bikin workflow sendiri/);
+  await wfBox.fill('alurku gimana ya');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Jalan otomatis tiap hari' }).click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await page.getByRole('button', { name: /tombol Jadwalkan/ }).first().click();
+  await expect(page.locator('#wf-jalankan')).toBeFocused();
+  // Kalimat jelas di panel tidak diganggu pertanyaan.
+  await wfBox.fill('mau alurku jalan otomatis tiap hari');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  // Sama sekali belum terbaca: tetap contoh bisa diklik.
+  await wfBox.fill('asdf qwer zxcv');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.getByText(/Belum terbaca maksudnya/)).toBeVisible();
+});
+
+test('vague panel sentences ask clarifying question in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const mediaBox = page.getByPlaceholder(/my video is too big/);
+  await mediaBox.fill('my file please');
+  await page.getByRole('button', { name: /Find the operation/ }).click();
+  await expect(page.getByText(/which one do you want/)).toBeVisible();
+  await expect(page.getByText(/fixed rules, not AI/)).toBeVisible();
+  await page.getByRole('button', { name: 'Make the file smaller' }).click();
+  await expect(page.getByText(/which one do you want/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Compress/ }).first())
+    .toBeVisible();
+  await page.getByRole('button', { name: /Workflow/ }).first().click();
+  const wfBox = page.getByPlaceholder(/create my own workflow/);
+  await wfBox.fill('my workflow please');
+  await page.getByRole('button', { name: /Find the section/ }).click();
+  await expect(page.getByText(/which one do you want/)).toBeVisible();
+  await page.getByRole('button',
+    { name: 'Run automatically every day' }).click();
+  await expect(page.getByText(/which one do you want/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Schedule button/ }).first().click();
+  await expect(page.locator('#wf-jalankan')).toBeFocused();
+});

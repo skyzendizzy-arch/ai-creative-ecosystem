@@ -479,6 +479,41 @@ menafsirkan maksud pengguna dengan benar.
   kalimat jelas tanpa pertanyaan + kalimat tak terbaca tetap
   contoh bisa diklik).
 
+## Yang sudah berjalan (tahap kelima belas, v5.41.0)
+
+- **Pertanyaan penjelas di panel halaman lain**
+  (`clarifyPanel` di `frontend/src/awam.ts` + panel Media Lab,
+  Video Pendek, dan `SentenceFinder` Proyek Saya/Riwayat/
+  Workflow): pola pertanyaan penjelas Beranda v5.40.0 dibawa ke
+  semua panel kalimat bebas. Kalimat yang maksudnya terbaca
+  sebagian tetapi bentuk kebutuhannya belum jelas — "fileku mau
+  diapakan ya" (Media Lab), "videoku gimana ya" (Video Pendek),
+  "proyekku gimana ya" (Proyek Saya), "riwayatku gimana"
+  (Riwayat), "alurku gimana ya" (Workflow), English "my file
+  please" / "my workflow please" — memunculkan pertanyaan
+  "Biar sarannya pas, kamu mau yang mana?" (id/en) dengan
+  pilihan kontekstual halaman itu yang bisa diklik, mis. Media
+  Lab: Kecilkan ukuran file-nya, Bikin tegak buat story/reels,
+  Hilangkan latar foto, Rekaman jadi tulisan, Bersihkan suara
+  yang berisik, Cek dulu sebelum posting; Workflow: Jalan
+  otomatis tiap hari, Contoh alur siap pakai, Bikin alur
+  sendiri, Jalankan alurku, Lihat antrean terjadwal, Setujui
+  tiap langkah dulu. Klik pilihan menggabungkan kata pengguna
+  apa adanya dengan kata pilihan itu (kotak kalimat ikut
+  terisi, transparan dan bisa diedit) lalu saran dicarikan
+  untuk gabungannya; saran awal yang lemah tetap ditampilkan di
+  bawah pertanyaan. Kalimat yang sudah jelas (frasa penanda
+  terbaca atau kata kebutuhan spesifik disebut) langsung
+  disarankan seperti sebelumnya tanpa diganggu pertanyaan, dan
+  kalimat yang sama sekali belum terbaca tetap diberi contoh
+  kalimat yang bisa diklik. Panel tetap hanya mengarahkan —
+  tidak menghapus, mengekspor, atau menjadwalkan sendiri.
+  Aturan tetap, dilabeli bukan AI.
+- **Tes otomatis**: +2 E2E di `frontend/e2e/app.spec.ts`
+  (kalimat samar id di kelima panel sampai klik pilihan dan
+  target terfokus + kalimat jelas tanpa pertanyaan + kalimat
+  tak terbaca tetap contoh; English Media Lab + Workflow).
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
@@ -489,13 +524,14 @@ menafsirkan maksud pengguna dengan benar.
   lebih, atau kebutuhan lanjutan yang hanya disebut samar,
   masih bisa tersaji sebagai gabungan (saran tetap tampil,
   tidak hilang). Kalimat samar yang berdiri sendiri kini
-  ditanya dulu dengan pilihan bisa diklik (v5.40.0), tetapi
-  pertanyaannya hanya enam bentuk kebutuhan umum — kebutuhan
-  samar di luar enam itu (mis. "bantuin dong" tanpa kata umum
-  apa pun) tetap diberi contoh kalimat, dan pilihan yang
-  diklik menggabungkan kata pengguna apa adanya sehingga
-  saran gabungannya bisa tetap memuat kelompok kebutuhan asal
-  pengguna di samping kelompok pilihan.
+  ditanya dulu dengan pilihan bisa diklik (Beranda v5.40.0,
+  panel halaman lain v5.41.0), tetapi pertanyaannya hanya
+  bentuk kebutuhan umum halaman itu — kalimat samar tanpa kata
+  umum apa pun (mis. "bantuin dong" saja) tetap diberi contoh
+  kalimat, dan pilihan yang diklik menggabungkan kata pengguna
+  apa adanya sehingga saran gabungannya bisa tetap memuat
+  kelompok kebutuhan asal pengguna di samping kelompok
+  pilihan.
 - Batas jujur panel kalimat bebas: saran hanya mengarahkan ke
   bagian halaman (saran studio di Riwayat memasang saringannya,
   yang aman dan bisa dibatalkan), tidak menjalankan aksi yang

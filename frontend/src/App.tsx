@@ -7,7 +7,7 @@ import {
 import { Markdown } from './markdown';
 import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
-import { analyzeBrief, clarifyNeed, matchesAwam, suggestMediaOps,
+import { analyzeBrief, clarifyNeed, clarifyPanel, matchesAwam, suggestMediaOps,
   suggestPageSections, suggestToolGroups, type ClarifyChoice,
   type MediaOpSuggestion, type NeedClarification, type PageKind,
   type PageSectionSuggestion, type ToolSuggestionGroup } from './awam';
@@ -71,8 +71,21 @@ function SentenceFinder({ page, label, placeholder, examplesId, examplesEn,
   const [sentence, setSentence] = useState('');
   const [suggestions, setSuggestions] =
     useState<PageSectionSuggestion[] | null>(null);
-  const find = (text: string) =>
-    setSuggestions(suggestPageSections(page, text));
+  const [clarify, setClarify] = useState<NeedClarification | null>(null);
+  const find = (text: string) => {
+    const found = suggestPageSections(page, text);
+    setSuggestions(found);
+    setClarify(clarifyPanel(page, text, found[0]?.score ?? 0));
+  };
+  // Klik pilihan penjelas (v5.41.0): kata pengguna digabung apa
+  // adanya dengan kata pilihan itu, saran dicarikan untuk
+  // gabungannya; panel tetap hanya mengarahkan.
+  const choose = (choice: ClarifyChoice) => {
+    const combined = `${sentence.trim()} ${choice.query}`.trim();
+    setSentence(combined);
+    setSuggestions(suggestPageSections(page, combined));
+    setClarify(null);
+  };
   return (
     <div className="panel">
       <label className="field"><span>{L(label)}</span>
@@ -84,8 +97,24 @@ function SentenceFinder({ page, label, placeholder, examplesId, examplesEn,
           <button className="btn" onClick={() => find(sentence)}>
             {L('Carikan bagiannya')}</button>
         </span></label>
+      {clarify && (
+        <div className="clarify-box">
+          <h4 className="clarify-question">
+            {L('Biar sarannya pas, kamu mau yang mana?')}</h4>
+          <p className="muted small">{L('Kalimatmu masih umum, jadi kami tanya dulu — klik salah satu, nanti kami carikan bagiannya. Pertanyaan ini dari aturan tetap, bukan AI.')}</p>
+          <div className="filters clarify-choices">
+            {clarify.choices.map((choice) => (
+              <button key={choice.key} className="chip"
+                      onClick={() => choose(choice)}>
+                {currentLang() === 'en' ? choice.labelEn : choice.labelId}
+              </button>))}
+          </div>
+        </div>)}
       {suggestions !== null && suggestions.length > 0 && (
         <>
+          {clarify && (
+            <p className="muted small clarify-first">
+              {L('Atau langsung lihat saran awal ini:')}</p>)}
           <div className="filters">
             {suggestions.map((sg) => (
               <button key={sg.sectionId} className="chip"
@@ -95,7 +124,7 @@ function SentenceFinder({ page, label, placeholder, examplesId, examplesEn,
           </div>
           <p className="muted small">{L('Klik saran untuk langsung menuju bagian halamannya. Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI.')}</p>
         </>)}
-      {suggestions !== null && suggestions.length === 0 && (
+      {suggestions !== null && suggestions.length === 0 && !clarify && (
         <>
           <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan maumu, mis. salah satu contoh ini:')}</p>
           <div className="filters">
@@ -1966,6 +1995,8 @@ function MediaPage() {
   const [opSentence, setOpSentence] = useState('');
   const [opSuggestions, setOpSuggestions] =
     useState<MediaOpSuggestion[] | null>(null);
+  const [opClarify, setOpClarify] =
+    useState<NeedClarification | null>(null);
   // Operasi berpanel sendiri (v5.29.0): saran 'panel:...' membuka
   // panelnya (scroll + fokus + sorotan), bukan memilih operasi daftar.
   const [focusedPanel, setFocusedPanel] = useState('');
@@ -2152,6 +2183,24 @@ function MediaPage() {
   };
   const visibleOps = operations.filter(([value, label]) =>
     matchesAwam(opSearch, `${value} ${label} ${opLabel(value, label)}`));
+  // Kalimat samar di panel Media Lab ditanya dulu (v5.41.0, pola
+  // Beranda v5.40.0): klik pilihan menggabungkan kata pengguna
+  // apa adanya dengan kata pilihan itu.
+  const findOps = (text: string) => {
+    const found = suggestMediaOps(text,
+      new Set([...operations.map(([v]) => v),
+        ...Object.keys(panelSuggestions)]));
+    setOpSuggestions(found);
+    setOpClarify(clarifyPanel('media', text, found[0]?.score ?? 0));
+  };
+  const chooseOp = (choice: ClarifyChoice) => {
+    const combined = `${opSentence.trim()} ${choice.query}`.trim();
+    setOpSentence(combined);
+    setOpSuggestions(suggestMediaOps(combined,
+      new Set([...operations.map(([v]) => v),
+        ...Object.keys(panelSuggestions)])));
+    setOpClarify(null);
+  };
   const upload = async (path: string, extra?: Record<string, string>) => {
     if (!file) { setError(L('Pilih file terlebih dahulu.')); return null; }
     const form = new FormData();
@@ -2656,18 +2705,28 @@ function MediaPage() {
             <input className="grow" value={opSentence}
                    placeholder={L('Mis. vidio ku kegedean mau dikecilin…')}
                    onChange={(e) => setOpSentence(e.target.value)}
-                   onKeyDown={(e) => { if (e.key === 'Enter') setOpSuggestions(
-                     suggestMediaOps(opSentence,
-                       new Set([...operations.map(([v]) => v),
-                         ...Object.keys(panelSuggestions)]))); }} />
-            <button className="btn" onClick={() => setOpSuggestions(
-              suggestMediaOps(opSentence,
-                new Set([...operations.map(([v]) => v),
-                         ...Object.keys(panelSuggestions)])))}>
+                   onKeyDown={(e) => { if (e.key === 'Enter') findOps(opSentence); }} />
+            <button className="btn" onClick={() => findOps(opSentence)}>
               {L('Carikan operasinya')}</button>
           </span></label>
+        {opClarify && (
+          <div className="clarify-box">
+            <h4 className="clarify-question">
+              {L('Biar sarannya pas, kamu mau yang mana?')}</h4>
+            <p className="muted small">{L('Kalimatmu masih umum, jadi kami tanya dulu — klik salah satu, nanti kami carikan operasinya. Pertanyaan ini dari aturan tetap, bukan AI.')}</p>
+            <div className="filters clarify-choices">
+              {opClarify.choices.map((choice) => (
+                <button key={choice.key} className="chip"
+                        onClick={() => chooseOp(choice)}>
+                  {currentLang() === 'en' ? choice.labelEn : choice.labelId}
+                </button>))}
+            </div>
+          </div>)}
         {opSuggestions !== null && opSuggestions.length > 0 && (
           <>
+            {opClarify && (
+              <p className="muted small clarify-first">
+                {L('Atau langsung lihat saran awal ini:')}</p>)}
             <div className="filters">
               {opSuggestions.map((s) => (
                 <button key={s.opId} className="chip"
@@ -2683,7 +2742,7 @@ function MediaPage() {
             </div>
             <p className="muted small">{L('Klik saran untuk langsung memilih operasinya, atau membuka panelnya bila operasinya berpanel sendiri. Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI.')}</p>
           </>)}
-        {opSuggestions !== null && opSuggestions.length === 0 && (
+        {opSuggestions !== null && opSuggestions.length === 0 && !opClarify && (
           <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan file-mu mau diapakan, mis. "suara rekamanku berisik" atau "foto ini mau dibikin tegak buat story", atau cari operasinya di bawah.')}</p>)}
         <label className="field"><span>{L('Cari kebutuhan (mis. "vertikal", "noise", "kompres")')}</span>
           <input type="search" value={opSearch} placeholder={L('Ketik kata kunci…')}

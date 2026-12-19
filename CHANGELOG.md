@@ -5,6 +5,35 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.41.0] - 2026-12-20
+
+### Added
+- Pertanyaan penjelas kalimat samar (v5.40.0 di Beranda) kini
+  juga ada di panel kalimat bebas Media Lab, Video Pendek,
+  Proyek Saya, Riwayat, dan Workflow Otomatis: kalimat yang
+  maksudnya terbaca sebagian tetapi bentuk kebutuhannya belum
+  jelas — "fileku mau diapakan ya", "videoku gimana ya",
+  "proyekku gimana ya", "riwayatku gimana", "alurku gimana ya",
+  English "my file please" / "my workflow please" — memunculkan
+  pertanyaan "Biar sarannya pas, kamu mau yang mana?" (id/en)
+  dengan pilihan kontekstual halaman itu yang bisa diklik
+  (mis. Media Lab: Kecilkan ukuran file-nya, Bikin tegak buat
+  story/reels, Hilangkan latar foto, Rekaman jadi tulisan,
+  Bersihkan suara yang berisik, Cek dulu sebelum posting).
+  Klik pilihan menggabungkan kata pengguna apa adanya dengan
+  kata pilihan itu (kotak kalimat ikut terisi, transparan dan
+  bisa diedit) lalu saran dicarikan untuk gabungannya; saran
+  awal yang lemah tetap ditampilkan di bawah pertanyaan.
+  Kalimat yang sudah jelas langsung disarankan seperti
+  sebelumnya tanpa diganggu pertanyaan, dan kalimat yang sama
+  sekali belum terbaca tetap diberi contoh yang bisa diklik.
+  Panel tetap hanya mengarahkan — tidak menghapus, mengekspor,
+  atau menjadwalkan sendiri. Aturan tetap berlabel bukan AI.
+- Tes: +2 E2E (kalimat samar id di kelima panel sampai klik
+  pilihan dan target terfokus, kalimat jelas tanpa pertanyaan,
+  kalimat tak terbaca tetap contoh; English Media Lab +
+  Workflow).
+
 ## [5.40.0] - 2026-12-20
 
 ### Added

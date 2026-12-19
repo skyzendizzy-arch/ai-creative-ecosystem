@@ -1270,6 +1270,9 @@ export const EN_TEXT: Record<string, string> = {
   'Biar sarannya pas, kamu mau yang mana?': 'So the suggestions fit, which one do you want?',
   'Kalimatmu masih umum, jadi kami tanya dulu — klik salah satu, nanti kami carikan tool-nya. Pertanyaan ini dari aturan tetap, bukan AI.': 'Your sentence is still general, so we ask first — tap one and we will find the tool for it. This question comes from fixed rules, not AI.',
   'Atau langsung lihat saran awal ini:': 'Or jump straight to these first suggestions:',
+  // Pertanyaan penjelas panel halaman lain (v5.41.0).
+  'Kalimatmu masih umum, jadi kami tanya dulu — klik salah satu, nanti kami carikan bagiannya. Pertanyaan ini dari aturan tetap, bukan AI.': 'Your sentence is still general, so we ask first — tap one and we will find the right part of the page. This question comes from fixed rules, not AI.',
+  'Kalimatmu masih umum, jadi kami tanya dulu — klik salah satu, nanti kami carikan operasinya. Pertanyaan ini dari aturan tetap, bukan AI.': 'Your sentence is still general, so we ask first — tap one and we will find the operation for it. This question comes from fixed rules, not AI.',
   'aku mau jualan di tiktok': 'I want to sell on TikTok',
   'pengen bikin lagu buat ultah pacar': 'make a song for my girlfriend’s birthday',
   'vidio panjangku mau dipotong jadi klip': 'cut my long video into clips',

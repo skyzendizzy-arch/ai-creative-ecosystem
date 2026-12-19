@@ -7,7 +7,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, apiUrl, downloadName, fetchPlain, getToken } from './api';
 import { L, Lf, currentLang } from './i18n';
-import { suggestShortVideoSections, type ShortVideoSuggestion } from './awam';
+import { clarifyPanel, suggestShortVideoSections,
+  type ClarifyChoice, type NeedClarification,
+  type ShortVideoSuggestion } from './awam';
 
 function authHeaders(): Record<string, string> {
   const token = getToken();
@@ -681,6 +683,20 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [svSentence, setSvSentence] = useState('');
   const [svSuggestions, setSvSuggestions] =
     useState<ShortVideoSuggestion[] | null>(null);
+  const [svClarify, setSvClarify] =
+    useState<NeedClarification | null>(null);
+  // Kalimat samar ditanya dulu (v5.41.0, pola Beranda v5.40.0).
+  const findSv = (text: string) => {
+    const found = suggestShortVideoSections(text);
+    setSvSuggestions(found);
+    setSvClarify(clarifyPanel('shortvideo', text, found[0]?.score ?? 0));
+  };
+  const chooseSv = (choice: ClarifyChoice) => {
+    const combined = `${svSentence.trim()} ${choice.query}`.trim();
+    setSvSentence(combined);
+    setSvSuggestions(suggestShortVideoSections(combined));
+    setSvClarify(null);
+  };
   const [focusedSection, setFocusedSection] = useState('');
   const openSectionSuggestion = (sectionId: string) => {
     setFocusedSection(sectionId);
@@ -1747,14 +1763,28 @@ export function ShortVideoPage({ goToTool, initialScript = '',
             <input className="grow" value={svSentence}
                    placeholder={L('Mis. captionnya pengen di atas…')}
                    onChange={(e) => setSvSentence(e.target.value)}
-                   onKeyDown={(e) => { if (e.key === 'Enter') setSvSuggestions(
-                     suggestShortVideoSections(svSentence)); }} />
-            <button className="btn" onClick={() => setSvSuggestions(
-              suggestShortVideoSections(svSentence))}>
+                   onKeyDown={(e) => { if (e.key === 'Enter') findSv(svSentence); }} />
+            <button className="btn" onClick={() => findSv(svSentence)}>
               {L('Carikan bagiannya')}</button>
           </span></label>
+        {svClarify && (
+          <div className="clarify-box">
+            <h4 className="clarify-question">
+              {L('Biar sarannya pas, kamu mau yang mana?')}</h4>
+            <p className="muted small">{L('Kalimatmu masih umum, jadi kami tanya dulu — klik salah satu, nanti kami carikan bagiannya. Pertanyaan ini dari aturan tetap, bukan AI.')}</p>
+            <div className="filters clarify-choices">
+              {svClarify.choices.map((choice) => (
+                <button key={choice.key} className="chip"
+                        onClick={() => chooseSv(choice)}>
+                  {currentLang() === 'en' ? choice.labelEn : choice.labelId}
+                </button>))}
+            </div>
+          </div>)}
         {svSuggestions !== null && svSuggestions.length > 0 && (
           <>
+            {svClarify && (
+              <p className="muted small clarify-first">
+                {L('Atau langsung lihat saran awal ini:')}</p>)}
             <div className="filters">
               {svSuggestions.map((sg) => (
                 <button key={sg.sectionId} className="chip"
@@ -1764,7 +1794,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
             </div>
             <p className="muted small">{L('Klik saran untuk langsung menuju bagian halamannya. Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI.')}</p>
           </>)}
-        {svSuggestions !== null && svSuggestions.length === 0 && (
+        {svSuggestions !== null && svSuggestions.length === 0 && !svClarify && (
           <>
             <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan maumu, mis. salah satu contoh ini:')}</p>
             <div className="filters">
@@ -1777,7 +1807,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                    'episode kemarin udah kuposting']).map((ex) => (
                 <button key={ex} className="chip" onClick={() => {
                   setSvSentence(ex);
-                  setSvSuggestions(suggestShortVideoSections(ex));
+                  findSv(ex);
                 }}>{ex}</button>))}
             </div>
           </>)}
