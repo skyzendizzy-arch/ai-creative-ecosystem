@@ -725,3 +725,103 @@ test('history filters per series and summary downloads as text', async ({ page }
   expect(text).not.toContain('Seri Beta');
   expect(text).toContain('hanya sejauh');
 });
+
+test('series summary imports back after history is cleared', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  const boxes = page.locator('input[type="checkbox"]');
+  await page.getByLabel(/Judul video/).fill('Seri Impor');
+  await page.getByLabel(/Nama preset/).fill('Seri Impor');
+  await page.getByRole('button', { name: /Simpan Preset/ }).click();
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Episode seri impor.\nIsinya sederhana saja.');
+  await page.locator('input[accept="image/*"]').first().setInputFiles({
+    name: 'foto.png', mimeType: 'image/png', buffer: png,
+  });
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByText(/Judul final: “Seri Impor”/))
+    .toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button', { name: /Tandai Sudah Diposting/ })
+    .click();
+  await expect(page.getByText(/✅ Sudah diposting \(kamu tandai/))
+    .toBeVisible();
+  // Download the summary, then wipe the history like cleared
+  // browser data would.
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Unduh Ringkasan Seri/ }).click();
+  const download = await downloadPromise;
+  const summaryPath = await download.path();
+  const summaryText = await readFile(summaryPath as string, 'utf8');
+  expect(summaryText).toContain('ACE-RINGKASAN-SERI/1');
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase('ace-video-pendek');
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    req.onblocked = () => resolve();
+  }));
+  await page.reload();
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await expect(page.getByText(/Belum ada hasil render/)).toBeVisible();
+  // A wrong file is refused and changes nothing.
+  const importInput = page.locator('input[accept="text/plain,.txt"]');
+  await importInput.setInputFiles({
+    name: 'bukan-ringkasan.txt', mimeType: 'text/plain',
+    buffer: Buffer.from('ini bukan file ringkasan seri'),
+  });
+  await expect(page.getByText(/bukan ringkasan seri yang terbaca/))
+    .toBeVisible();
+  await expect(page.getByText(/Belum ada hasil render/)).toBeVisible();
+  // The real summary restores the record and its posted marker,
+  // honestly without the video file.
+  await importInput.setInputFiles({
+    name: 'ringkasan-seri.txt', mimeType: 'text/plain',
+    buffer: Buffer.from(summaryText),
+  });
+  await expect(page.getByText(/1 catatan episode dipulihkan/))
+    .toBeVisible();
+  const historyPanel = page.locator('.panel',
+    { hasText: 'Hasil Render Terakhir' });
+  await expect(historyPanel.locator('strong', { hasText: 'Seri Impor' }))
+    .toBeVisible();
+  await expect(page.getByText(/catatan hasil impor ringkasan/))
+    .toBeVisible();
+  await expect(page.getByText(/✅ Sudah diposting \(kamu tandai/))
+    .toBeVisible();
+  await expect(page.getByText(/1 episode sudah diposting/)).toBeVisible();
+  // Importing the same file again does not duplicate the episode.
+  await importInput.setInputFiles({
+    name: 'ringkasan-seri.txt', mimeType: 'text/plain',
+    buffer: Buffer.from(summaryText),
+  });
+  await expect(page.getByText(/dilewati supaya tidak dobel/))
+    .toBeVisible();
+  await expect(historyPanel.locator('strong', { hasText: 'Seri Impor' }))
+    .toHaveCount(1);
+  // The plain v5.20.0 format (no structured block) imports too.
+  const legacy = [
+    'Ringkasan Seri — Seri Lama',
+    'Dibuat: 18/12/2026, 20.15.30',
+    '',
+    'Sudah diposting: 0 episode',
+    'Belum diposting: 1 episode',
+    'Total render tercatat: 1',
+    '',
+    'Daftar episode (terbaru dulu):',
+    '- Seri Lama — Episode 1 — belum diposting · dibuat 18/12/2026, 20.10.05',
+    '',
+    'Catatan: ringkasan ini hanya sejauh data itu.',
+    '',
+  ].join('\n');
+  await importInput.setInputFiles({
+    name: 'ringkasan-seri.txt', mimeType: 'text/plain',
+    buffer: Buffer.from(legacy),
+  });
+  await expect(page.getByText(/Ringkasan seri “Seri Lama” diimpor/))
+    .toBeVisible();
+  await expect(historyPanel.locator('strong',
+    { hasText: 'Seri Lama — Episode 1' })).toBeVisible();
+});

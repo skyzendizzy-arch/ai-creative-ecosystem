@@ -5,6 +5,23 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.21.0] - 2026-12-19
+
+### Added
+- Impor kembali file ringkasan seri di halaman Video Pendek: file
+  teks ringkasan yang sebelumnya diunduh bisa dimuat lagi untuk
+  memulihkan catatan episode dan tanda posting setelah data
+  browser dibersihkan, tanpa render ulang. Yang pulih hanya
+  catatan teksnya (judul, seri, tanda posting, teks posting bila
+  ada) — bukan file videonya — dan itu dinyatakan di UI; episode
+  hasil impor tidak menawarkan unduh/periksa ulang video. File
+  ringkasan unduhan kini membawa penanda terstruktur yang tetap
+  terbaca manusia; file format lama v5.20.0 tetap bisa diimpor.
+  File yang salah/rusak ditolak dengan penjelasan bahasa awam dan
+  tidak mengubah apa pun. Episode yang sudah ada di riwayat tidak
+  diduplikasi; tanda posting dari file hanya melengkapi yang
+  belum ada.
+
 ## [5.20.0] - 2026-12-19
 
 ### Added

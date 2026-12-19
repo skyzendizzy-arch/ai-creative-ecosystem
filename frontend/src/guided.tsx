@@ -477,6 +477,11 @@ interface RenderHistoryItem {
   // the history can be filtered per series. Older items do not have
   // it; they group under "tanpa preset" instead of being guessed.
   presetName?: string;
+  // Restored from a downloaded series summary file (from v5.21.0):
+  // the text record (title, series, posted marker) came back, but
+  // the video file itself did not — the UI says so and offers no
+  // download/review buttons for it. blob is empty for these.
+  recordOnly?: boolean;
 }
 
 /** The exact text copied for posting: final title, blank line, then
@@ -528,7 +533,15 @@ async function saveRenderHistory(item: RenderHistoryItem): Promise<boolean> {
   try {
     await historyTx('readwrite', (store) => store.put(item));
     const all = await loadRenderHistoryAll();
-    for (const old of all.slice(HISTORY_LIMIT)) {
+    // When over the limit, restored text records go first so an
+    // import never pushes a real video file out of the history:
+    // keep the newest real renders first, then newest records.
+    const keep = [...all].sort((a, b) =>
+      Number(a.recordOnly ?? false) - Number(b.recordOnly ?? false)
+      || b.createdAt - a.createdAt).slice(0, HISTORY_LIMIT);
+    const keepIds = new Set(keep.map((h) => h.id));
+    const excess = all.filter((h) => !keepIds.has(h.id));
+    for (const old of excess) {
       await historyTx('readwrite', (store) => store.delete(old.id));
     }
     return true;
@@ -590,6 +603,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   // '' = semua seri, '__none__' = render tanpa preset, otherwise a
   // preset name. The list and the series summary follow this filter.
   const [historyFilter, setHistoryFilter] = useState('');
+  const [summaryImportNote, setSummaryImportNote] = useState('');
   const [seriesNote, setSeriesNote] = useState('');
   const [presets, setPresets] = useState<SeriesPreset[]>([]);
   const [activePresetName, setActivePresetName] = useState('');
@@ -1252,6 +1266,22 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       'data itu — episode yang lebih lama dari riwayat tidak ikut',
       'terhitung. Tanda posting adalah catatanmu sendiri; aplikasi',
       'tidak memeriksa atau memposting ke platform mana pun.',
+      '',
+      '--- Data impor kembali (dibaca aplikasi, jangan diubah) ---',
+      'ACE-RINGKASAN-SERI/1',
+      JSON.stringify({
+        seri: summarySeriesName,
+        episodeBerikutnya: episodeEnabled ? episodeNext : null,
+        pengingat: scheduleNote.trim() || null,
+      }),
+      ...summaryItems.map((h) => JSON.stringify({
+        judul: h.title,
+        sudahDiposting: Boolean(h.postedAt),
+        dibuat: new Date(h.createdAt).toISOString(),
+        ditandai: h.postedAt ? new Date(h.postedAt).toISOString() : null,
+        preset: h.presetName ?? null,
+        teksPosting: h.postingText ?? null,
+      })),
     ];
     const blob = new Blob([lines.join('\n') + '\n'],
       { type: 'text/plain;charset=utf-8' });
@@ -1261,6 +1291,141 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     a.download = 'ringkasan-seri.txt';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  /**
+   * Import a downloaded series summary back, restoring the episode
+   * records and posted markers after browser data was cleared.
+   * Only the text record returns — never the video file — and the
+   * UI says so. New files carry a structured block; the plain
+   * v5.20.0 format is parsed from its readable lines. A wrong or
+   * damaged file changes nothing. Episodes already in the history
+   * (same title and creation time) are not duplicated; a posted
+   * marker from the file only fills in a missing one.
+   */
+  const importSummaryText = async (file: File | null) => {
+    if (!file) return;
+    const fail = () => setSummaryImportNote(
+      'File itu bukan ringkasan seri yang terbaca, jadi tidak ada '
+      + 'yang diubah. Pakai file “ringkasan-seri.txt” yang diunduh '
+      + 'dari tombol Unduh Ringkasan Seri di panel ini.');
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      fail();
+      return;
+    }
+    interface ImportedEpisode {
+      title: string; createdAt: number; postedAt?: number;
+      presetName?: string; postingText?: string;
+    }
+    const episodes: ImportedEpisode[] = [];
+    let seriesName = '';
+    const marker = text.indexOf('ACE-RINGKASAN-SERI/1');
+    if (marker >= 0) {
+      const jsonLines = text.slice(marker).split('\n').slice(1)
+        .map((l) => l.trim()).filter(Boolean);
+      try {
+        const head = JSON.parse(jsonLines[0]) as { seri?: unknown };
+        if (typeof head.seri === 'string') seriesName = head.seri;
+        for (const line of jsonLines.slice(1)) {
+          const e = JSON.parse(line) as Record<string, unknown>;
+          const createdAt = Date.parse(String(e.dibuat ?? ''));
+          if (typeof e.judul !== 'string' || !e.judul.trim()
+            || Number.isNaN(createdAt)) throw new Error('bad line');
+          const postedAt = e.sudahDiposting
+            ? Date.parse(String(e.ditandai ?? '')) : NaN;
+          episodes.push({
+            title: e.judul.slice(0, 200),
+            createdAt,
+            postedAt: Number.isNaN(postedAt) ? undefined : postedAt,
+            presetName: typeof e.preset === 'string' && e.preset
+              ? e.preset.slice(0, 60) : undefined,
+            postingText: typeof e.teksPosting === 'string' && e.teksPosting
+              ? e.teksPosting.slice(0, 4000) : undefined,
+          });
+        }
+      } catch {
+        fail();
+        return;
+      }
+    } else {
+      // Plain v5.20.0 format: readable header + one line per episode.
+      const headMatch = text.match(/^Ringkasan Seri — (.+)$/m);
+      if (!headMatch) { fail(); return; }
+      seriesName = headMatch[1].trim();
+      const parseIdDate = (s: string): number => {
+        const m = s.match(
+          /(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2})[.:](\d{2})[.:](\d{2})/);
+        if (!m) return NaN;
+        return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]),
+          Number(m[4]), Number(m[5]), Number(m[6])).getTime();
+      };
+      const preset = seriesName !== 'Semua render di riwayat browser ini'
+        && seriesName !== 'Render tanpa preset seri'
+        ? seriesName.slice(0, 60) : undefined;
+      for (const line of text.split('\n')) {
+        const m = line.match(/^- (.+) — (sudah diposting \(ditandai (.+?)\)|belum diposting) · dibuat (.+)$/);
+        if (!m) continue;
+        const createdAt = parseIdDate(m[4]);
+        if (Number.isNaN(createdAt)) continue;
+        const postedAt = m[3] ? parseIdDate(m[3]) : NaN;
+        episodes.push({
+          title: m[1].slice(0, 200),
+          createdAt,
+          postedAt: Number.isNaN(postedAt) ? undefined : postedAt,
+          presetName: preset,
+        });
+      }
+    }
+    if (episodes.length === 0) { fail(); return; }
+    const existing = await loadRenderHistoryAll().catch(
+      () => history);
+    const keyOf = (title: string, createdAt: number) =>
+      `${title}|${Math.floor(createdAt / 1000)}`;
+    const byKey = new Map(existing.map(
+      (h) => [keyOf(h.title, h.createdAt), h]));
+    let restored = 0;
+    let skipped = 0;
+    let markerFilled = 0;
+    for (const ep of episodes.slice(0, HISTORY_LIMIT)) {
+      const dup = byKey.get(keyOf(ep.title, ep.createdAt));
+      if (dup) {
+        if (ep.postedAt && !dup.postedAt) {
+          await saveRenderHistory({ ...dup, postedAt: ep.postedAt });
+          markerFilled += 1;
+        } else {
+          skipped += 1;
+        }
+        continue;
+      }
+      const item: RenderHistoryItem = {
+        id: `impor-${ep.createdAt}-${restored}`,
+        title: ep.title,
+        createdAt: ep.createdAt,
+        aspect: '',
+        blob: new Blob([], { type: 'video/mp4' }),
+        postedAt: ep.postedAt,
+        presetName: ep.presetName,
+        postingText: ep.postingText,
+        recordOnly: true,
+      };
+      if (await saveRenderHistory(item)) restored += 1;
+      else setHistoryPersistent(false);
+    }
+    setHistory(await loadRenderHistory().catch(() => history));
+    setSummaryImportNote(
+      `Ringkasan seri${seriesName ? ` “${seriesName}”` : ''} diimpor: `
+      + `${restored} catatan episode dipulihkan`
+      + (markerFilled
+        ? `, ${markerFilled} tanda posting dilengkapi` : '')
+      + (skipped
+        ? `, ${skipped} episode yang sudah ada di riwayat dilewati `
+          + 'supaya tidak dobel' : '')
+      + '. Yang pulih hanya catatan teksnya — judul, seri, dan tanda '
+      + 'posting — bukan file videonya, jadi episode hasil impor '
+      + 'tidak bisa diunduh atau diperiksa ulang dari sini.');
   };
 
   const checkLabels = [
@@ -1410,14 +1575,28 @@ export function ShortVideoPage({ goToTool, initialScript = '',
               ini hanya sejauh data itu. Episode yang lebih lama dari
               riwayat tidak ikut terhitung, dan aplikasi tidak
               memeriksa platform mana pun.</p>
-            <div className="actions wrap">
-              <button className="btn small" onClick={downloadSummaryText}>
-                Unduh Ringkasan Seri (Teks)</button>
-              <span className="muted small">File teks berisi posisi
-                serimu dan daftar episodenya, supaya catatan ini tidak
-                hilang saat data browser dibersihkan.</span>
-            </div>
           </>
+        )}
+        <div className="actions wrap">
+          {summaryItems.length > 0 && (
+            <button className="btn small" onClick={downloadSummaryText}>
+              Unduh Ringkasan Seri (Teks)</button>
+          )}
+          <label className="btn small file-btn">Impor Ringkasan Seri
+            <input type="file" accept="text/plain,.txt" hidden
+                   onChange={(e) => {
+                     importSummaryText(e.target.files?.[0] ?? null);
+                     e.target.value = '';
+                   }} />
+          </label>
+          <span className="muted small">Unduh file teks berisi posisi
+            serimu dan daftar episodenya, lalu impor kembali di sini
+            untuk memulihkan catatan episode dan tanda posting setelah
+            data browser dibersihkan. Yang pulih hanya catatan
+            teksnya, bukan file videonya.</span>
+        </div>
+        {summaryImportNote && (
+          <p className="small" role="status">{summaryImportNote}</p>
         )}
       </div>
 
@@ -1781,27 +1960,35 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                     <strong>{item.title}</strong>
                     <div className="muted small">
                       {new Date(item.createdAt).toLocaleString('id-ID')}
-                      {' · '}{item.aspect}
-                      {' · '}{fmtFileSize(item.blob.size)}
+                      {item.recordOnly
+                        ? ' · catatan hasil impor ringkasan — file '
+                          + 'videonya tidak ikut'
+                        : ` · ${item.aspect} · `
+                          + fmtFileSize(item.blob.size)}
                       {item.presetName
                         ? ` · seri “${item.presetName}”` : ''}</div>
                   </div>
-                  <button className="btn small"
-                          onClick={() => downloadHistoryItem(item)}>
-                    Unduh Lagi</button>
-                  <button className="btn small"
-                          disabled={historyBusy === item.id}
-                          onClick={() => reviewHistoryItem(item)}>
-                    {historyBusy === item.id
-                      ? 'Sedang memeriksa…' : 'Periksa Ulang'}</button>
+                  {!item.recordOnly && (
+                    <>
+                      <button className="btn small"
+                              onClick={() => downloadHistoryItem(item)}>
+                        Unduh Lagi</button>
+                      <button className="btn small"
+                              disabled={historyBusy === item.id}
+                              onClick={() => reviewHistoryItem(item)}>
+                        {historyBusy === item.id
+                          ? 'Sedang memeriksa…' : 'Periksa Ulang'}</button>
+                    </>
+                  )}
                   {item.settings ? (
                     <button className="btn small"
                             onClick={() => applyHistorySettings(item)}>
                       Pakai Pengaturan Render Ini</button>
                   ) : (
-                    <span className="muted small">Pengaturan render lama
-                      ini belum tersimpan (mulai tercatat dari render
-                      berikutnya).</span>
+                    <span className="muted small">{item.recordOnly
+                      ? 'Pengaturan render tidak ikut file ringkasan.'
+                      : 'Pengaturan render lama ini belum tersimpan '
+                        + '(mulai tercatat dari render berikutnya).'}</span>
                   )}
                   <button className="btn small"
                           onClick={() => removeHistoryItem(item)}>
@@ -1820,9 +2007,10 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                             onClick={() => copyHistoryPostingText(item)}>
                       Salin Caption + Judul</button>
                   ) : (
-                    <span className="muted small">Teks posting render
-                      lama ini belum tersimpan (mulai tercatat dari
-                      render berikutnya).</span>
+                    <span className="muted small">{item.recordOnly
+                      ? 'Teks posting tidak ada di file ringkasan itu.'
+                      : 'Teks posting render lama ini belum tersimpan '
+                        + '(mulai tercatat dari render berikutnya).'}</span>
                   )}
                   <button className="btn small"
                           onClick={() => togglePosted(item)}>
