@@ -317,7 +317,7 @@ function NeedFinder({ go }: { go: Go }) {
   return (
     <div className="panel need-finder">
       <h3>🧭 {L('Ceritakan kebutuhanmu, kami carikan tool-nya')}</h3>
-      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah".')}</p>
+      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua-tiga kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig".')}</p>
       <div className="actions wrap">
         <input className="grow" value={sentence}
                placeholder={L('Mis. aku mau jualan di tiktok…')}
@@ -1447,6 +1447,47 @@ function MediaPage() {
     'panel:watermark': {
       label: L('Watermark teks'),
       targetId: 'media-panel-watermark', focusId: 'media-watermark-text' },
+    // Panel khusus lain (v5.30.0): klik saran menggeser, menyorot,
+    // dan memfokuskan panel/bagiannya.
+    'panel:pdf': {
+      label: L('PDF Assistant Lokal'),
+      targetId: 'media-panel-pdf' },
+    'panel:ocr': {
+      label: L('OCR Gambar Lokal'),
+      targetId: 'media-panel-ocr' },
+    'panel:meme': {
+      label: L('Teks Meme (atas/bawah)'),
+      targetId: 'media-panel-merge-video' },
+    'panel:slideshow': {
+      label: L('Slideshow dari beberapa gambar (2-20, zoom halus + crossfade)'),
+      targetId: 'media-panel-slideshow' },
+    'panel:collage': {
+      label: L('Buat Kolase Grid'),
+      targetId: 'media-panel-slideshow' },
+    'panel:quote-card': {
+      label: L('Kartu Kutipan 1080×1080'),
+      targetId: 'media-panel-merge-video' },
+    'panel:merge-video': {
+      label: L('Gabung dengan video kedua (file di atas + file ini, hasil 720p)'),
+      targetId: 'media-panel-merge-video' },
+    'panel:trim-segment': {
+      label: L('Potong segmen (detik mulai – selesai)'),
+      targetId: 'media-panel-trim-segment' },
+    'panel:auto-clipper': {
+      label: L('Auto-Clipper — Usulan Klip Otomatis'),
+      targetId: 'media-panel-auto-clipper' },
+    'panel:smart-crop': {
+      label: L('Smart Crop Wajah & Label Pembicara'),
+      targetId: 'media-panel-smart-crop' },
+    'panel:music-generator': {
+      label: L('Generator Musik Lokal (Backing Track)'),
+      targetId: 'media-panel-music-generator' },
+    'panel:burn-caption': {
+      label: L('Bakar Caption ke Video & Unduh'),
+      targetId: 'media-panel-tools' },
+    'panel:bpm': {
+      label: L('Deteksi BPM'),
+      targetId: 'media-panel-tools' },
   };
   const openPanelSuggestion = (opId: string) => {
     const panel = panelSuggestions[opId];
@@ -2132,24 +2173,26 @@ function MediaPage() {
         <button className="btn primary" disabled={busy || !file} onClick={runRemoveBg}>
           {busy ? L('Memproses…') : L('Hapus Latar & Unduh PNG')}</button>
       </div>
-      <div className="panel">
+      <div className={`panel${focusedPanel === 'panel:pdf' ? ' focused-panel' : ''}`}
+           id="media-panel-pdf" tabIndex={-1}>
         <h3>{L('PDF Assistant Lokal')}</h3>
         <p className="muted">{L('Pilih file PDF di atas untuk mengekstrak teks per halaman dan membuat ringkasan ekstraktif — semua lokal. PDF hasil scan tanpa teks tertanam akan dilaporkan apa adanya (OCR menyusul).')}</p>
         <button className="btn primary" disabled={busy || !file} onClick={runPdf}>
           {busy ? L('Memproses…') : L('Ekstrak Teks + Ringkas PDF')}</button>
         {pdfText && <pre className="prompt-box">{pdfText}</pre>}
       </div>
-      <div className="panel">
+      <div className={`panel${['panel:bpm', 'panel:burn-caption', 'panel:trim-segment', 'panel:merge-video', 'panel:meme', 'panel:quote-card', 'panel:slideshow', 'panel:collage'].includes(focusedPanel) ? ' focused-panel' : ''}`}
+           id="media-panel-tools" tabIndex={-1}>
         <h3>BPM Analyzer & Caption Burn-in</h3>
         <p className="muted">{L('Deteksi tempo audio lokal (estimasi DSP klasik), dan bakar subtitle SRT ke piksel video agar caption tampil di semua platform.')}</p>
         <div className="row">
-          <button className="btn" disabled={busy || !file} onClick={runBpm}>{L('Deteksi BPM')}</button>
+          <button className="btn" id="media-panel-bpm" disabled={busy || !file} onClick={runBpm}>{L('Deteksi BPM')}</button>
         </div>
         {bpmResult && <pre className="prompt-box">{bpmResult}</pre>}
         <label className="field"><span>{L('Subtitle SRT (tempel dari hasil transkripsi/auto-clipper)')}</span>
           <textarea rows={5} value={srtText} onChange={(e) => setSrtText(e.target.value)}
             placeholder={'1\n00:00:00,000 --> 00:00:02,000\nHalo dunia'} /></label>
-        <button className="btn primary" disabled={busy || !file || !srtText.includes('-->')}
+        <button className="btn primary" id="media-panel-burn-caption" disabled={busy || !file || !srtText.includes('-->')}
           onClick={runBurn}>{busy ? L('Memproses…') : L('Bakar Caption ke Video & Unduh')}</button>
         <div className="row">
           <input type="number" step="0.1" value={shiftSec}
@@ -2174,7 +2217,8 @@ function MediaPage() {
           <button className="btn" disabled={busy || !file || !wmText.trim()}
             onClick={runWatermark}>{L('Tambah Watermark & Unduh')}</button>
         </div>
-        <label className="field"><span>{L('Potong segmen (detik mulai – selesai)')}</span>
+        <div className={`field${focusedPanel === 'panel:trim-segment' ? ' focused-panel' : ''}`}
+               id="media-panel-trim-segment" tabIndex={-1}><span>{L('Potong segmen (detik mulai – selesai)')}</span>
           <div className="row">
             <input type="number" min="0" step="0.1" value={trimStart}
                    onChange={(e) => setTrimStart(e.target.value)} />
@@ -2182,8 +2226,9 @@ function MediaPage() {
                    onChange={(e) => setTrimEnd(e.target.value)} />
             <button className="btn" disabled={busy || !file}
               onClick={runTrim}>{L('Potong & Unduh')}</button>
-          </div></label>
-        <label className="field"><span>{L('Gabung dengan video kedua (file di atas + file ini, hasil 720p)')}</span>
+          </div></div>
+        <div className={`field${['panel:merge-video', 'panel:meme', 'panel:quote-card'].includes(focusedPanel) ? ' focused-panel' : ''}`}
+               id="media-panel-merge-video" tabIndex={-1}><span>{L('Gabung dengan video kedua (file di atas + file ini, hasil 720p)')}</span>
           <div className="row">
             <input type="file" accept="video/*"
                    onChange={(e) => setSecondFile(e.target.files?.[0] ?? null)} />
@@ -2195,16 +2240,17 @@ function MediaPage() {
               onClick={runFrames}>{L('Ekstrak frame (ZIP JPG)')}</button>
             <button className="btn" disabled={busy || !file}
               onClick={runSplit}>{L('Potong per 60 detik (ZIP)')}</button>
-            <button className="btn" disabled={busy || !file}
+            <button className="btn" id="media-panel-meme" disabled={busy || !file}
               onClick={runMeme}>{L('Teks Meme (atas/bawah)')}</button>
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runCompare}>{L('Sebelum/Sesudah (2 gambar)')}</button>
-            <button className="btn" disabled={busy}
+            <button className="btn" id="media-panel-quote-card" disabled={busy}
               onClick={runQuoteCard}>{L('Kartu Kutipan 1080×1080')}</button>
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runAudiogram}>{L('Audiogram (audio+gambar) & Unduh')}</button>
-          </div></label>
-        <label className="field"><span>{L('Slideshow dari beberapa gambar (2-20, zoom halus + crossfade)')}</span>
+          </div></div>
+        <div className={`field${['panel:slideshow', 'panel:collage'].includes(focusedPanel) ? ' focused-panel' : ''}`}
+               id="media-panel-slideshow" tabIndex={-1}><span>{L('Slideshow dari beberapa gambar (2-20, zoom halus + crossfade)')}</span>
           <div className="row">
             <input type="file" accept="image/*" multiple
                    onChange={(e) => setSlideFiles(e.target.files)} />
@@ -2212,7 +2258,7 @@ function MediaPage() {
               onClick={runSlideshow}>{L('Buat Slideshow & Unduh')}</button>
             <button className="btn" disabled={busy || !slideFiles || slideFiles.length < 2}
               onClick={runCollage}>{L('Buat Kolase Grid')}</button>
-          </div></label>
+          </div></div>
         <label className="field"><span>{L('Musik latar untuk video (file utama = video, file ini = musik)')}</span>
           <div className="row">
             <input type="file" accept="audio/*"
@@ -2223,7 +2269,8 @@ function MediaPage() {
               onClick={() => runReplaceAudio('replace')}>{L('Ganti Total')}</button>
           </div></label>
       </div>
-      <div className="panel">
+      <div className={`panel${focusedPanel === 'panel:music-generator' ? ' focused-panel' : ''}`}
+           id="media-panel-music-generator" tabIndex={-1}>
         <h3>{L('Generator Musik Lokal (Backing Track)')}</h3>
         <p className="muted">{L('Buat backing track WAV langsung di perangkat Anda: progresi akor, bass, arpeggio, melodi, dan drum disintesis dari aturan teori musik. Jujur dilabeli: ini')}<strong>{L('sintesis prosedural (rule-based), bukan model AI')}</strong>{L('— tanpa unduhan, tanpa biaya, dan seed yang sama menghasilkan trek yang sama. Cocok untuk latar video pendek yang bebas lisensi karena Anda yang membuatnya.')}</p>
         <div className="row">
@@ -2254,14 +2301,16 @@ function MediaPage() {
         </div>
         {musicUrl && <audio controls src={musicUrl} style={{ width: '100%', marginTop: 8 }} />}
       </div>
-      <div className="panel">
+      <div className={`panel${focusedPanel === 'panel:ocr' ? ' focused-panel' : ''}`}
+           id="media-panel-ocr" tabIndex={-1}>
         <h3>{L('OCR Gambar Lokal')}</h3>
         <p className="muted">{L('Ambil teks dari gambar/screenshot/dokumen scan secara lokal (RapidOCR). Terbaik untuk teks cetak Latin; tulisan tangan belum didukung.')}</p>
         <button className="btn primary" disabled={busy || !file} onClick={runOcr}>
           {busy ? L('Memproses…') : L('Ekstrak Teks dari Gambar')}</button>
         {ocrText && <pre className="prompt-box">{ocrText}</pre>}
       </div>
-      <div className="panel">
+      <div className={`panel${focusedPanel === 'panel:smart-crop' ? ' focused-panel' : ''}`}
+           id="media-panel-smart-crop" tabIndex={-1}>
         <h3>{L('Smart Crop Wajah & Label Pembicara')}</h3>
         <p className="muted">{L('Crop vertikal 9:16 mengikuti posisi wajah (deteksi klasik OpenCV; tanpa wajah = tengah frame). Label pembicara adalah estimasi dari pitch suara, bukan diarization AI — terbaik bila suara pembicara berbeda jelas.')}</p>
         <div className="actions wrap">
@@ -2270,7 +2319,8 @@ function MediaPage() {
         </div>
         {speakerText && <pre className="prompt-box">{speakerText}</pre>}
       </div>
-      <div className="panel">
+      <div className={`panel${focusedPanel === 'panel:auto-clipper' ? ' focused-panel' : ''}`}
+           id="media-panel-auto-clipper" tabIndex={-1}>
         <h3>{L('Auto-Clipper — Usulan Klip Otomatis')}</h3>
         <p className="muted">{L('Menggabungkan transkrip Whisper, deteksi jeda hening, dan pergantian adegan untuk mengusulkan klip 15–60 detik terbaik. Skornya ')}<strong>{L('rule-based dan transparan')}</strong>{L(' (bukan prediksi viral AI) — setiap usulan menampilkan alasannya. Unduhan klip berupa video vertikal 9:16 plus subtitle .srt untuk klip itu.')}</p>
         <div className="actions wrap">

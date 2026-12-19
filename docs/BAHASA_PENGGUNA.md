@@ -138,18 +138,51 @@ menafsirkan maksud pengguna dengan benar.
   terpasang. Aturan tetap, dilabeli bukan AI.
 - **Tes otomatis**: +4 E2E di `frontend/e2e/app.spec.ts`.
 
+## Yang sudah berjalan (tahap kelima, v5.30.0)
+
+- **Panel khusus Media Lab lain disarankan dari kalimat bebas**
+  (`panel:...` di `suggestMediaOps` + target di `App.tsx`): PDF
+  Assistant ("pdf ku mau diringkas", "summarize my pdf"), OCR
+  ("screenshot ini tulisannya mau diambil jadi teks"), meme
+  ("bikin meme dari foto ini", "make a meme from this photo"),
+  slideshow/kolase ("foto-foto jadi slideshow dong"), kartu
+  kutipan, gabung video ("gabungin dua vidio jadi satu"), potong
+  segmen ("potong vidio dari detik 5 sampai 20"), auto-clipper
+  ("cariin klip terbaik dari vidio panjangku"), smart crop
+  wajah, generator musik ("buatin musik bebas lisensi buat
+  vidio"), bakar caption, dan BPM. Klik saran menggeser halaman,
+  menyorot, dan memfokuskan panel/bagian yang benar — diuji E2E
+  sampai target benar terfokus. Batas tiap fitur dinyatakan di
+  saran (mis. auto-clipper aturan tetap bukan prediksi viral,
+  generator musik sintesis prosedural bukan model AI).
+- **Tiga kebutuhan dalam satu kalimat dipisah per kelompok**
+  (`splitThreeWithoutConnector` + potongan penghubung yang masih
+  boleh berisi dua kebutuhan tanpa penghubung): "jualan tiktok
+  lagu ultah caption ig" → tiga kelompok; "jualan tiktok
+  sekalian lagu ultah caption ig" → tiga kelompok; English "sell
+  on tiktok birthday song make a logo" → tiga kelompok.
+  Pengaman anti salah-pecah: ketiga potongan skor teratasnya
+  sama-sama kuat (≥ 20), keluarga kebutuhan berbeda semua,
+  keluarga terkait hanya bila kata kerja pembuat diulang, dan
+  batas kata tujuan tetap dijaga ("jualan di tiktok buat ultah
+  pacar" tetap satu kelompok — diuji E2E).
+- **Tes otomatis**: +4 E2E di `frontend/e2e/app.spec.ts`.
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
   tulisan pengguna nyata yang masuk (belum ada telemetri —
   penambahan berdasarkan contoh yang dilaporkan pengguna).
-- Pemecahan tanpa penghubung hanya untuk dua kebutuhan yang
-  kedua sisinya kuat dan jelas berbeda; kalimat samar, tiga
-  kebutuhan tanpa penghubung, atau kebutuhan kedua yang hanya
-  disebut samar masih bisa tersaji sebagai gabungan (saran tetap
-  tampil, tidak hilang).
+- Pemecahan kebutuhan hanya bila tiap potongan kuat dan jelas
+  berbeda (dua atau tiga kebutuhan); kalimat samar, empat
+  kebutuhan, atau kebutuhan lanjutan yang hanya disebut samar
+  masih bisa tersaji sebagai gabungan (saran tetap tampil,
+  tidak hilang).
 - Saran Media Lab mencakup operasi konversi utama + panel
-  transkripsi, hapus latar, dan watermark; panel khusus lain
-  (PDF Assistant, OCR, meme, slideshow/kolase, gabung video,
-  potong segmen, auto-clipper, smart crop, generator musik,
-  kartu kutipan, dll.) belum disarankan dari kalimat bebas.
+  transkripsi, hapus latar, watermark, PDF, OCR, meme,
+  slideshow/kolase, kartu kutipan, gabung video, potong
+  segmen, auto-clipper, smart crop, generator musik, bakar
+  caption, dan BPM; bagian lain (antrean banyak file, periksa
+  hasil, audiogram, sebelum/sesudah, PiP, ekstrak frame,
+  label pembicara, geser subtitle) belum disarankan dari
+  kalimat bebas.

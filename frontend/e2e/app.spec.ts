@@ -1336,3 +1336,77 @@ test('english mode covers the main pages without Indonesian leftovers', async ({
   await expect(page.getByText('If something does not work')).toBeVisible();
   await checkPage('guide');
 });
+
+test('home need finder splits three needs with guards', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  // Tiga kebutuhan tanpa kata penghubung, ketiganya kuat.
+  await box.fill('jualan tiktok lagu ultah caption ig');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:.*jualan tiktok/)).toBeVisible();
+  await expect(page.getByText(/Untuk kebutuhan:.*lagu ultah/)).toBeVisible();
+  await expect(page.getByText(/Untuk kebutuhan:.*caption ig/)).toBeVisible();
+  await expect(page.getByText('Affiliate Caption Generator').first()).toBeVisible();
+  await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
+  // Campuran: satu kata penghubung + dua kebutuhan tanpa penghubung.
+  await box.fill('jualan tiktok sekalian lagu ultah caption ig');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(3);
+  // Pengaman anti salah-pecah: tujuan "buat ultah pacar" bukan
+  // kebutuhan kedua/ketiga.
+  await box.fill('jualan di tiktok buat ultah pacar');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+});
+
+test('home need finder splits three needs in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByPlaceholder(/I want to sell on TikTok/)
+    .fill('sell on tiktok birthday song make a logo');
+  await page.getByRole('button', { name: /Find my tool/ }).click();
+  await expect(page.getByText(/For this need:.*sell on tiktok/)).toBeVisible();
+  await expect(page.getByText(/For this need:.*birthday song/)).toBeVisible();
+  await expect(page.getByText(/For this need:.*make a logo/)).toBeVisible();
+});
+
+test('media lab sentence finder opens more dedicated panels', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const box = page.getByPlaceholder(/vidio ku kegedean/);
+  const find = async (sentence: string, chip: RegExp, target: string) => {
+    await box.fill(sentence);
+    await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+    await page.getByRole('button', { name: chip }).first().click();
+    await expect(page.locator(target)).toBeFocused();
+  };
+  await find('pdf ku mau diringkas', /PDF Assistant Lokal/, '#media-panel-pdf');
+  await find('screenshot ini tulisannya mau diambil jadi teks',
+    /OCR Gambar Lokal/, '#media-panel-ocr');
+  await find('bikin meme dari foto ini', /Teks Meme/, '#media-panel-merge-video');
+  await find('foto-foto jadi slideshow dong', /Slideshow dari beberapa gambar/,
+    '#media-panel-slideshow');
+  await find('gabungin dua vidio jadi satu', /Gabung dengan video kedua/,
+    '#media-panel-merge-video');
+  await find('potong vidio dari detik 5 sampai 20', /Potong segmen/,
+    '#media-panel-trim-segment');
+  await find('cariin klip terbaik dari vidio panjangku', /Auto-Clipper/,
+    '#media-panel-auto-clipper');
+  await find('buatin musik bebas lisensi buat vidio', /Generator Musik Lokal/,
+    '#media-panel-music-generator');
+});
+
+test('media lab more panels finder works in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const box = page.getByPlaceholder(/my video is too big/);
+  await box.fill('summarize my pdf please');
+  await page.getByRole('button', { name: /Find the operation/ }).click();
+  await page.getByRole('button', { name: /Local PDF Assistant/ }).first().click();
+  await expect(page.locator('#media-panel-pdf')).toBeFocused();
+  await box.fill('make a meme from this photo');
+  await page.getByRole('button', { name: /Find the operation/ }).click();
+  await page.getByRole('button', { name: /Meme Text/ }).first().click();
+  await expect(page.locator('#media-panel-merge-video')).toBeFocused();
+});

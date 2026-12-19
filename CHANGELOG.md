@@ -5,6 +5,33 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.30.0] - 2026-12-19
+
+### Added
+- Tool paham bahasa pengguna, tahap kelima — menutup batas jujur
+  v5.29.0. Pertama: saran Media Lab dari kalimat bebas kini
+  mencakup panel khusus lain — PDF Assistant ("pdf ku mau
+  diringkas"), OCR ("screenshot ini tulisannya mau diambil jadi
+  teks"), meme ("bikin meme dari foto ini"), slideshow/kolase
+  ("foto-foto jadi slideshow dong"), kartu kutipan, gabung video
+  ("gabungin dua vidio jadi satu"), potong segmen ("potong vidio
+  dari detik 5 sampai 20"), auto-clipper ("cariin klip terbaik
+  dari vidio panjangku"), smart crop wajah, generator musik
+  ("buatin musik bebas lisensi buat vidio"), bakar caption, dan
+  BPM. Klik saran menggeser halaman, menyorot, dan memfokuskan
+  panel/bagian yang benar (id/en). Aturan tetap, dilabeli bukan
+  AI; batas tiap fitur dinyatakan apa adanya di saran.
+- Kedua: tiga kebutuhan dalam satu kalimat dipisah per kelompok
+  di Beranda bila penandanya jelas — tanpa penghubung ("jualan
+  tiktok lagu ultah caption ig" → tiga kelompok; English "sell
+  on tiktok birthday song make a logo") maupun campuran satu
+  penghubung + dua kebutuhan tanpa penghubung ("jualan tiktok
+  sekalian lagu ultah caption ig"). Pengaman anti salah-pecah:
+  ketiga potongan harus sama-sama kuat, keluarga kebutuhannya
+  berbeda semua, dan kalimat satu kebutuhan tetap satu kelompok
+  ("jualan di tiktok buat ultah pacar" — diuji E2E).
+- Tes otomatis: +4 E2E di `frontend/e2e/app.spec.ts`.
+
 ## [5.29.0] - 2026-12-19
 
 ### Added

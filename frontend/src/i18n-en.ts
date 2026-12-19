@@ -1239,7 +1239,7 @@ export const EN_TEXT: Record<string, string> = {
   'vidio panjangku mau dipotong jadi klip': 'cut my long video into clips',
   'bingung mau bikin konten apa': 'I need content ideas',
   // Dua kebutuhan + saran operasi Media Lab (v5.28.0).
-  'Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah".': 'Just write it as it comes — casual, abbreviations, small typos, mixed Indonesian are all fine. Two needs at once work too, even without a connecting word, e.g. "sell on tiktok birthday song".',
+  'Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua-tiga kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig".': 'Just write it as it comes — casual, abbreviations, small typos, mixed Indonesian are all fine. Two needs at once work too, even without a connecting word, e.g. "sell on tiktok birthday song".',
   'jualan tiktok lagu ultah': 'sell on tiktok birthday song',
   'Untuk kebutuhan:': 'For this need:',
   '🧭 Ceritakan file-mu mau diapakan (mis. "vidio ku kegedean mau dikecilin")': '🧭 Tell us what should happen to your file (e.g. "my video is too big, shrink it")',

@@ -705,6 +705,69 @@ function splitWithoutConnector(
   return groups.length >= 2 ? groups : null;
 }
 
+/* Tiga kebutuhan (v5.30.0): "jualan tiktok lagu ultah caption ig"
+ * dipisah tiga kelompok hanya bila ketiga potongan sama-sama kuat
+ * (skor teratas tiap potongan >= 20), keluarga kebutuhannya
+ * berbeda semua, dan batasnya lolos pengaman yang sama seperti
+ * pemecahan dua kebutuhan. Keluarga terkait hanya boleh bila
+ * potongan berikutnya diawali kata kerja pembuat yang diulang.
+ * Bila ragu sedikit saja, tidak dipecah tiga. */
+function splitThreeWithoutConnector(
+  sentence: string, validToolIds: Set<string>): ToolSuggestionGroup[] | null {
+  const words = sentence.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 6) return null;
+  const tokens = words.map((w) => casualTokens(w)[0] ?? '');
+  const boundaryOk = (i: number): boolean => {
+    const leftLast = tokens[i - 1];
+    const rightFirst = tokens[i];
+    if (PURPOSE_WORDS.has(leftLast) || ACTION_VERBS.has(leftLast)) return false;
+    if (PLATFORM_WORDS.has(rightFirst)) return false;
+    if (PURPOSE_WORDS.has(rightFirst) && rightFirst !== 'buat') return false;
+    if (rightFirst === 'buat' && !HEAD_FAMILIES[tokens[i + 1] ?? '']) return false;
+    return true;
+  };
+  let best: { score: number; groups: ToolSuggestionGroup[] } | null = null;
+  for (let i = 2; i < words.length - 3; i += 1) {
+    if (!boundaryOk(i)) continue;
+    for (let j = i + 2; j < words.length - 1; j += 1) {
+      if (!boundaryOk(j)) continue;
+      const segments = [words.slice(0, i), words.slice(i, j), words.slice(j)];
+      const segTokens = [tokens.slice(0, i), tokens.slice(i, j), tokens.slice(j)];
+      const segFams = segTokens.map(familiesOf);
+      if (segFams.some((f) => f.size === 0)) continue;
+      let clash = false;
+      for (let a = 0; a < 3 && !clash; a += 1) {
+        for (let b = a + 1; b < 3; b += 1) {
+          if ([...segFams[a]].some((f) => segFams[b].has(f))) clash = true;
+          // Keluarga terkait hanya menghalangi potongan yang
+          // bersebelahan (caption untuk jualan); kebutuhan ketiga
+          // yang terpisah kebutuhan lain di tengah tetap berdiri
+          // sendiri ("jualan tiktok lagu ultah caption ig").
+          const related = b === a + 1 && [...segFams[a]].some((x) =>
+            [...segFams[b]].some((y) =>
+              RELATED_FAMILIES.has([x, y].sort().join('|'))));
+          if (related && !ACTION_VERBS.has(segTokens[b][0])) clash = true;
+        }
+      }
+      if (clash) continue;
+      const groups = segments.map((seg) => ({
+        label: seg.join(' '),
+        suggestions: suggestTools(seg.join(' '), validToolIds),
+      }));
+      if (groups.some((g) => !g.suggestions.length)) continue;
+      const tops = groups.map((g) => g.suggestions[0]);
+      if (new Set(tops.map((t) => t.toolId)).size < 3) continue;
+      if (Math.min(...tops.map((t) => t.score)) < 20) continue;
+      const score = tops.reduce((sum, t) => sum + t.score, 0)
+        + Math.min(...tops.map((t) => t.score)) * 2;
+      if (!best || score > best.score) best = { score, groups };
+    }
+  }
+  if (!best) return null;
+  const groups = dedupeGroups(best.groups);
+  return groups.length >= 3 ? groups : null;
+}
+
 export function suggestToolGroups(
   sentence: string, validToolIds: Set<string>): ToolSuggestionGroup[] {
   let parts = [sentence];
@@ -721,14 +784,25 @@ export function suggestToolGroups(
   const cleaned = parts.map((p) => p.trim().replace(/^[,.\s]+|[,.\s]+$/g, ''))
     .filter((p) => p.length >= 3);
   if (cleaned.length >= 2) {
-    const groups = cleaned
-      .map((label) => ({ label, suggestions: suggestTools(label, validToolIds) }))
-      .filter((g) => g.suggestions.length > 0);
+    // Tiap potongan penghubung masih boleh berisi dua kebutuhan
+    // tanpa penghubung ("jualan tiktok sekalian lagu ultah
+    // caption ig" -> tiga kelompok), dengan pengaman yang sama.
+    const groups: ToolSuggestionGroup[] = [];
+    for (const label of cleaned) {
+      const sub = splitWithoutConnector(label, validToolIds);
+      if (sub) groups.push(...sub);
+      else {
+        const suggestions = suggestTools(label, validToolIds);
+        if (suggestions.length) groups.push({ label, suggestions });
+      }
+    }
     if (groups.length >= 2) {
       // Tool yang sama tidak diulang di kelompok berikutnya.
       return dedupeGroups(groups);
     }
   }
+  const three = splitThreeWithoutConnector(sentence, validToolIds);
+  if (three) return three;
   const juxtaposed = splitWithoutConnector(sentence, validToolIds);
   if (juxtaposed) return juxtaposed;
   const whole = suggestTools(sentence, validToolIds);
@@ -1066,6 +1140,126 @@ const OP_INTENTS: OpIntent[] = [
       ['audio-to-wav',
         'Ubah audio jadi WAV.',
         'Convert the audio to WAV.'],
+    ] },
+  // v5.30.0: panel khusus lain — PDF, OCR, meme, slideshow/kolase,
+  // kartu kutipan, gabung/potong video, auto-clipper, smart crop,
+  // generator musik, bakar caption, BPM. Klik saran menggeser +
+  // menyorot + memfokuskan panel/bagiannya di App.tsx.
+  { phrases: ['ringkas pdf', 'pdf mau diringkas', 'ambil teks pdf',
+      'isi pdf', 'baca pdf', 'pdf jadi teks', 'extract pdf',
+      'summarize my pdf', 'pdf summary', 'ringkasin pdf'],
+    words: ['pdf'],
+    ops: [
+      ['panel:pdf',
+        'Buka panel PDF Assistant Lokal — teks per halaman diekstrak dan diringkas di perangkatmu.',
+        'Open the Local PDF Assistant panel — text per page is extracted and summarized on your device.'],
+    ] },
+  { phrases: ['tulisan di screenshot', 'screenshot jadi teks',
+      'ambil tulisan', 'tulisan di foto', 'tulisan di gambar',
+      'teks dari gambar', 'teks dari foto', 'foto dokumen',
+      'scan dokumen', 'read text from', 'text from image',
+      'text from photo', 'screenshot text', 'tulisannya diambil',
+      'tulisannya mau diambil', 'tulisan mau diambil'],
+    words: ['ocr', 'screenshot'],
+    ops: [
+      ['panel:ocr',
+        'Buka panel OCR Gambar Lokal — tulisan di gambar/screenshot diambil jadi teks di perangkatmu.',
+        'Open the Local Image OCR panel — writing in an image/screenshot becomes text on your device.'],
+    ] },
+  { phrases: ['bikin meme', 'jadi meme', 'make a meme', 'teks meme',
+      'meme dari foto', 'meme lucu'],
+    words: ['meme'],
+    ops: [
+      ['panel:meme',
+        'Buka bagian Teks Meme — tulis teks atas/bawah untuk fotomu.',
+        'Open the Meme Text section — add top/bottom text to your photo.'],
+    ] },
+  { phrases: ['jadi slideshow', 'foto jadi vidio', 'foto jadi video',
+      'slideshow foto', 'photos into a video', 'make a slideshow',
+      'foto-foto jadi', 'slaidso'],
+    words: ['slideshow'],
+    ops: [
+      ['panel:slideshow',
+        'Buka bagian Slideshow — beberapa gambar jadi video dengan zoom halus + crossfade.',
+        'Open the Slideshow section — several images become a video with smooth zoom + crossfade.'],
+    ] },
+  { phrases: ['bikin kolase', 'kolase foto', 'make a collage',
+      'photo collage', 'gabungin foto', 'foto digabung'],
+    words: ['kolase', 'collage'],
+    ops: [
+      ['panel:collage',
+        'Buka bagian Kolase Grid — beberapa gambar digabung jadi satu grid.',
+        'Open the Collage Grid section — several images combined into one grid.'],
+    ] },
+  { phrases: ['kartu kutipan', 'quote card', 'kutipan jadi gambar',
+      'kata mutiara jadi gambar', 'bikin kutipan'],
+    words: ['kutipan'],
+    ops: [
+      ['panel:quote-card',
+        'Buka bagian Kartu Kutipan 1080×1080 — teks kutipanmu jadi gambar persegi.',
+        'Open the Quote Card 1080×1080 section — your quote text becomes a square image.'],
+    ] },
+  { phrases: ['gabungin vidio', 'gabungin video', 'gabung dua vidio',
+      'gabung dua video', 'sambung vidio', 'sambung video',
+      'merge videos', 'join videos', 'vidio digabung', 'video digabung',
+      'gabungin dua', 'gabung dua', 'jadi satu vidio', 'jadi satu video',
+      'merge two videos', 'join two videos'],
+    words: [],
+    ops: [
+      ['panel:merge-video',
+        'Buka bagian Gabung Video — file utama digabung dengan video kedua (hasil 720p).',
+        'Open the Merge Video section — the main file is merged with a second video (720p result).'],
+    ] },
+  { phrases: ['potong dari detik', 'potong segmen', 'ambil bagian vidio',
+      'ambil bagian video', 'cut from second', 'trim my video',
+      'potong bagian', 'motong bagian', 'potong vidio dari',
+      'potong video dari', 'dari detik'],
+    words: ['trim'],
+    ops: [
+      ['panel:trim-segment',
+        'Buka bagian Potong Segmen — tentukan detik mulai–selesai yang mau diambil.',
+        'Open the Cut Segment section — set the start–end seconds to keep.'],
+    ] },
+  { phrases: ['cariin klip', 'klip terbaik', 'momen seru', 'best clips',
+      'find clips', 'klip otomatis', 'auto clipper', 'auto-clipper'],
+    words: [],
+    ops: [
+      ['panel:auto-clipper',
+        'Buka panel Auto-Clipper — usulan klip 15–60 detik terbaik dari videomu, alasannya ditampilkan (aturan tetap, bukan prediksi viral AI).',
+        'Open the Auto-Clipper panel — suggested best 15–60 second clips from your video, with reasons shown (fixed rules, not AI viral prediction).'],
+    ] },
+  { phrases: ['crop ngikutin wajah', 'ngikutin muka', 'follow my face',
+      'crop wajah', 'smart crop', 'wajah tetap di tengah'],
+    words: [],
+    ops: [
+      ['panel:smart-crop',
+        'Buka panel Smart Crop Wajah — crop vertikal 9:16 mengikuti posisi wajah (deteksi klasik, bukan AI).',
+        'Open the Face Smart Crop panel — vertical 9:16 crop following the face (classic detection, not AI).'],
+    ] },
+  { phrases: ['buatin musik', 'bikin backing track', 'musik bebas lisensi',
+      'generate music', 'make background music', 'musik instrumental buat',
+      'bikin musik latar sendiri'],
+    words: [],
+    ops: [
+      ['panel:music-generator',
+        'Buka panel Generator Musik Lokal — backing track dibuat di perangkatmu dari aturan teori musik (sintesis prosedural, bukan model AI).',
+        'Open the Local Music Generator panel — a backing track made on your device from music-theory rules (procedural synthesis, not an AI model).'],
+    ] },
+  { phrases: ['caption nempel', 'subtitle nempel', 'bakar subtitle',
+      'burn subtitles', 'caption permanen', 'subtitle permanen'],
+    words: [],
+    ops: [
+      ['panel:burn-caption',
+        'Buka bagian Caption Burn-in — subtitle SRT dibakar ke piksel video agar tampil di semua platform.',
+        'Open the Caption Burn-in section — SRT subtitles are burned into the video pixels so they show on every platform.'],
+    ] },
+  { phrases: ['tempo lagu ini berapa', 'cek bpm', 'detect bpm',
+      'berapa bpm', 'bpm lagu ini'],
+    words: [],
+    ops: [
+      ['panel:bpm',
+        'Buka bagian BPM Analyzer — tempo audio dideteksi lokal (estimasi klasik, bukan AI).',
+        'Open the BPM Analyzer section — audio tempo detected locally (classic estimate, not AI).'],
     ] },
   // v5.29.0: operasi berpanel sendiri — saran membuka panelnya
   // (id 'panel:...' diarahkan App.tsx dengan scroll + fokus).
