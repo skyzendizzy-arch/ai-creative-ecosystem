@@ -5,6 +5,38 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.31.0] - 2026-12-19
+
+### Added
+- Tool paham bahasa pengguna, tahap keenam — menutup daftar
+  batas jujur v5.30.0 di docs/BAHASA_PENGGUNA.md. Pertama:
+  bagian Media Lab tersisa kini disarankan dari kalimat bebas
+  dan difokuskan saat diklik (id/en) — antrean banyak file
+  ("file banyak mau diproses sekaligus"), periksa hasil sebelum
+  posting ("cek vidio sebelum posting dong"), PiP ("vidio kecil
+  di pojok buat reaction"), ekstrak frame, sebelum/sesudah,
+  audiogram ("podcast jadi vidio buat youtube"), label
+  pembicara ("siapa yang ngomong di rekaman ini", dinyatakan
+  estimasi pitch bukan diarization AI), geser waktu subtitle
+  ("subtitle telat setengah detik"), potong per 60 detik,
+  musik latar campur/ganti ("tambah musik latar buat vidio
+  ini"), dan cek info file (Probe Media). Operasi daftar yang
+  belum punya niat juga dilengkapi: contact sheet, spektrogram,
+  fade audio, balik gambar vertikal. Dengan ini seluruh bagian
+  Media Lab yang nyata ada terjangkau dari kalimat bebas.
+- Kedua: empat kebutuhan dalam satu kalimat dipisah per
+  kelompok di Beranda bila penandanya jelas — tanpa penghubung
+  ("jualan tiktok lagu ultah caption ig logo toko" → empat
+  kelompok; English "sell on tiktok birthday song make a logo
+  write an email") maupun campuran satu penghubung + tiga
+  kebutuhan tanpa penghubung. Pengaman anti salah-pecah yang
+  sama: semua potongan sama-sama kuat, keluarga kebutuhan
+  berbeda, batas kata tujuan dijaga ("jualan di tiktok buat
+  ultah pacar" tetap satu kelompok — diuji E2E). Aturan tetap,
+  dilabeli bukan AI.
+- Tes: +4 E2E (empat kebutuhan id/en + pengaman, bagian Media
+  Lab tersisa sampai klik memfokuskan targetnya, English).
+
 ## [5.30.0] - 2026-12-19
 
 ### Added

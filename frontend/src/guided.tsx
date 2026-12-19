@@ -2272,8 +2272,8 @@ interface QueueItem {
   url?: string; downloadName?: string; message?: string;
 }
 
-export function BatchQueue({ operation, operationLabel }: {
-  operation: string; operationLabel: string;
+export function BatchQueue({ operation, operationLabel, focused }: {
+  operation: string; operationLabel: string; focused?: boolean;
 }) {
   const [items, setItems] = useState<QueueItem[]>([]);
   const [running, setRunning] = useState(false);
@@ -2322,7 +2322,8 @@ export function BatchQueue({ operation, operationLabel }: {
   };
 
   return (
-    <div className="panel">
+    <div className={`panel${focused ? ' focused-panel' : ''}`}
+         id="media-panel-batch-queue" tabIndex={-1}>
       <h3>{L('Antrean Banyak File')}</h3>
       <p className="muted">{L('Punya banyak file dengan kebutuhan yang sama? Pilih semuanya sekaligus — antrean mengerjakannya satu per satu memakai operasi terpilih di atas (')}<strong>{operationLabel}</strong>{L('), jadi perangkat tidak keberatan. Kamu bisa membatalkan sisanya kapan pun; yang sudah selesai tetap bisa diunduh.')}</p>
       <div className="actions wrap">
@@ -2512,7 +2513,8 @@ export function FixButtons({ review, source, sourceName, onFixed }: {
   );
 }
 
-export function ReviewPanel({ file }: { file: File | null }) {
+export function ReviewPanel({ file, focused }:
+    { file: File | null; focused?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [review, setReview] = useState<Review | null>(null);
@@ -2539,7 +2541,8 @@ export function ReviewPanel({ file }: { file: File | null }) {
   };
 
   return (
-    <div className="panel">
+    <div className={`panel${focused ? ' focused-panel' : ''}`}
+         id="media-panel-review-result" tabIndex={-1}>
       <h3>{L('Periksa Hasil Sebelum Posting')}</h3>
       <p className="muted">{L('Pilih file hasilmu di panel paling atas, lalu periksa di sini: durasi, ukuran gambar, level suara, jeda hening, dan bagian hitam — diukur dari file aslinya dengan aturan tetap (')}<strong>{L('bukan AI')}</strong>{L('), lengkap dengan saran perbaikannya.')}</p>
       {error && <p className="error">{error}</p>}

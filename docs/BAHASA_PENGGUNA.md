@@ -168,21 +168,52 @@ menafsirkan maksud pengguna dengan benar.
   pacar" tetap satu kelompok — diuji E2E).
 - **Tes otomatis**: +4 E2E di `frontend/e2e/app.spec.ts`.
 
+## Yang sudah berjalan (tahap keenam, v5.31.0)
+
+- **Bagian Media Lab tersisa disarankan dari kalimat bebas**
+  (`panel:...` di `suggestMediaOps` + target di `App.tsx` /
+  `guided.tsx`): antrean banyak file ("file banyak mau diproses
+  sekaligus", "process many files at once"), periksa hasil
+  sebelum posting ("cek vidio sebelum posting dong"), PiP
+  ("vidio kecil di pojok buat reaction"), ekstrak frame,
+  sebelum/sesudah, audiogram ("podcast jadi vidio buat
+  youtube"), label pembicara ("siapa yang ngomong di rekaman
+  ini", "who is speaking in this recording" — dinyatakan
+  estimasi pitch, bukan diarization AI), geser waktu subtitle
+  ("subtitle telat setengah detik", "subtitles out of sync"),
+  potong per 60 detik, musik latar campur/ganti ("tambah musik
+  latar buat vidio ini"), dan cek info file (Probe Media).
+  Operasi daftar yang belum punya niat dilengkapi: contact
+  sheet, spektrogram, fade audio, balik gambar vertikal. Klik
+  saran menggeser halaman, menyorot, dan memfokuskan bagian
+  yang benar — diuji E2E sampai target benar terfokus. Dengan
+  ini seluruh bagian Media Lab yang nyata ada terjangkau dari
+  kalimat bebas; daftar batas panel di tahap sebelumnya tuntas.
+- **Empat kebutuhan dalam satu kalimat dipisah per kelompok**
+  (`splitManyWithoutConnector`): "jualan tiktok lagu ultah
+  caption ig logo toko" → empat kelompok; campuran satu
+  penghubung + tiga kebutuhan tanpa penghubung juga bisa;
+  English "sell on tiktok birthday song make a logo write an
+  email" → empat kelompok. Pengaman anti salah-pecah yang sama
+  seperti tiga kebutuhan: semua potongan skor teratasnya ≥ 20,
+  keluarga kebutuhan berbeda semua, keluarga terkait hanya
+  menghalangi potongan bersebelahan kecuali kata kerja pembuat
+  diulang, batas kata tujuan dijaga ("jualan di tiktok buat
+  ultah pacar" tetap satu kelompok — diuji E2E).
+- **Tes otomatis**: +4 E2E di `frontend/e2e/app.spec.ts`.
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
   tulisan pengguna nyata yang masuk (belum ada telemetri —
   penambahan berdasarkan contoh yang dilaporkan pengguna).
 - Pemecahan kebutuhan hanya bila tiap potongan kuat dan jelas
-  berbeda (dua atau tiga kebutuhan); kalimat samar, empat
-  kebutuhan, atau kebutuhan lanjutan yang hanya disebut samar
-  masih bisa tersaji sebagai gabungan (saran tetap tampil,
-  tidak hilang).
-- Saran Media Lab mencakup operasi konversi utama + panel
-  transkripsi, hapus latar, watermark, PDF, OCR, meme,
-  slideshow/kolase, kartu kutipan, gabung video, potong
-  segmen, auto-clipper, smart crop, generator musik, bakar
-  caption, dan BPM; bagian lain (antrean banyak file, periksa
-  hasil, audiogram, sebelum/sesudah, PiP, ekstrak frame,
-  label pembicara, geser subtitle) belum disarankan dari
-  kalimat bebas.
+  berbeda (dua sampai empat kebutuhan); kalimat samar, lima
+  kebutuhan atau lebih, atau kebutuhan lanjutan yang hanya
+  disebut samar masih bisa tersaji sebagai gabungan (saran
+  tetap tampil, tidak hilang).
+- Arah berikutnya yang paling bernilai setelah daftar batas
+  ini tuntas: kalimat bebas yang sama di halaman lain yang
+  belum punya panel saran (mis. Video Pendek: "bikin vidio dari
+  naskahku" mengarahkan ke langkah yang benar), dan contoh
+  kalimat yang bisa diklik diperluas dari kebutuhan tersering.

@@ -705,17 +705,20 @@ function splitWithoutConnector(
   return groups.length >= 2 ? groups : null;
 }
 
-/* Tiga kebutuhan (v5.30.0): "jualan tiktok lagu ultah caption ig"
- * dipisah tiga kelompok hanya bila ketiga potongan sama-sama kuat
- * (skor teratas tiap potongan >= 20), keluarga kebutuhannya
- * berbeda semua, dan batasnya lolos pengaman yang sama seperti
- * pemecahan dua kebutuhan. Keluarga terkait hanya boleh bila
- * potongan berikutnya diawali kata kerja pembuat yang diulang.
- * Bila ragu sedikit saja, tidak dipecah tiga. */
-function splitThreeWithoutConnector(
-  sentence: string, validToolIds: Set<string>): ToolSuggestionGroup[] | null {
+/* Tiga/empat kebutuhan (v5.30.0/v5.31.0): "jualan tiktok lagu
+ * ultah caption ig" dipisah tiga kelompok, "jualan tiktok lagu
+ * ultah caption ig logo toko" empat kelompok, hanya bila semua
+ * potongan sama-sama kuat (skor teratas tiap potongan >= 20),
+ * keluarga kebutuhannya berbeda semua, dan batasnya lolos
+ * pengaman yang sama seperti pemecahan dua kebutuhan. Keluarga
+ * terkait hanya boleh bila potongan berikutnya diawali kata
+ * kerja pembuat yang diulang. Bila ragu sedikit saja, tidak
+ * dipecah. */
+function splitManyWithoutConnector(
+  sentence: string, validToolIds: Set<string>,
+  count: number): ToolSuggestionGroup[] | null {
   const words = sentence.trim().split(/\s+/).filter(Boolean);
-  if (words.length < 6) return null;
+  if (words.length < count * 2) return null;
   const tokens = words.map((w) => casualTokens(w)[0] ?? '');
   const boundaryOk = (i: number): boolean => {
     const leftLast = tokens[i - 1];
@@ -727,45 +730,54 @@ function splitThreeWithoutConnector(
     return true;
   };
   let best: { score: number; groups: ToolSuggestionGroup[] } | null = null;
-  for (let i = 2; i < words.length - 3; i += 1) {
-    if (!boundaryOk(i)) continue;
-    for (let j = i + 2; j < words.length - 1; j += 1) {
-      if (!boundaryOk(j)) continue;
-      const segments = [words.slice(0, i), words.slice(i, j), words.slice(j)];
-      const segTokens = [tokens.slice(0, i), tokens.slice(i, j), tokens.slice(j)];
-      const segFams = segTokens.map(familiesOf);
-      if (segFams.some((f) => f.size === 0)) continue;
-      let clash = false;
-      for (let a = 0; a < 3 && !clash; a += 1) {
-        for (let b = a + 1; b < 3; b += 1) {
-          if ([...segFams[a]].some((f) => segFams[b].has(f))) clash = true;
-          // Keluarga terkait hanya menghalangi potongan yang
-          // bersebelahan (caption untuk jualan); kebutuhan ketiga
-          // yang terpisah kebutuhan lain di tengah tetap berdiri
-          // sendiri ("jualan tiktok lagu ultah caption ig").
-          const related = b === a + 1 && [...segFams[a]].some((x) =>
-            [...segFams[b]].some((y) =>
-              RELATED_FAMILIES.has([x, y].sort().join('|'))));
-          if (related && !ACTION_VERBS.has(segTokens[b][0])) clash = true;
-        }
-      }
-      if (clash) continue;
-      const groups = segments.map((seg) => ({
-        label: seg.join(' '),
-        suggestions: suggestTools(seg.join(' '), validToolIds),
-      }));
-      if (groups.some((g) => !g.suggestions.length)) continue;
-      const tops = groups.map((g) => g.suggestions[0]);
-      if (new Set(tops.map((t) => t.toolId)).size < 3) continue;
-      if (Math.min(...tops.map((t) => t.score)) < 20) continue;
-      const score = tops.reduce((sum, t) => sum + t.score, 0)
-        + Math.min(...tops.map((t) => t.score)) * 2;
-      if (!best || score > best.score) best = { score, groups };
+  // Semua kombinasi batas: potongan minimal 2 kata, kecuali
+  // potongan terakhir boleh 2 kata juga ("logo toko").
+  const bounds: number[][] = [];
+  const choose = (start: number, left: number, acc: number[]) => {
+    if (left === 0) { bounds.push([...acc]); return; }
+    for (let i = start; i <= words.length - 2 * (left + 1) + 2; i += 1) {
+      if (i - (acc[acc.length - 1] ?? 0) < 2) continue;
+      if (!boundaryOk(i)) continue;
+      acc.push(i); choose(i + 2, left - 1, acc); acc.pop();
     }
+  };
+  choose(2, count - 1, []);
+  for (const cuts of bounds) {
+    const edges = [0, ...cuts, words.length];
+    const segments = edges.slice(0, -1).map((a, k) => words.slice(a, edges[k + 1]));
+    const segTokens = edges.slice(0, -1).map((a, k) => tokens.slice(a, edges[k + 1]));
+    const segFams = segTokens.map(familiesOf);
+    if (segFams.some((f) => f.size === 0)) continue;
+    let clash = false;
+    for (let a = 0; a < count && !clash; a += 1) {
+      for (let b = a + 1; b < count; b += 1) {
+        if ([...segFams[a]].some((f) => segFams[b].has(f))) clash = true;
+        // Keluarga terkait hanya menghalangi potongan yang
+        // bersebelahan (caption untuk jualan); kebutuhan lain
+        // yang terpisah kebutuhan lain di tengah tetap berdiri
+        // sendiri ("jualan tiktok lagu ultah caption ig").
+        const related = b === a + 1 && [...segFams[a]].some((x) =>
+          [...segFams[b]].some((y) =>
+            RELATED_FAMILIES.has([x, y].sort().join('|'))));
+        if (related && !ACTION_VERBS.has(segTokens[b][0])) clash = true;
+      }
+    }
+    if (clash) continue;
+    const groups = segments.map((seg) => ({
+      label: seg.join(' '),
+      suggestions: suggestTools(seg.join(' '), validToolIds),
+    }));
+    if (groups.some((g) => !g.suggestions.length)) continue;
+    const tops = groups.map((g) => g.suggestions[0]);
+    if (new Set(tops.map((t) => t.toolId)).size < count) continue;
+    if (Math.min(...tops.map((t) => t.score)) < 20) continue;
+    const score = tops.reduce((sum, t) => sum + t.score, 0)
+      + Math.min(...tops.map((t) => t.score)) * 2;
+    if (!best || score > best.score) best = { score, groups };
   }
   if (!best) return null;
   const groups = dedupeGroups(best.groups);
-  return groups.length >= 3 ? groups : null;
+  return groups.length >= count ? groups : null;
 }
 
 export function suggestToolGroups(
@@ -789,7 +801,8 @@ export function suggestToolGroups(
     // caption ig" -> tiga kelompok), dengan pengaman yang sama.
     const groups: ToolSuggestionGroup[] = [];
     for (const label of cleaned) {
-      const sub = splitWithoutConnector(label, validToolIds);
+      const sub = splitManyWithoutConnector(label, validToolIds, 3)
+        ?? splitWithoutConnector(label, validToolIds);
       if (sub) groups.push(...sub);
       else {
         const suggestions = suggestTools(label, validToolIds);
@@ -801,7 +814,9 @@ export function suggestToolGroups(
       return dedupeGroups(groups);
     }
   }
-  const three = splitThreeWithoutConnector(sentence, validToolIds);
+  const four = splitManyWithoutConnector(sentence, validToolIds, 4);
+  if (four) return four;
+  const three = splitManyWithoutConnector(sentence, validToolIds, 3);
   if (three) return three;
   const juxtaposed = splitWithoutConnector(sentence, validToolIds);
   if (juxtaposed) return juxtaposed;
@@ -1295,6 +1310,144 @@ const OP_INTENTS: OpIntent[] = [
       ['panel:watermark',
         'Buka bagian Watermark teks — tulis nama/@username yang mau tampil di videomu (teks, bukan gambar logo).',
         'Open the text Watermark section — type the name/@username to show on your video (text, not a logo image).'],
+    ] },
+  // v5.31.0: bagian Media Lab tersisa — antrean banyak file,
+  // periksa hasil, PiP, ekstrak frame, sebelum/sesudah, audiogram,
+  // label pembicara, geser subtitle, potong per menit, musik
+  // latar campur/ganti, cek info file, plus operasi daftar yang
+  // belum punya niat (contact sheet, spektrogram, fade, balik
+  // gambar vertikal). Klik saran memfokuskan bagiannya di App.tsx.
+  { phrases: ['banyak file sekaligus', 'file banyak', 'proses banyak',
+      'sekaligus banyak', 'batch process', 'many files at once',
+      'semua file ini', 'antrean file', 'antrian file'],
+    words: ['antrean', 'antrian', 'batch'],
+    ops: [
+      ['panel:batch-queue',
+        'Buka panel Antrean Banyak File — pilih semuanya sekaligus, dikerjakan satu per satu memakai operasi terpilih di atas.',
+        'Open the Batch Queue panel — pick them all at once; they are processed one by one with the operation selected above.'],
+    ] },
+  { phrases: ['periksa hasil', 'cek hasil', 'cek vidio sebelum posting',
+      'cek video sebelum posting', 'siap posting belum',
+      'check my video before posting', 'review my video',
+      'periksa file hasil', 'hasilnya bagus belum'],
+    words: [],
+    ops: [
+      ['panel:review-result',
+        'Buka panel Periksa Hasil Sebelum Posting — durasi, ukuran gambar, level suara, jeda hening, dan bagian hitam diukur dari file aslinya (aturan tetap, bukan AI).',
+        'Open the Check Result Before Posting panel — duration, picture size, volume level, silent gaps, and black parts measured from the actual file (fixed rules, not AI).'],
+    ] },
+  { phrases: ['video kecil di pojok', 'vidio kecil di pojok',
+      'tampilan di pojok', 'picture in picture', 'video di pojok',
+      'vidio di pojok', 'kamera kecil di pojok', 'muka di pojok'],
+    words: ['pip'],
+    ops: [
+      ['panel:pip',
+        'Buka bagian PiP — video kedua tampil kecil di pojok video utama (kedua file harus video).',
+        'Open the PiP section — the second video shows small in the corner of the main video (both files must be videos).'],
+    ] },
+  { phrases: ['ekstrak frame', 'ambil frame', 'frame jadi gambar',
+      'semua frame', 'extract frames', 'frames as images',
+      'gambar dari vidio', 'gambar dari video'],
+    words: [],
+    ops: [
+      ['panel:extract-frames',
+        'Buka bagian Ekstrak Frame — frame video diambil jadi gambar-gambar JPG dalam satu ZIP.',
+        'Open the Extract Frames section — video frames become JPG images in one ZIP.'],
+    ] },
+  { phrases: ['sebelum sesudah', 'before after', 'before and after',
+      'bandingin dua gambar', 'dua gambar berdampingan',
+      'hasil edit dibandingin'],
+    words: [],
+    ops: [
+      ['panel:before-after',
+        'Buka bagian Sebelum/Sesudah — dua gambar disandingkan jadi satu gambar perbandingan.',
+        'Open the Before/After section — two images side by side in one comparison image.'],
+    ] },
+  { phrases: ['audiogram', 'audio jadi vidio', 'audio jadi video',
+      'podcast jadi vidio', 'podcast jadi video', 'suara jadi vidio',
+      'audio to video'],
+    words: ['audiogram'],
+    ops: [
+      ['panel:audiogram',
+        'Buka bagian Audiogram — audio + gambar jadi video dengan gelombang suara bergerak.',
+        'Open the Audiogram section — audio + image become a video with a moving sound wave.'],
+    ] },
+  { phrases: ['label pembicara', 'siapa yang ngomong', 'siapa yang bicara',
+      'bedain suara orang', 'speaker labels', 'who is speaking',
+      'tandai pembicara', 'pembicaranya siapa'],
+    words: ['pembicara'],
+    ops: [
+      ['panel:speaker-labels',
+        'Buka bagian Label Pembicara — transkripsi ditandai per pembicara dari estimasi pitch suara (bukan diarization AI; terbaik bila suara pembicara berbeda jelas).',
+        'Open the Speaker Labels section — the transcript is marked per speaker from voice-pitch estimation (not AI diarization; best when voices clearly differ).'],
+    ] },
+  { phrases: ['geser subtitle', 'subtitle telat', 'subtitle kecepatan',
+      'subtitle tidak sinkron', 'subtitle nggak sinkron',
+      'shift subtitles', 'subtitles out of sync', 'subtitle maju',
+      'subtitle mundur'],
+    words: [],
+    ops: [
+      ['panel:shift-subtitle',
+        'Buka bagian Geser Waktu Subtitle — semua waktu SRT digeser maju/mundur sekian detik, hasil SRT+VTT.',
+        'Open the Shift Subtitle Timing section — all SRT times shifted forward/back by seconds, SRT+VTT result.'],
+    ] },
+  { phrases: ['potong per menit', 'potong tiap menit',
+      'split every minute', 'jadi potongan menit', 'per 60 detik'],
+    words: [],
+    ops: [
+      ['panel:split-60',
+        'Buka bagian Potong per 60 Detik — video dipotong jadi potongan-potongan 1 menit dalam satu ZIP.',
+        'Open the Split Every 60 Seconds section — the video is cut into 1-minute pieces in one ZIP.'],
+    ] },
+  { phrases: ['tambah musik latar', 'kasih musik latar',
+      'musik latar buat vidio', 'musik latar buat video',
+      'ganti suara vidio', 'ganti suara video', 'add background music',
+      'replace the audio', 'suara vidio diganti'],
+    words: [],
+    ops: [
+      ['panel:background-music',
+        'Buka bagian Musik Latar — file utama video, file kedua musik: dicampur pelan atau suara diganti total.',
+        'Open the Background Music section — main file is the video, second file the music: mixed softly or audio replaced entirely.'],
+    ] },
+  { phrases: ['cek info file', 'info file ini', 'detail file',
+      'durasi vidio ini berapa', 'durasi video ini berapa',
+      'resolusi vidio ini', 'check file info', 'how long is my video'],
+    words: ['probe'],
+    ops: [
+      ['panel:probe',
+        'Buka tombol Probe Media di panel atas — durasi, resolusi, dan detail file ditampilkan.',
+        'Open the Probe Media button in the top panel — duration, resolution, and file details are shown.'],
+    ] },
+  { phrases: ['contact sheet', 'lembar kontak', '12 frame',
+      'pratinjau isi vidio', 'pratinjau isi video'],
+    words: [],
+    ops: [
+      ['contact-sheet-jpg',
+        'Contact sheet 12 frame untuk tinjauan visual cepat isi video.',
+        'A 12-frame contact sheet for a quick visual review of the video.'],
+    ] },
+  { phrases: ['spektrogram', 'spectrogram', 'gambar frekuensi'],
+    words: ['spektrogram', 'spectrogram'],
+    ops: [
+      ['spectrogram-png',
+        'Gambar spektrogram audio jadi PNG.',
+        'An audio spectrogram image as PNG.'],
+    ] },
+  { phrases: ['fade in', 'fade out', 'suara memudar', 'memudar di akhir',
+      'awal akhir memudar'],
+    words: ['fade'],
+    ops: [
+      ['audio-fade-mp3',
+        'Fade in/out audio (2 detik masuk, 3 detik keluar).',
+        'Audio fade in/out (2 seconds in, 3 seconds out).'],
+    ] },
+  { phrases: ['balik gambar', 'gambar kebalik atas bawah',
+      'flip image vertically', 'atas bawah gambar'],
+    words: [],
+    ops: [
+      ['image-flip-vertical',
+        'Balik gambar vertikal (atas-bawah).',
+        'Flip the image vertically (top-bottom).'],
     ] },
 ];
 

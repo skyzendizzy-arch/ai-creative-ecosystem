@@ -1410,3 +1410,75 @@ test('media lab more panels finder works in English', async ({ page }) => {
   await page.getByRole('button', { name: /Meme Text/ }).first().click();
   await expect(page.locator('#media-panel-merge-video')).toBeFocused();
 });
+
+test('home need finder splits four needs with guards', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  // Empat kebutuhan tanpa kata penghubung, semuanya kuat.
+  await box.fill('jualan tiktok lagu ultah caption ig logo toko');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(4);
+  await expect(page.getByText(/Untuk kebutuhan:.*logo toko/)).toBeVisible();
+  // Campuran: satu penghubung + tiga kebutuhan tanpa penghubung.
+  await box.fill('jualan tiktok sekalian lagu ultah caption ig logo toko');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(4);
+  // Pengaman: kalimat satu kebutuhan tetap tidak dipecah.
+  await box.fill('jualan di tiktok buat ultah pacar');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+});
+
+test('home need finder splits four needs in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByPlaceholder(/I want to sell on TikTok/)
+    .fill('sell on tiktok birthday song make a logo write an email');
+  await page.getByRole('button', { name: /Find my tool/ }).click();
+  await expect(page.getByText(/For this need:/)).toHaveCount(4);
+});
+
+test('media lab sentence finder opens remaining sections', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const box = page.getByPlaceholder(/vidio ku kegedean/);
+  const find = async (sentence: string, chip: RegExp, target: string) => {
+    await box.fill(sentence);
+    await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+    await page.getByRole('button', { name: chip }).first().click();
+    await expect(page.locator(target)).toBeFocused();
+  };
+  await find('file banyak mau diproses sekaligus', /Antrean Banyak File/,
+    '#media-panel-batch-queue');
+  await find('cek vidio sebelum posting dong', /Periksa Hasil Sebelum Posting/,
+    '#media-panel-review-result');
+  await find('vidio kecil di pojok buat reaction', /PiP \(video kecil di pojok\)/,
+    '#media-panel-merge-video');
+  await find('podcast jadi vidio buat youtube', /Audiogram/,
+    '#media-panel-merge-video');
+  await find('siapa yang ngomong di rekaman ini', /Transkripsi \+ Label Pembicara/,
+    '#media-panel-smart-crop');
+  await find('subtitle telat setengah detik', /Geser Waktu Subtitle/,
+    '#media-panel-shift-subtitle');
+  await find('tambah musik latar buat vidio ini', /Musik latar untuk video/,
+    '#media-panel-background-music');
+});
+
+test('media lab remaining sections finder works in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const box = page.getByPlaceholder(/my video is too big/);
+  const find = async (sentence: string, chip: RegExp, target: string) => {
+    await box.fill(sentence);
+    await page.getByRole('button', { name: /Find the operation/ }).click();
+    await page.getByRole('button', { name: chip }).first().click();
+    await expect(page.locator(target)).toBeFocused();
+  };
+  await find('process many files at once', /Batch Queue|Many Files/,
+    '#media-panel-batch-queue');
+  await find('who is speaking in this recording', /Speaker Labels/,
+    '#media-panel-smart-crop');
+  await find('subtitles out of sync', /Shift Subtitle/,
+    '#media-panel-shift-subtitle');
+});

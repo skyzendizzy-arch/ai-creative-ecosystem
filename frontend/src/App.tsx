@@ -317,7 +317,7 @@ function NeedFinder({ go }: { go: Go }) {
   return (
     <div className="panel need-finder">
       <h3>🧭 {L('Ceritakan kebutuhanmu, kami carikan tool-nya')}</h3>
-      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua-tiga kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig".')}</p>
+      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua sampai empat kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig logo toko".')}</p>
       <div className="actions wrap">
         <input className="grow" value={sentence}
                placeholder={L('Mis. aku mau jualan di tiktok…')}
@@ -1488,6 +1488,42 @@ function MediaPage() {
     'panel:bpm': {
       label: L('Deteksi BPM'),
       targetId: 'media-panel-tools' },
+    // Bagian tersisa (v5.31.0): antrean, periksa hasil, PiP,
+    // ekstrak frame, sebelum/sesudah, audiogram, label pembicara,
+    // geser subtitle, potong per menit, musik latar, probe.
+    'panel:batch-queue': {
+      label: L('Antrean Banyak File'),
+      targetId: 'media-panel-batch-queue' },
+    'panel:review-result': {
+      label: L('Periksa Hasil Sebelum Posting'),
+      targetId: 'media-panel-review-result' },
+    'panel:pip': {
+      label: L('PiP (video kecil di pojok)'),
+      targetId: 'media-panel-merge-video' },
+    'panel:extract-frames': {
+      label: L('Ekstrak frame (ZIP JPG)'),
+      targetId: 'media-panel-merge-video' },
+    'panel:before-after': {
+      label: L('Sebelum/Sesudah (2 gambar)'),
+      targetId: 'media-panel-merge-video' },
+    'panel:audiogram': {
+      label: L('Audiogram (audio+gambar) & Unduh'),
+      targetId: 'media-panel-merge-video' },
+    'panel:speaker-labels': {
+      label: L('Transkripsi + Label Pembicara'),
+      targetId: 'media-panel-smart-crop' },
+    'panel:shift-subtitle': {
+      label: L('Geser Waktu Subtitle (detik) & Unduh SRT+VTT'),
+      targetId: 'media-panel-shift-subtitle' },
+    'panel:split-60': {
+      label: L('Potong per 60 detik (ZIP)'),
+      targetId: 'media-panel-merge-video' },
+    'panel:background-music': {
+      label: L('Musik latar untuk video (file utama = video, file ini = musik)'),
+      targetId: 'media-panel-background-music' },
+    'panel:probe': {
+      label: L('Probe Media'),
+      targetId: 'media-panel-main' },
   };
   const openPanelSuggestion = (opId: string) => {
     const panel = panelSuggestions[opId];
@@ -2076,7 +2112,8 @@ function MediaPage() {
       <h1 className="page-title">{t('mediaLab')}</h1>
       <p className="muted">{L('Ubah video, audio, dan gambar langsung di perangkat Anda — tanpa unggah ke internet, tanpa biaya. Caranya 3 langkah:')}<strong> 1)</strong>{L(' pilih file, ')}<strong>2)</strong>{L(' pilih mau diapakan, ')}<strong>3)</strong>{L(' klik "Proses & Unduh Hasil".')}</p>
       {error && <div className="banner warn">{error}</div>}
-      <div className="panel">
+      <div className={`panel${focusedPanel === 'panel:probe' ? ' focused-panel' : ''}`}
+           id="media-panel-main" tabIndex={-1}>
         <label className="field"><span>{L('File video / audio / gambar / PDF')}</span>
           <input type="file" accept="video/*,audio/*,image/*,application/pdf,.pdf"
                  onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
@@ -2131,16 +2168,18 @@ function MediaPage() {
         {visibleOps.length === 0 &&
           <p className="muted">{L('Tidak ada operasi yang cocok. Coba kata lain, mis. "video", "audio", atau "gambar".')}</p>}
         <div className="actions">
-          <button className="btn" disabled={busy || !file} onClick={runProbe}>{L('Probe Media')}</button>
+          <button className="btn" id="media-panel-probe" disabled={busy || !file} onClick={runProbe}>{L('Probe Media')}</button>
           <button className="btn" disabled={busy || !file} onClick={runAnalyze}>{L('Analisis Hening & Adegan')}</button>
           <button className="btn primary" disabled={busy || !file} onClick={runConvert}>
             {busy ? L('Memproses…') : L('Proses & Unduh Hasil')}</button>
         </div>
         {probe && <pre className="prompt-box">{probe}</pre>}
       </div>
-      <BatchQueue operation={operation}
+      <BatchQueue focused={focusedPanel === 'panel:batch-queue'}
+                  operation={operation}
                   operationLabel={opLabel(operation, operations.find(([v]) => v === operation)?.[1] ?? operation)} />
-      <ReviewPanel file={file} />
+      <ReviewPanel file={file}
+                   focused={focusedPanel === 'panel:review-result'} />
       <div className={`panel${focusedPanel === 'panel:transcription' ? ' focused-panel' : ''}`}
            id="media-panel-transcription" tabIndex={-1}>
         <h3>{L('Transkripsi & Subtitle Lokal (Whisper)')}</h3>
@@ -2181,7 +2220,7 @@ function MediaPage() {
           {busy ? L('Memproses…') : L('Ekstrak Teks + Ringkas PDF')}</button>
         {pdfText && <pre className="prompt-box">{pdfText}</pre>}
       </div>
-      <div className={`panel${['panel:bpm', 'panel:burn-caption', 'panel:trim-segment', 'panel:merge-video', 'panel:meme', 'panel:quote-card', 'panel:slideshow', 'panel:collage'].includes(focusedPanel) ? ' focused-panel' : ''}`}
+      <div className={`panel${['panel:bpm', 'panel:burn-caption', 'panel:trim-segment', 'panel:merge-video', 'panel:meme', 'panel:quote-card', 'panel:slideshow', 'panel:collage', 'panel:shift-subtitle', 'panel:pip', 'panel:extract-frames', 'panel:before-after', 'panel:audiogram', 'panel:split-60', 'panel:background-music'].includes(focusedPanel) ? ' focused-panel' : ''}`}
            id="media-panel-tools" tabIndex={-1}>
         <h3>BPM Analyzer & Caption Burn-in</h3>
         <p className="muted">{L('Deteksi tempo audio lokal (estimasi DSP klasik), dan bakar subtitle SRT ke piksel video agar caption tampil di semua platform.')}</p>
@@ -2194,7 +2233,8 @@ function MediaPage() {
             placeholder={'1\n00:00:00,000 --> 00:00:02,000\nHalo dunia'} /></label>
         <button className="btn primary" id="media-panel-burn-caption" disabled={busy || !file || !srtText.includes('-->')}
           onClick={runBurn}>{busy ? L('Memproses…') : L('Bakar Caption ke Video & Unduh')}</button>
-        <div className="row">
+        <div className={`row${focusedPanel === 'panel:shift-subtitle' ? ' focused-panel' : ''}`}
+             id="media-panel-shift-subtitle" tabIndex={-1}>
           <input type="number" step="0.1" value={shiftSec}
                  onChange={(e) => setShiftSec(e.target.value)}
                  style={{ maxWidth: 110 }} />
@@ -2227,26 +2267,26 @@ function MediaPage() {
             <button className="btn" disabled={busy || !file}
               onClick={runTrim}>{L('Potong & Unduh')}</button>
           </div></div>
-        <div className={`field${['panel:merge-video', 'panel:meme', 'panel:quote-card'].includes(focusedPanel) ? ' focused-panel' : ''}`}
+        <div className={`field${['panel:merge-video', 'panel:meme', 'panel:quote-card', 'panel:pip', 'panel:extract-frames', 'panel:before-after', 'panel:audiogram', 'panel:split-60'].includes(focusedPanel) ? ' focused-panel' : ''}`}
                id="media-panel-merge-video" tabIndex={-1}><span>{L('Gabung dengan video kedua (file di atas + file ini, hasil 720p)')}</span>
           <div className="row">
             <input type="file" accept="video/*"
                    onChange={(e) => setSecondFile(e.target.files?.[0] ?? null)} />
             <button className="btn" disabled={busy || !file || !secondFile}
               onClick={runMerge}>{L('Gabung & Unduh')}</button>
-            <button className="btn" disabled={busy || !file || !secondFile}
+            <button className="btn" id="media-panel-pip" disabled={busy || !file || !secondFile}
               onClick={runPip}>{L('PiP (video kecil di pojok)')}</button>
-            <button className="btn" disabled={busy || !file}
+            <button className="btn" id="media-panel-extract-frames" disabled={busy || !file}
               onClick={runFrames}>{L('Ekstrak frame (ZIP JPG)')}</button>
-            <button className="btn" disabled={busy || !file}
+            <button className="btn" id="media-panel-split-60" disabled={busy || !file}
               onClick={runSplit}>{L('Potong per 60 detik (ZIP)')}</button>
             <button className="btn" id="media-panel-meme" disabled={busy || !file}
               onClick={runMeme}>{L('Teks Meme (atas/bawah)')}</button>
-            <button className="btn" disabled={busy || !file || !secondFile}
+            <button className="btn" id="media-panel-before-after" disabled={busy || !file || !secondFile}
               onClick={runCompare}>{L('Sebelum/Sesudah (2 gambar)')}</button>
             <button className="btn" id="media-panel-quote-card" disabled={busy}
               onClick={runQuoteCard}>{L('Kartu Kutipan 1080×1080')}</button>
-            <button className="btn" disabled={busy || !file || !secondFile}
+            <button className="btn" id="media-panel-audiogram" disabled={busy || !file || !secondFile}
               onClick={runAudiogram}>{L('Audiogram (audio+gambar) & Unduh')}</button>
           </div></div>
         <div className={`field${['panel:slideshow', 'panel:collage'].includes(focusedPanel) ? ' focused-panel' : ''}`}
@@ -2259,7 +2299,8 @@ function MediaPage() {
             <button className="btn" disabled={busy || !slideFiles || slideFiles.length < 2}
               onClick={runCollage}>{L('Buat Kolase Grid')}</button>
           </div></div>
-        <label className="field"><span>{L('Musik latar untuk video (file utama = video, file ini = musik)')}</span>
+        <label className={`field${focusedPanel === 'panel:background-music' ? ' focused-panel' : ''}`}
+               id="media-panel-background-music" tabIndex={-1}><span>{L('Musik latar untuk video (file utama = video, file ini = musik)')}</span>
           <div className="row">
             <input type="file" accept="audio/*"
                    onChange={(e) => setSecondFile(e.target.files?.[0] ?? null)} />
@@ -2315,7 +2356,7 @@ function MediaPage() {
         <p className="muted">{L('Crop vertikal 9:16 mengikuti posisi wajah (deteksi klasik OpenCV; tanpa wajah = tengah frame). Label pembicara adalah estimasi dari pitch suara, bukan diarization AI — terbaik bila suara pembicara berbeda jelas.')}</p>
         <div className="actions wrap">
           <button className="btn primary" disabled={busy || !file} onClick={runSmartCrop}>{L('Smart Crop 9:16 & Unduh')}</button>
-          <button className="btn" disabled={busy || !file} onClick={runDiarize}>{L('Transkripsi + Label Pembicara')}</button>
+          <button className="btn" id="media-panel-speaker-labels" disabled={busy || !file} onClick={runDiarize}>{L('Transkripsi + Label Pembicara')}</button>
         </div>
         {speakerText && <pre className="prompt-box">{speakerText}</pre>}
       </div>
