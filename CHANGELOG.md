@@ -5,6 +5,81 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.27.0] - 2026-12-19
+
+### Added
+- Tool paham bahasa pengguna, tahap kedua. Di Beranda ada panel
+  "🧭 Ceritakan kebutuhanmu, kami carikan tool-nya": pengguna
+  menulis kalimat kebutuhan bebas apa adanya — santai, singkatan,
+  salah ketik ringan, campuran Indonesia-Inggris, atau English
+  ("aku mau jualan di tiktok", "pengen bikin lagu buat ultah
+  pacar", "vidio panjangku mau dipotong jadi klip", "cut my long
+  video into clips") — lalu aplikasi menyarankan tool yang relevan
+  dengan alasan singkat bahasa awam (id/en) yang bisa diklik menuju
+  tool-nya. Saran berasal dari aturan tetap di
+  `frontend/src/awam.ts` dan dilabeli jujur bukan AI; kalimat yang
+  belum terbaca diberi contoh kalimat yang bisa diklik, bukan jalan
+  buntu. Tool yang dilewati pemilik tidak disarankan.
+- Penafsiran masukan tool lokal yang lebih dalam
+  (`backend/app/local_tools.py`), tetap aturan tetap berlabel bukan
+  AI dan menyatakan "Saya pahami maksudmu: ..." / "I understand you
+  mean: ...": Chord Progression Assistant paham solmisasi
+  Indonesia dan variasi nama kunci ("la minor", "do mayor", "fis
+  minor", "bes mayor", "a minor", "Am", "kunci G") dan suasana
+  santai ("galau" mendahulukan progresi melankolis, "santai
+  akustik", "romantis"); Color Palette Generator paham nama warna
+  dan suasana ("biru pastel", "dongker", "hangat dan ceria",
+  "elegan") sambil tetap mempertahankan warna HEX eksplisit
+  pengguna; Hashtag Generator mengabaikan kata pengisi santai
+  ("bikinin hasteg buat ... yg lucu2 dong" menghasilkan hashtag
+  dari topiknya); ikon SVG paham kata sehari-hari (daun, petir,
+  keranjang belanja, dll.); Summarizer paham permintaan panjang
+  ("ringkas singkat saja" vs "detail/lengkap").
+- Kamus sinonim pencarian tool/operasi diperluas dengan contoh
+  tulisan awam nyata ("rangkumin artikel" → AI Summarizer, "lagu
+  ultah" → AI Songwriter, "jualan olshop", "terjemahin" → AI
+  Translator, "akor gitar", "warna pastel"). Tes baru: 6 tes
+  backend di `backend/tests/test_bahasa_pengguna.py` + 5 E2E
+  (saran tool id/en, kalimat tak terbaca, tool lokal awam, sinonim
+  pencarian). Detail dan sisa jujur di `docs/BAHASA_PENGGUNA.md`.
+
+## [5.26.0] - 2026-12-19
+
+### Added
+- Tool paham bahasa pengguna, tahap pertama (koreksi makna "bahasa
+  awam" dari Sky: penggunanya yang harus dipahami, bukan hanya teks
+  antarmuka yang disederhanakan). Skill Engine kini mengajarkan
+  model menafsirkan brief santai, singkatan, salah ketik ringan,
+  campuran Indonesia-Inggris, dan brief samar — menyatakan
+  "Saya pahami maksudmu: ..." bila samar, tanpa pernah mengarang
+  spesifikasi/harga/klaim produk. Pencarian 92 tools dan operasi
+  Media Lab memahami kata awam dan typo ringan (mis. "bikin vidio
+  pendek", "hilangin background", "caption ig", "hasteg",
+  "bikin vidio tegak") lewat aturan tetap di `frontend/src/awam.ts`.
+  Tombol "🧭 Bantu periksa tulisanku" di halaman tool mengenali
+  apakah brief sudah menyebut untuk siapa, gaya, tujuan, platform,
+  dan panjang/durasi, lalu menyarankan yang belum terbaca — aturan
+  tetap berlabel bukan AI, tulisan pengguna tidak diubah, tidak ada
+  isi yang dikarang. Prinsip, contoh yang diuji, dan tahap
+  berikutnya di `docs/BAHASA_PENGGUNA.md`; tes baru
+  `backend/tests/test_bahasa_pengguna.py` + 2 E2E.
+
+## [5.25.0] - 2026-12-19
+
+### Added
+- Pengingat cadangan seri di panel Cadangan Seri halaman Video
+  Pendek: saat cadangan satu file diunduh atau diimpor, halaman
+  mencatat waktu dan ringkasan isinya (jumlah preset, catatan
+  episode, tanda posting) di browser ini. Bila data seri berubah
+  sejak itu — atau belum pernah dicadangkan — halaman menampilkan
+  pengingat bahasa awam (Bahasa Indonesia dan English) berisi
+  jumlah data yang hanya tersimpan di browser ini, lengkap dengan
+  tombol "Unduh Cadangan Sekarang". Bila isinya masih sama, halaman
+  menyatakan cadangan terakhir masih berlaku; bila belum ada data
+  seri sama sekali, pengingat tidak tampil. Ini pengingat di dalam
+  halaman, bukan notifikasi di luar aplikasi, dan dinyatakan
+  apa adanya di teksnya.
+
 ## [5.24.0] - 2026-12-19
 
 ### Added

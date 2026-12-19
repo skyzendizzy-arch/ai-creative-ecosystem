@@ -393,6 +393,56 @@ function storePresets(presets: SeriesPreset[]): boolean {
 }
 
 /**
+ * Mark of the last one-file series backup downloaded (or imported)
+ * in this browser: when, and a fingerprint of what it contained.
+ * The page compares it with the series data as it is now and
+ * reminds the user — inside this page only, never as a
+ * notification outside the app — when presets, episode records,
+ * or posted markers have changed since, so they do not forget to
+ * back up before browser data is cleared.
+ */
+const BACKUP_MARK_KEY = 'ace-video-pendek-cadangan-terakhir';
+
+interface BackupMark {
+  at: number; presets: number; episodes: number; posted: number;
+  fingerprint: string;
+}
+
+function seriesFingerprint(presets: SeriesPreset[],
+  history: RenderHistoryItem[]): string {
+  return JSON.stringify([
+    presets.map((p) => [p.name, p.episodeNext, p.scheduleNote ?? '']),
+    history.map((h) => [h.title, h.createdAt, h.postedAt ?? 0,
+      h.presetName ?? '']),
+  ]);
+}
+
+function loadBackupMark(): BackupMark | null {
+  try {
+    const raw = JSON.parse(
+      localStorage.getItem(BACKUP_MARK_KEY) ?? 'null') as
+      Partial<BackupMark> | null;
+    if (!raw || !Number.isFinite(raw.at)
+      || typeof raw.fingerprint !== 'string') return null;
+    return {
+      at: raw.at as number,
+      presets: Number(raw.presets) || 0,
+      episodes: Number(raw.episodes) || 0,
+      posted: Number(raw.posted) || 0,
+      fingerprint: raw.fingerprint,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function storeBackupMark(mark: BackupMark): void {
+  try {
+    localStorage.setItem(BACKUP_MARK_KEY, JSON.stringify(mark));
+  } catch { /* reminder simply stays; nothing else breaks */ }
+}
+
+/**
  * Placement preview for the caption band, shown in Langkah 1 before
  * rendering. It is only a placement sketch on a plain frame — the
  * real video uses the user's own images — and it moves/resizes the
@@ -601,6 +651,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [historyFilter, setHistoryFilter] = useState('');
   const [summaryImportNote, setSummaryImportNote] = useState('');
   const [backupNote, setBackupNote] = useState('');
+  const [backupMark, setBackupMark] = useState<BackupMark | null>(null);
   const [seriesNote, setSeriesNote] = useState('');
   const [presets, setPresets] = useState<SeriesPreset[]>([]);
   const [activePresetName, setActivePresetName] = useState('');
@@ -629,6 +680,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     loadRenderHistory().then(setHistory)
       .catch(() => setHistoryPersistent(false));
     setPresets(loadPresets());
+    setBackupMark(loadBackupMark());
   }, []);
 
   // The title that actually lands on the video. The episode marker is
@@ -1450,6 +1502,21 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     return { restored, skipped, markerFilled };
   };
 
+  /** Remember that the series data as it stands now is backed up,
+   * so the reminder only returns when something changes again. */
+  const markBackedUp = (presetList: SeriesPreset[],
+    hist: RenderHistoryItem[]) => {
+    const mark: BackupMark = {
+      at: Date.now(),
+      presets: presetList.length,
+      episodes: hist.length,
+      posted: hist.filter((h) => h.postedAt).length,
+      fingerprint: seriesFingerprint(presetList, hist),
+    };
+    storeBackupMark(mark);
+    setBackupMark(mark);
+  };
+
   /**
    * One-file backup of everything series-related that lives in
    * this browser: every saved preset, the recipe currently on
@@ -1491,6 +1558,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     a.download = 'cadangan-seri-video-pendek.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
+    markBackedUp(presets, history);
     setBackupNote(
       Lf('Cadangan satu file diunduh: {0} preset, ', backupPresets.length)
       + L('resep yang sedang tampil, dan ')
@@ -1599,6 +1667,10 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     }
     const { restored, skipped, markerFilled } =
       await restoreEpisodes(episodes);
+    // What just came back from the file counts as backed up; the
+    // reminder returns only when the data changes again.
+    markBackedUp(merged,
+      await loadRenderHistory().catch(() => history));
     setBackupNote(
       Lf('Cadangan seri diimpor: {0} preset ditambahkan', presetsAdded)
       + (presetsRenamed
@@ -1621,6 +1693,20 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       + L('cadangan — pilih gambar dan suaramu lagi di Langkah 2 ')
       + L('sebelum render berikutnya.'));
   };
+
+  // Backup reminder: shown only when there is series data worth
+  // keeping and it differs from the last backup downloaded or
+  // imported in this browser. With no data at all it stays quiet.
+  const postedCount = history.filter((h) => h.postedAt).length;
+  const hasSeriesData = presets.length > 0 || history.length > 0;
+  const backupStale = hasSeriesData && (!backupMark
+    || backupMark.fingerprint
+      !== seriesFingerprint(presets, history));
+  const backupMarkDate = backupMark
+    ? new Date(backupMark.at).toLocaleDateString(
+      currentLang() === 'en' ? 'en-GB' : 'id-ID',
+      { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
 
   const checkLabels = [
     L('Saya sudah membaca naskahnya — tidak ada harga, spesifikasi, atau janji yang saya karang.'),
@@ -1763,6 +1849,21 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       <div className="panel">
         <h3>{L('Cadangan Seri — satu file untuk semuanya')}</h3>
         <p className="muted small">{L('Unduh satu file berisi semua preset serimu, resep yang sedang tampil, dan catatan episode (judul, seri, tanda posting, teks posting). Di perangkat atau browser lain, impor file itu sekali dan semuanya pulih. Gambar, suara rekaman, dan file video hasil render tidak ikut cadangan ini — file videonya simpan sendiri. File preset, resep, dan ringkasan lama tetap bisa diimpor lewat tombolnya masing-masing.')}</p>
+        {backupStale && (
+          <div className="banner warn" role="status">
+            <strong>{L('Pengingat cadangan: ')}</strong>
+            {backupMark
+              ? Lf('data serimu berubah sejak cadangan terakhir diunduh pada {0} — sekarang ada ', backupMarkDate)
+              : L('data serimu belum pernah dicadangkan dari browser ini — sekarang ada ')}
+            {Lf('{0} preset, {1} catatan episode, dan {2} tanda posting', presets.length, history.length, postedCount)}
+            {L(' yang hanya tersimpan di browser ini. Unduh cadangannya sekarang supaya tidak hilang bila data browser dibersihkan. Pengingat ini hanya tampil di halaman ini, bukan notifikasi di luar aplikasi.')}
+            {' '}
+            <button className="btn small" onClick={downloadSeriesBackup}>{L('Unduh Cadangan Sekarang')}</button>
+          </div>
+        )}
+        {!backupStale && backupMark && hasSeriesData && (
+          <p className="muted small">{Lf('Cadangan terakhirmu diunduh pada {0} dan isinya masih sama dengan data seri sekarang — belum perlu cadangan baru.', backupMarkDate)}</p>
+        )}
         <div className="actions wrap">
           <button className="btn small" onClick={downloadSeriesBackup}>{L('Unduh Cadangan Seri (Satu File)')}</button>
           <label className="btn small file-btn">{L('Impor Cadangan Seri')}<input type="file" accept="application/json" hidden

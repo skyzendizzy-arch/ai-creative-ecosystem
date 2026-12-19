@@ -930,6 +930,43 @@ test('one-file series backup restores preset, recipe, and episode records', asyn
     { hasText: 'Seri Cadangan' })).toHaveCount(1);
 });
 
+test('backup reminder appears only when series data is not backed up', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  // No series data yet: the reminder stays quiet.
+  await expect(page.getByText(/Pengingat cadangan/)).toHaveCount(0);
+  // Saving a preset creates data that has never been backed up.
+  await page.getByLabel(/Nama preset/).fill('Seri Pengingat');
+  await page.getByRole('button', { name: /Simpan Preset/ }).click();
+  await expect(page.getByText(/Pengingat cadangan/)).toBeVisible();
+  await expect(page.getByText(/belum pernah dicadangkan/)).toBeVisible();
+  await expect(page.getByText(/1 preset, 0 catatan episode/))
+    .toBeVisible();
+  await expect(page.getByText(/bukan notifikasi di luar aplikasi/))
+    .toBeVisible();
+  // Downloading from the reminder itself clears it.
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Unduh Cadangan Sekarang/ })
+    .click();
+  await downloadPromise;
+  await expect(page.getByText(/Pengingat cadangan/)).toHaveCount(0);
+  await expect(page.getByText(/masih sama dengan data seri sekarang/))
+    .toBeVisible();
+  // New data after the backup brings the reminder back.
+  await page.getByLabel(/Nama preset/).fill('Seri Kedua');
+  await page.getByRole('button', { name: /Simpan Preset/ }).click();
+  await expect(page.getByText(/berubah sejak cadangan terakhir/))
+    .toBeVisible();
+  await expect(page.getByText(/2 preset, 0 catatan episode/))
+    .toBeVisible();
+  // The reminder speaks English in English mode.
+  await page.evaluate(() => localStorage.setItem('ace-lang', 'en'));
+  await page.reload();
+  await page.getByRole('button', { name: /Short Video/ }).first().click();
+  await expect(page.getByText(/Backup reminder/)).toBeVisible();
+  await expect(page.getByText(/Download Backup Now/)).toBeVisible();
+});
+
 test('audit: tool page fits a 360px phone without sideways scroll', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
@@ -961,6 +998,114 @@ test('audit: media tool directs to Media Lab instead of inventing results', asyn
   await page.getByRole('button', { name: /Buat Hasilnya/ }).first().click();
   await expect(page.getByText('Olah file-mu di Media Lab')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Brief-mu tersimpan di Riwayat')).toBeVisible();
+});
+
+test('search understands casual words, abbreviations, and light typos', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  const search = page.getByPlaceholder(/Cari 92 tools/);
+  await search.fill('bikin vidio pendek');
+  await expect(page.getByText('Long Video to Short Video').first())
+    .toBeVisible();
+  await search.fill('hilangin background');
+  await expect(page.getByText('Image Background Remover').first())
+    .toBeVisible();
+  await search.fill('caption ig');
+  await expect(page.getByText('AI Caption Generator').first())
+    .toBeVisible();
+  await search.fill('hasteg');
+  await expect(page.getByText('AI Hashtag Generator').first())
+    .toBeVisible();
+  // Media Lab operation search speaks the same casual language.
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await page.getByPlaceholder(/Ketik kata kunci/).fill('bikin vidio tegak');
+  await expect(page.locator('option', { hasText: /vertikal 9:16/ }))
+    .toHaveCount(1);
+});
+
+test('brief check reads casual writing and suggests what is missing', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('caption ig');
+  await page.getByText('AI Caption Generator').first().click();
+  await page.locator('textarea').first()
+    .fill('bikinin caption buat jualan kopi dong, yg lucu2 aja');
+  await page.getByRole('button', { name: /Bantu periksa tulisanku/ })
+    .click();
+  await expect(page.getByText(/Pemahaman dari tulisanmu/)).toBeVisible();
+  await expect(page.getByText(/aturan tetap, bukan AI/)).toBeVisible();
+  await expect(page.getByText(/Gaya\/bahasa — sudah kamu sebutkan/))
+    .toBeVisible();
+  await expect(page.getByText(/[Mm]au diposting di mana/)).toBeVisible();
+  await expect(page.getByText(/tulisanmu tidak diubah/)).toBeVisible();
+});
+
+test('home suggests tools from a free-form need sentence', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  await box.fill('aku mau jualan di tiktok');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText('Affiliate Caption Generator').first()).toBeVisible();
+  await expect(page.getByText(/Caption jualan yang siap posting/)).toBeVisible();
+  await expect(page.getByText(/aturan tetap.*bukan AI/)).toBeVisible();
+  // Santai + typo tetap terbaca, saran bisa diklik menuju tool-nya.
+  await box.fill('vidio panjangku mau dipotong jadi klip');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await page.getByText('Long Video to Short Video').first().click();
+  await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first())
+    .toBeVisible();
+});
+
+test('home need finder helps instead of dead-ending', async ({ page }) => {
+  await page.goto('/');
+  await page.getByPlaceholder(/aku mau jualan di tiktok/).fill('asdf qwer zxcv');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Belum terbaca maksudnya/)).toBeVisible();
+  // Contoh kalimat bisa diklik dan langsung memberi saran.
+  await page.getByRole('button', { name: /pengen bikin lagu buat ultah pacar/ }).click();
+  await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
+});
+
+test('home need finder works in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByPlaceholder(/I want to sell on TikTok/)
+    .fill('cut my long video into clips');
+  await page.getByRole('button', { name: /Find my tool/ }).click();
+  await expect(page.getByText('Long Video to Short Video').first()).toBeVisible();
+  await expect(page.getByText(/fixed rules.*not AI/)).toBeVisible();
+});
+
+test('local tools understand casual key and color words', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  const search = page.getByPlaceholder(/Cari 92 tools/);
+  await search.fill('akor gitar');
+  await page.getByText('Chord Progression Assistant').first().click();
+  await page.locator('textarea').first().fill('akor gitar la minor yg galau');
+  await page.getByRole('button', { name: /Buat Hasilnya/ }).first().click();
+  await expect(page.locator('body')).toContainText('kunci A minor', { timeout: 15_000 });
+  await expect(page.locator('body')).toContainText('Saya pahami maksudmu');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  await search.fill('warna pastel');
+  await page.getByText('Color Palette Generator').first().click();
+  await page.locator('textarea').first().fill('warna biru pastel buat logo toko');
+  await page.getByRole('button', { name: /Buat Hasilnya/ }).first().click();
+  await expect(page.locator('body')).toContainText('Saya pahami maksudmu: biru, pastel/lembut', { timeout: 15_000 });
+});
+
+test('search understands more everyday words', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  const search = page.getByPlaceholder(/Cari 92 tools/);
+  await search.fill('rangkumin artikel');
+  await expect(page.getByText('AI Summarizer').first()).toBeVisible();
+  await search.fill('lagu ultah');
+  await expect(page.getByText('AI Songwriter').first()).toBeVisible();
+  await search.fill('jualan olshop');
+  await expect(page.getByText('Product Description Generator').first()).toBeVisible();
+  await search.fill('terjemahin');
+  await expect(page.getByText('AI Translator').first()).toBeVisible();
 });
 
 test('english mode covers the main pages without Indonesian leftovers', async ({ page }) => {

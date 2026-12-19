@@ -7,6 +7,7 @@ import {
 import { Markdown } from './markdown';
 import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
+import { analyzeBrief, matchesAwam, suggestTools, type ToolSuggestion } from './awam';
 
 const studios = catalogData.studios as Studio[];
 const tools = catalogData.tools as unknown as Tool[];
@@ -295,6 +296,66 @@ function QuickUtilities() {
   );
 }
 
+// Saran tool dari kalimat kebutuhan bebas (v5.27.0): pengguna
+// menulis apa adanya, aturan tetap (bukan AI) menyarankan tool.
+function NeedFinder({ go }: { go: Go }) {
+  const [sentence, setSentence] = useState('');
+  const [results, setResults] = useState<ToolSuggestion[] | null>(null);
+  const examples = [
+    'aku mau jualan di tiktok',
+    'pengen bikin lagu buat ultah pacar',
+    'vidio panjangku mau dipotong jadi klip',
+    'bingung mau bikin konten apa',
+  ];
+  const run = (text: string) => {
+    setSentence(text);
+    setResults(suggestTools(text, new Set(tools.map((tool) => tool.id))));
+  };
+  return (
+    <div className="panel need-finder">
+      <h3>🧭 {L('Ceritakan kebutuhanmu, kami carikan tool-nya')}</h3>
+      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh.')}</p>
+      <div className="actions wrap">
+        <input className="grow" value={sentence}
+               placeholder={L('Mis. aku mau jualan di tiktok…')}
+               onChange={(e) => setSentence(e.target.value)}
+               onKeyDown={(e) => { if (e.key === 'Enter') run(sentence); }} />
+        <button className="btn primary" onClick={() => run(sentence)}>
+          {L('Carikan tool-nya')}</button>
+      </div>
+      <div className="filters">
+        {examples.map((ex) => (
+          <button key={ex} className="chip" onClick={() => run(L(ex))}>
+            “{L(ex)}”</button>))}
+      </div>
+      {results !== null && results.length > 0 && (
+        <>
+          <div className="tool-grid">
+            {results.map((s) => {
+              const tool = toolOf(s.toolId);
+              if (!tool) return null;
+              const studio = studioOf(tool.studio);
+              return (
+                <button key={s.toolId} className="tool-card"
+                        onClick={() => go({ kind: 'tool', id: tool.id })}
+                        style={{ '--accent': studio?.color } as React.CSSProperties}>
+                  <div className="tool-card-top">
+                    <span className="studio-chip">{studio?.icon} {studio?.name}</span>
+                    <span className={`mode-badge ${tool.execution_mode}`}>{MODE_LABEL[tool.execution_mode]}</span>
+                  </div>
+                  <h3>{tool.name}</h3>
+                  <p>{currentLang() === 'en' ? s.reasonEn : s.reasonId}</p>
+                </button>);
+            })}
+          </div>
+          <p className="muted small">{L('Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI, dan tidak ada yang dikarang.')}</p>
+        </>)}
+      {results !== null && results.length === 0 && (
+        <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan mau membuat apa, atau klik salah satu contoh ini:')}</p>)}
+    </div>
+  );
+}
+
 function Dashboard({ go }: { go: Go }) {
   const [system, setSystem] = useState<Record<string, unknown> | null>(null);
   const [apiUrlInput, setApiUrlInput] = useState(
@@ -337,6 +398,8 @@ function Dashboard({ go }: { go: Go }) {
                <span>{L('model Ollama terdeteksi')}</span></div>
         </div>
       </div>
+
+      <NeedFinder go={go} />
 
       {system && !ollama?.available && (
         <div className="banner info">
@@ -443,7 +506,8 @@ function Explore({ go, query }: { go: Go; query: string }) {
   const filtered = useMemo(() => tools.filter((t) =>
     (studio === 'all' || t.studio === studio) &&
     (mode === 'all' || t.execution_mode === mode) &&
-    (`${t.name} ${t.description} ${t.description_en ?? ''}`.toLowerCase().includes(query.toLowerCase()))),
+    matchesAwam(query,
+      `${t.name} ${t.id} ${t.studio} ${t.description} ${t.description_en ?? ''} ${t.deliverable} ${t.deliverable_en ?? ''}`)),
   [studio, mode, query]);
   return (
     <section>
@@ -508,6 +572,8 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
   const [error, setError] = useState('');
   const [promptPreview, setPromptPreview] = useState('');
   const [notice, setNotice] = useState('');
+  const [briefCheck, setBriefCheck] = useState<
+    ReturnType<typeof analyzeBrief> | null>(null);
   const [isFav, setIsFav] = useState(() => {
     try { return (JSON.parse(localStorage.getItem('ace-fav-tools') ?? '[]') as string[]).includes(toolId); }
     catch { return false; }
@@ -616,6 +682,44 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
               )}
             </label>
           ))}
+          <div className="actions">
+            <button className="btn small" type="button" onClick={() => {
+              if (!(inputs.brief ?? '').trim()) {
+                setError(L('Isi dulu kolom brief / topik / bahan utamanya ya.'));
+                setBriefCheck(null);
+                return;
+              }
+              setError('');
+              setBriefCheck(analyzeBrief(inputs.brief ?? ''));
+            }}>{L('🧭 Bantu periksa tulisanku')}</button>
+            <span className="muted small">{L('Tulis saja dengan kata-katamu sendiri — santai, singkatan, campur Inggris juga boleh. Tool ini diajari menafsirkan maksudmu, bukan menuntut tulisan baku.')}</span>
+          </div>
+          {briefCheck && (
+            <div className="banner info" role="status">
+              <strong>{L('Pemahaman dari tulisanmu (aturan tetap, bukan AI):')}</strong>
+              <ul>
+                {briefCheck.map((c) => (
+                  <li key={c.key}>
+                    {c.found ? '✅ ' : '💡 '}
+                    {c.found ? L({
+                      audience: 'Untuk siapa — sudah kamu sebutkan.',
+                      style: 'Gaya/bahasa — sudah kamu sebutkan.',
+                      goal: 'Tujuan — sudah kamu sebutkan.',
+                      platform: 'Platform — sudah kamu sebutkan.',
+                      length: 'Panjang/durasi — sudah kamu sebutkan.',
+                    }[c.key]) : L({
+                      audience: 'Untuk siapa — belum terbaca. Ini untuk siapa? (mis. pemula, ibu-ibu, pekerja kantoran)',
+                      style: 'Gaya/bahasa — belum terbaca. Gayanya mau seperti apa? (mis. santai, lucu, formal)',
+                      goal: 'Tujuan — belum terbaca. Tujuannya apa? (mis. biar disimpan, biar orang beli)',
+                      platform: 'Platform — belum terbaca. Mau diposting di mana? (mis. TikTok, IG, YouTube)',
+                      length: 'Panjang/durasi — belum terbaca. Sepanjang apa? (mis. 30 detik, 200 kata)',
+                    }[c.key])}
+                  </li>
+                ))}
+              </ul>
+              <span className="muted small">{L('Pemeriksaan ini hanya mengenali kata penanda di tulisanmu — tulisanmu tidak diubah dan tidak ada isi yang dikarang. Kamu boleh langsung klik Buat Hasilnya; menambahkan yang belum terbaca biasanya membuat hasil lebih pas.')}</span>
+            </div>
+          )}
           <div className="actions">
             <button className="btn primary" disabled={busy} type="submit">
               {busy ? t('making') : t('makeResult')}</button>
@@ -1401,8 +1505,7 @@ function MediaPage() {
     return 'Audio';
   };
   const visibleOps = operations.filter(([value, label]) =>
-    `${label} ${opLabel(value, label)}`.toLowerCase()
-      .includes(opSearch.trim().toLowerCase()));
+    matchesAwam(opSearch, `${value} ${label} ${opLabel(value, label)}`));
   const upload = async (path: string, extra?: Record<string, string>) => {
     if (!file) { setError(L('Pilih file terlebih dahulu.')); return null; }
     const form = new FormData();

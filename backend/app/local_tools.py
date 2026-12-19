@@ -15,7 +15,9 @@ from collections import Counter
 
 STOPWORDS = set("""yang dan di ke dari untuk dengan adalah ini itu pada tidak akan atau juga
 saya anda kami kita mereka dia bisa ada dalam sebagai oleh karena saat sudah lebih sangat
-the a an and or of to in for with on is are be this that it as at by from your you we""".split())
+the a an and or of to in for with on is are be this that it as at by from your you we
+yg biar dong nih kak min tolong bikinin buatin bikin buat pengen pengin mau aja
+tolongin coba gimana cara please want need make hasteg hastag hashtag caption kapsyen""".split())
 
 
 def _en(inputs: dict) -> bool:
@@ -29,7 +31,8 @@ def _label(inputs: dict) -> str:
 
 
 def _keywords(text: str, limit: int = 24) -> list[str]:
-    words = re.findall(r"[a-zA-ZÀ-ÿ][a-zA-ZÀ-ÿ0-9]{2,}", text.lower())
+    words = [re.sub(r"\d+$", "", w) for w in
+             re.findall(r"[a-zA-ZÀ-ÿ][a-zA-ZÀ-ÿ0-9]{2,}", text.lower())]
     counts = Counter(w for w in words if w not in STOPWORDS)
     return [w for w, _ in counts.most_common(limit)]
 
@@ -80,17 +83,67 @@ def _contrast(hex_color: str) -> float:
     return round(1.05 / (lum + 0.05), 2)  # contrast vs white
 
 
+# Nama warna & suasana seperti yang ditulis pengguna awam (v5.27.0):
+# kata -> (hue derajat, saturasi, terang, label id, label en).
+COLOR_WORDS = [
+    (r"merah muda|pink", 330, 0.65, 0.72, "merah muda", "pink"),
+    (r"merah|red", 0, 0.72, 0.5, "merah", "red"),
+    (r"jingga|oranye|orange", 28, 0.85, 0.55, "jingga", "orange"),
+    (r"kuning|yellow", 48, 0.9, 0.55, "kuning", "yellow"),
+    (r"emas|gold|keemasan", 45, 0.75, 0.5, "emas", "gold"),
+    (r"hijau|green", 130, 0.5, 0.42, "hijau", "green"),
+    (r"tosca|teal|toska", 174, 0.6, 0.42, "tosca", "teal"),
+    (r"dongker|navy", 222, 0.65, 0.3, "biru dongker", "navy blue"),
+    (r"biru|blue", 212, 0.7, 0.52, "biru", "blue"),
+    (r"ungu|purple|violet", 268, 0.55, 0.55, "ungu", "purple"),
+    (r"cokelat|coklat|brown", 25, 0.5, 0.35, "cokelat", "brown"),
+    (r"hitam|black", 0, 0.08, 0.14, "hitam", "black"),
+    (r"putih|white", 0, 0.05, 0.95, "putih", "white"),
+    (r"abu|grey|gray", 220, 0.08, 0.55, "abu-abu", "grey"),
+]
+MOOD_WORDS = [
+    (r"pastel|lembut|soft", 0.38, 0.78, "pastel/lembut", "pastel/soft"),
+    (r"tenang|adem|sejuk|calm|cool", 0.42, 0.55, "tenang/sejuk", "calm/cool"),
+    (r"hangat|warm", 0.68, 0.55, "hangat", "warm"),
+    (r"ceria|semangat|cheerful|bright|cerah", 0.85, 0.58, "ceria/cerah", "cheerful/bright"),
+    (r"gelap|dark|misterius", 0.55, 0.32, "gelap", "dark"),
+    (r"elegan|mewah|elegant|luxury", 0.45, 0.42, "elegan", "elegant"),
+    (r"bumi|earthy|alami|natural", 0.42, 0.45, "warna bumi/alami", "earthy/natural"),
+    (r"neon|mencolok|bold|berani", 0.95, 0.55, "berani/mencolok", "bold"),
+]
+
+
 def palette(inputs: dict) -> str:
     brief = str(inputs.get("brief", ""))
+    en = _en(inputs)
     match = re.search(r"#([0-9a-fA-F]{6})", brief)
+    understood = []
     if match:
         h = match.group(1)
         r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
         hue, light, sat = colorsys.rgb_to_hls(r, g, b)
     else:
-        hue = int(hashlib.md5(brief.encode()).hexdigest()[:4], 16) / 0xFFFF
-        sat, light = 0.65, 0.5
-    en = _en(inputs)
+        low = brief.lower()
+        color = next((c for c in COLOR_WORDS if re.search(rf"\b(?:{c[0]})\b", low)), None)
+        moods = [m for m in MOOD_WORDS if re.search(rf"\b(?:{m[0]})\b", low)]
+        mood = moods[-1] if moods else None
+        if color:
+            hue, sat, light = color[1] / 360, color[2], color[3]
+            understood.append(color[5] if en else color[4])
+        else:
+            hue = int(hashlib.md5(brief.encode()).hexdigest()[:4], 16) / 0xFFFF
+            sat, light = 0.65, 0.5
+        if mood:
+            sat, light = mood[1], mood[2]
+            understood.extend(m[4] if en else m[3] for m in moods)
+            if not color and re.search(r"tenang|adem|sejuk|calm|cool", low):
+                hue = 195 / 360
+            if not color and re.search(r"hangat|warm|ceria|semangat|cheerful", low):
+                hue = 32 / 360
+            if not color and re.search(r"elegan|mewah|elegant|luxury", low):
+                hue = 45 / 360
+            if not color and re.search(r"bumi|earthy|alami|natural", low):
+                hue = 28 / 360
     role_names = (["Primary", "Secondary (analogous)", "Accent (complementary)",
                    "Dark neutral", "Light neutral"] if en else
                   ["Primer", "Sekunder (analog)", "Aksen (komplementer)",
@@ -105,13 +158,17 @@ def palette(inputs: dict) -> str:
         f"| {_contrast(_hsl_hex(h, s, l))}:1 vs {'white' if en else 'putih'} |"
         for name, h, s, l in roles)
     swatches = " ".join(_hsl_hex(h, s, l) for _, h, s, l in roles)
+    note = ""
+    if understood:
+        note = (f"_I understand you mean: {', '.join(understood)}._\n\n" if en
+                else f"_Saya pahami maksudmu: {', '.join(understood)}._\n\n")
     if en:
-        return (f"## Color palette\n\n`{swatches}`\n\n"
+        return (f"## Color palette\n\n{note}`{swatches}`\n\n"
                 "| Role | HEX | HSL | Contrast |\n|---|---|---|---|\n" + rows +
                 "\n\nUse Primary for main elements, Accent sparingly for calls to action, "
                 "Dark neutral for text on Light neutral. Aim for text contrast of at least 4.5:1 (WCAG AA).\n\n"
                 + _label(inputs))
-    return (f"## Palet warna\n\n`{swatches}`\n\n"
+    return (f"## Palet warna\n\n{note}`{swatches}`\n\n"
             "| Peran | HEX | HSL | Kontras |\n|---|---|---|---|\n" + rows +
             "\n\nGunakan Primer untuk elemen utama, Aksen hemat untuk CTA, "
             "Netral gelap untuk teks di atas Netral terang. Target kontras teks ≥ 4.5:1 (WCAG AA).\n\n"
@@ -143,22 +200,74 @@ LABELS_EN = {"Pop ceria": "Cheerful pop", "Emosional": "Emotional",
              "Anthemic": "Anthemic"}
 
 
+# Nama nada seperti ditulis pengguna Indonesia (v5.27.0): solmisasi
+# (do=C ... la=A, si=B) dan ejaan kres/mol (fis=F#, bes=Bb, es=Eb).
+SOLFEGE = {"do": "C", "re": "D", "mi": "E", "fa": "F", "sol": "G",
+           "la": "A", "si": "B", "ti": "B"}
+KRES_MOL = {"cis": "C#", "dis": "Eb", "fis": "F#", "gis": "Ab",
+            "ais": "Bb", "des": "Db", "es": "Eb", "ges": "F#",
+            "as": "Ab", "bes": "Bb"}
+# Suasana/gaya kata santai -> label progresi yang didahulukan.
+CHORD_MOODS = [
+    (r"galau|sedih|patah hati|sad|melankolis", ["Melankolis minor", "Emosional minor", "Melankolis", "Emosional"],
+     "suasana galau/sedih", "a sad/galau mood"),
+    (r"ceria|semangat|happy|cheerful|gembira", ["Pop ceria", "Anthemic", "Pop minor"],
+     "suasana ceria", "a cheerful mood"),
+    (r"santai|akustik|acoustic|chill|jazz", ["Jazz santai", "Folk minor", "Pop ceria"],
+     "gaya santai/akustik", "a relaxed/acoustic style"),
+    (r"romantis|romantic|pacar|cinta", ["Emosional", "Pop ceria", "Emosional minor"],
+     "suasana romantis", "a romantic mood"),
+]
+
+
+def _parse_key(brief: str) -> tuple[str, bool, str | None]:
+    """Baca kunci dari tulisan apa adanya: 'la minor', 'a minor',
+    'Am', 'Amin', 'kunci G', 'nada dasar fis minor', 'do mayor'."""
+    low = brief.lower()
+    m = re.search(r"\b(cis|dis|fis|gis|ais|des|ges|bes|es|as|do|re|mi|fa|sol|la|si|ti)"
+                  r"\s*-?\s*(minor|min|mayor|major|m)?\b", low)
+    if m and (m.group(2) or re.search(r"(kunci|nada dasar|key of)\s*$", low[:m.start()])):
+        name = KRES_MOL.get(m.group(1)) or SOLFEGE[m.group(1)]
+        return name, m.group(2) in ("minor", "min", "m"), m.group(0).strip()
+    m = (re.search(r"\b(C#|Db|Eb|F#|Ab|Bb|[A-Ga-g])\s*-?\s*(minor|min|mayor|major)\b", brief)
+         or re.search(r"\b(C#|Db|Eb|F#|Ab|Bb|[A-G])(m|min)\b", brief)
+         or re.search(r"(?:kunci|nada dasar|key of)\s+(C#|Db|Eb|F#|Ab|Bb|[A-Ga-g])\b", brief, re.I)
+         or re.search(r"\b(C#|Db|Eb|F#|Ab|Bb|[A-G])\b", brief))
+    if not m:
+        return "C", False, None
+    root = m.group(1)
+    root = root[0].upper() + root[1:] if len(root) > 1 else root.upper()
+    suffix = m.group(2) if m.lastindex and m.lastindex >= 2 else None
+    return root, suffix in ("minor", "min", "m"), m.group(0).strip()
+
+
 def chords(inputs: dict) -> str:
     brief = str(inputs.get("brief", ""))
     en = _en(inputs)
-    m = (re.search(r"\b(C#|Db|Eb|F#|Ab|Bb|[A-G])\s+(minor|min)\b", brief)
-         or re.search(r"\b(C#|Db|Eb|F#|Ab|Bb|[A-G])(m|min|minor)\b", brief)
-         or re.search(r"\b(C#|Db|Eb|F#|Ab|Bb|[A-G])()\b", brief))
-    root_name = m.group(1) if m else "C"
-    is_minor = bool(m and m.group(2))
+    root_name, is_minor, heard = _parse_key(brief)
     root = KEYS[root_name]
-    progs = MINOR_PROGRESSIONS if is_minor else PROGRESSIONS
+    progs = list(MINOR_PROGRESSIONS if is_minor else PROGRESSIONS)
+    heard_mood = None
+    for pattern, first_labels, label_id, label_en in CHORD_MOODS:
+        if re.search(rf"\b(?:{pattern})\b", brief.lower()):
+            heard_mood = label_en if en else label_id
+            progs.sort(key=lambda pr: first_labels.index(pr[0])
+                       if pr[0] in first_labels else len(first_labels))
+            break
     if en:
         key_label = f"{root_name} {'minor' if is_minor else 'major'}"
         lines = [f"## Chord progressions in the key of {key_label}\n"]
     else:
         key_label = f"{root_name} {'minor' if is_minor else 'mayor'}"
         lines = [f"## Progresi akor dalam kunci {key_label}\n"]
+    if heard or heard_mood:
+        bits = []
+        if heard:
+            bits.append(f'"{heard}" = {key_label}')
+        if heard_mood:
+            bits.append(heard_mood)
+        lines.append(("_I understand you mean: " if en else "_Saya pahami maksudmu: ")
+                     + ", ".join(bits) + "._\n")
     for label, prog, roman in progs:
         chord_names = " – ".join(NAMES[(root + step) % 12] + suffix for step, suffix in prog)
         shown = (MINOR_LABELS_EN.get(label, label) if is_minor else LABELS_EN.get(label, label)) if en else label
@@ -184,7 +293,14 @@ def summarize(inputs: dict) -> str:
     scored = sorted(
         ((sum(freq[w] for w in _keywords(s, 50)) / max(len(s.split()), 1), i, s)
          for i, s in enumerate(sentences)), reverse=True)
-    keep = sorted(scored[:max(3, len(sentences) // 4)], key=lambda x: x[1])
+    low = text.lower()
+    if re.search(r"\b(singkat|pendek|sependek|brief|short)\b", low):
+        want = max(2, len(sentences) // 6)
+    elif re.search(r"\b(detail|panjang|lengkap|mendalam|detailed)\b", low):
+        want = max(4, len(sentences) // 3)
+    else:
+        want = max(3, len(sentences) // 4)
+    keep = sorted(scored[:want], key=lambda x: x[1])
     keywords = ", ".join(_keywords(text, 10))
     body = "\n".join(f"- {s}" for _, _, s in keep)
     if en:
@@ -240,6 +356,16 @@ def icon_svg(inputs: dict) -> str:
         "musik|music|nada": '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
         "kamera|camera|foto": '<rect x="2" y="6" width="20" height="14" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6l1.5-3h5L16 6"/>',
         "play|video": '<circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z"/>',
+        "daun|leaf|tanaman": '<path d="M5 19C5 10 12 4 20 4c0 8-6 15-15 15z"/><path d="M5 19c3-6 7-10 12-12"/>',
+        "api|fire|semangat": '<path d="M12 3c1 4-4 6-4 10a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5 2 1 3.5 3 3.5 5.5A6.5 6.5 0 0 1 5.5 13C5.5 8 11 6.5 12 3z"/>',
+        "petir|listrik|lightning": '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
+        "matahari|sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/>',
+        "bulan|moon|malam": '<path d="M20 14A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10z"/>',
+        "awan|cloud": '<path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 10a4 4 0 0 1-1 8z"/>',
+        "keranjang|belanja|cart|toko|jualan": '<path d="M3 4h2l2.5 12h11L21 8H7"/><circle cx="10" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/>',
+        "rumah|home": '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',
+        "telepon|phone|hubungi": '<path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+        "centang|check|selesai": '<path d="M4 12.5l5 5L20 6.5"/>',
     }
     body = next((v for k, v in shapes.items() if re.search(k, brief)),
                 '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>')
