@@ -246,6 +246,14 @@ body {
 }
 .studio-card:hover, .tool-card:hover { transform: translateY(-4px); }
 .chip { padding: 9px 16px; font-size: 14px; }
+/* Pertanyaan penjelas kalimat samar (v5.40.0): pilihan membungkus
+   rapi, tidak meluber di HP 360px. */
+.clarify-box { margin-top: 14px; }
+.clarify-question { margin: 0 0 4px; }
+.clarify-box p { margin: 0; }
+.clarify-choices { margin-top: 10px; }
+.clarify-choices .chip { max-width: 100%; white-space: normal; text-align: left; }
+.clarify-first { margin: 14px 0 0; }
 .chip:hover { border-color: var(--accent); color: var(--text); }
 .btn { padding: 11px 20px; }
 .btn.primary { box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 45%, transparent); }

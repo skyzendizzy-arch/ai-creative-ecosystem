@@ -144,6 +144,12 @@ const SYNONYMS: Record<string, string[]> = {
   rapat: ['transkrip', 'transcription'], rapatku: ['transkrip', 'transcription'],
   transkripsi: ['transkrip', 'transcription'], transcribe: ['transkrip'],
   watermark: ['watermark', 'tanda', 'air'],
+  // v5.40.0: kata umum kebutuhan samar + istilah sosmed sehari-hari.
+  ngonten: ['konten', 'content', 'posting'],
+  sosmed: ['sosial', 'media', 'posting'], medsos: ['sosial', 'media', 'posting'],
+  branding: ['brand', 'merek', 'logo'],
+  viral: ['hook', 'fyp'], promosi: ['jualan', 'promo', 'promosi'],
+  wa: ['whatsapp'], watsap: ['whatsapp', 'wa'], wasap: ['whatsapp', 'wa'],
 };
 
 export function normalizeWords(text: string): string[] {
@@ -270,9 +276,14 @@ interface Intent {
 
 const INTENTS: Intent[] = [
   { phrases: ['jualan di tiktok', 'jualan di ig', 'jualan online', 'sell on tiktok',
-      'sell online', 'jual produk', 'promosi produk', 'promosiin produk'],
+      'sell online', 'jual produk', 'promosi produk', 'promosiin produk',
+      'jualan di wa', 'jualan di whatsapp', 'jualan lewat wa',
+      'jualan lewat whatsapp', 'jualan via wa', 'sell on whatsapp',
+      'deskripsi produk', 'product description'],
     words: ['jualan', 'dagang', 'olshop', 'affiliate', 'afiliate', 'affiliasi',
-      'lapak', 'jualin', 'selling', 'sell'],
+      'lapak', 'jualin', 'selling', 'sell', 'promosi', 'promosiin', 'promo',
+      'promote', 'promotion', 'marketing', 'tiktok', 'ig', 'instagram',
+      'whatsapp', 'wa'],
     tools: [
       ['affiliate-affiliate-caption-generator',
         'Caption jualan yang siap posting untuk produkmu.',
@@ -301,7 +312,7 @@ const INTENTS: Intent[] = [
     ] },
   { phrases: ['bikin lagu', 'buat lagu', 'make a song', 'write a song',
       'bikin lirik', 'buat lirik'],
-    words: ['lagu', 'lirik', 'nyanyi', 'song', 'lyrics'],
+    words: ['lagu', 'lirik', 'nyanyi', 'song', 'lyrics', 'musik', 'music'],
     tools: [
       ['music-lyrics-generator',
         'Lirik lagu dari tema dan suasana yang kamu ceritakan.',
@@ -350,7 +361,8 @@ const INTENTS: Intent[] = [
         'Hashtag langsung jadi di perangkatmu, tanpa model AI.',
         'Hashtags made right on your device, no AI model needed.'],
     ] },
-  { phrases: ['bikin hasteg', 'hashtag buat'],
+  { phrases: ['bikin hasteg', 'hashtag buat', 'hashtag ig',
+      'hashtag tiktok', 'hashtag instagram', 'hasteg ig'],
     words: ['hashtag', 'hasteg', 'hastag', 'hestek'],
     tools: [
       ['creator-hashtag-generator',
@@ -364,9 +376,36 @@ const INTENTS: Intent[] = [
         'Kalimat pembuka yang membuat penonton betah menonton.',
         'Opening lines that keep viewers watching.'],
     ] },
+  { phrases: ['konten viral', 'video viral', 'vidio viral', 'biar fyp',
+      'masuk fyp', 'pengen fyp'],
+    words: ['viral'],
+    tools: [
+      ['creator-hook-generator',
+        'Kalimat pembuka dan ide hook untuk kontenmu — tidak ada tool yang bisa menjanjikan viral atau FYP.',
+        'Opening lines and hook ideas for your content — no tool can promise going viral or FYP.'],
+      ['creator-content-idea-generator',
+        'Ide konten dari topik dan penonton yang kamu tuju.',
+        'Content ideas from your topic and audience.'],
+    ] },
+  { phrases: ['video pendek', 'vidio pendek', 'short video', 'konten video',
+      'video promosi', 'promosi video', 'video tiktok', 'vidio tiktok',
+      'video reels', 'bikin reels'],
+    words: ['reels', 'shorts'],
+    tools: [
+      ['creator-video-script-generator',
+        'Naskah video pendek dari idemu, siap direkam.',
+        'A short-video script from your idea, ready to record.'],
+      ['creator-hook-generator',
+        'Kalimat pembuka yang membuat penonton betah menonton.',
+        'Opening lines that keep viewers watching.'],
+      ['clipper-long-video-to-short-video',
+        'Kalau bahanmu video panjang: diarahkan jadi klip pendek siap posting.',
+        'If your material is a long video: turn it into short clips ready to post.'],
+    ] },
   { phrases: ['bingung mau bikin konten', 'ide konten', 'content ideas',
-      'kehabisan ide', 'mau bikin konten apa'],
-    words: ['bingung', 'ide', 'konten'],
+      'kehabisan ide', 'mau bikin konten apa', 'ide ngonten',
+      'bingung ngonten'],
+    words: ['bingung', 'ide', 'konten', 'ngonten', 'content'],
     tools: [
       ['creator-content-idea-generator',
         'Ide konten dari topik dan penonton yang kamu tuju.',
@@ -393,8 +432,9 @@ const INTENTS: Intent[] = [
         'Hapus latar foto langsung di perangkatmu.',
         'Remove photo backgrounds right on your device.'],
     ] },
-  { phrases: ['bikin logo', 'logo buat', 'make a logo', 'logo usaha', 'logo toko'],
-    words: ['logo', 'lambang', 'merek'],
+  { phrases: ['bikin logo', 'logo buat', 'make a logo', 'logo usaha', 'logo toko',
+      'branding usaha', 'branding toko', 'identitas merek', 'brand identity'],
+    words: ['logo', 'lambang', 'merek', 'branding', 'brand'],
     tools: [
       ['design-logo-concept-generator',
         'Konsep logo SVG langsung jadi, bisa diedit lagi.',
@@ -546,8 +586,16 @@ export function suggestTools(sentence: string, validToolIds: Set<string>): ToolS
     for (const phrase of intent.phrases) {
       if (joined.includes(` ${phrase} `) || joined.includes(phrase)) score += 3;
     }
+    // Satu kata pengguna hanya dihitung sekali per kelompok niat,
+    // supaya typo yang mirip dua kata penanda ("jualann" mirip
+    // "jualan" dan "jualin") tidak menggelembungkan skor (v5.40.0).
+    const usedTokens = new Set<number>();
     for (const word of intent.words) {
-      if (wordHit(word, tokens)) score += 1;
+      const hit = tokens.findIndex((t, i) => !usedTokens.has(i)
+        && (t === word
+          || (word.length >= 5 && t.length >= 4
+            && editDistance(word, t) <= 1)));
+      if (hit >= 0) { score += 1; usedTokens.add(hit); }
     }
     if (score === 0) continue;
     intent.tools.forEach(([toolId, reasonId, reasonEn], i) => {
@@ -633,7 +681,7 @@ const PURPOSE_WORDS = new Set([
 ]);
 const PLATFORM_WORDS = new Set([
   'tiktok', 'ig', 'instagram', 'youtube', 'reels', 'shorts', 'fb',
-  'facebook', 'wa', 'whatsapp',
+  'facebook', 'wa', 'whatsapp', 'watsap', 'wasap', 'whatsap',
 ]);
 
 function familiesOf(tokens: string[]): Set<string> {
@@ -838,6 +886,114 @@ export function suggestToolGroups(
   if (juxtaposed) return juxtaposed;
   const whole = suggestTools(sentence, validToolIds);
   return whole.length ? [{ label: sentence.trim(), suggestions: whole }] : [];
+}
+
+/* ---------- Pertanyaan penjelas untuk kalimat samar (v5.40.0) ----------
+ * "mau bikin konten", "bantuin dong buat sosmed", "pengen
+ * promosi", "buat usaha kecilku": maksudnya terbaca sebagian,
+ * tetapi bentuk kebutuhannya belum jelas. Daripada saran lemah
+ * atau jalan buntu, aplikasi bertanya singkat dengan pilihan
+ * yang bisa diklik; tiap pilihan adalah kebutuhan nyata yang
+ * sudah didukung saran tool, dan kliknya menggabungkan kata
+ * pengguna yang sudah ada dengan kata pilihan itu ("pengen
+ * promosi" + video pendek -> saran video promosi). Aturan tetap
+ * (bukan AI). Kalimat yang sudah jelas tidak diganggu: saran
+ * kuat (frasa penanda), dua kebutuhan atau lebih, atau kata
+ * kebutuhan yang spesifik (caption, logo, lagu, ...) langsung
+ * disarankan seperti sebelumnya. */
+
+export interface ClarifyChoice {
+  key: string;
+  labelId: string;
+  labelEn: string;
+  // Kata kebutuhan nyata yang digabungkan ke kalimat pengguna.
+  query: string;
+}
+
+export interface NeedClarification {
+  choices: ClarifyChoice[];
+}
+
+const CLARIFY_CHOICES: ClarifyChoice[] = [
+  { key: 'selling', labelId: 'Jualan / promosi produk',
+    labelEn: 'Sell / promote a product', query: 'jualan promosi produk' },
+  { key: 'video', labelId: 'Konten video pendek',
+    labelEn: 'Short video content', query: 'video pendek' },
+  { key: 'caption', labelId: 'Caption & hashtag',
+    labelEn: 'Caption & hashtags', query: 'bikin caption hashtag' },
+  { key: 'music', labelId: 'Lagu / musik',
+    labelEn: 'Song / music', query: 'bikin lagu' },
+  { key: 'design', labelId: 'Logo & desain',
+    labelEn: 'Logo & design', query: 'bikin logo' },
+  { key: 'writing', labelId: 'Tulisan / email',
+    labelEn: 'Writing / email', query: 'email kantor artikel blog' },
+];
+
+// Kata umum yang bentuk kebutuhannya belum jelas.
+const VAGUE_MARKERS = [
+  'konten', 'kontenku', 'ngonten', 'sosmed', 'sosmedku', 'medsos',
+  'promosi', 'promosiin', 'promo', 'usaha', 'usahaku', 'bisnis',
+  'bisnisku', 'umkm', 'iklan', 'desain', 'design', 'tulisan',
+  'posting', 'postingan', 'viral', 'video', 'vidio', 'toko', 'tokoku',
+  'content', 'social', 'promote', 'promotion', 'marketing', 'business',
+];
+// Jualan tanpa platform/produk yang jelas juga samar; platform
+// atau produk yang disebut membuatnya cukup jelas.
+const VAGUE_SELLING_MARKERS = [
+  'jualan', 'jualanku', 'dagang', 'jualin', 'olshop', 'olshopku',
+  'lapak', 'sell', 'selling',
+];
+// Kata kebutuhan spesifik: kalimatnya sudah jelas, jangan ditanya.
+const SPECIFIC_NEED_WORDS = [
+  'caption', 'kapsyen', 'kepsyen', 'hashtag', 'hasteg', 'hastag',
+  'logo', 'lambang', 'merek', 'branding', 'brand', 'lagu', 'lirik',
+  'musik', 'music', 'song', 'lyrics', 'email', 'surel', 'artikel',
+  'blog', 'klip', 'clip', 'poster', 'thumbnail', 'spanduk', 'banner',
+  'naskah', 'skrip', 'script', 'subtitle', 'subtitel', 'akor', 'chord',
+  'gitar', 'cerita', 'dongeng', 'story', 'puisi', 'pantun', 'review',
+  'ulasan', 'hook', 'fyp', 'palet', 'palette', 'warna', 'ringkas',
+  'rangkum', 'summarize', 'terjemahin', 'translate', 'grammar',
+  'ultah', 'pacar', 'galau', 'tempo', 'bpm', 'sampul', 'brosur',
+];
+
+/**
+ * Apakah kalimat kebutuhan pengguna masih samar sehingga perlu
+ * pertanyaan penjelas? Mengembalikan pilihan yang bisa diklik
+ * (yang paling relevan didahulukan), atau null bila kalimatnya
+ * sudah jelas / sama sekali belum terbaca (yang terakhir tetap
+ * diberi contoh kalimat oleh UI, bukan pertanyaan).
+ */
+export function clarifyNeed(
+  sentence: string, validToolIds: Set<string>): NeedClarification | null {
+  const tokens = casualTokens(sentence);
+  if (tokens.length === 0) return null;
+  const groups = suggestToolGroups(sentence, validToolIds);
+  // Dua kebutuhan atau lebih sudah jelas bentuknya.
+  if (groups.length >= 2) return null;
+  // Saran kuat (frasa penanda atau dua kata penanda sekelompok).
+  const top = groups[0]?.suggestions[0]?.score ?? 0;
+  if (top >= 20) return null;
+  // Kata kebutuhan spesifik disebut: langsung sarankan saja.
+  if (SPECIFIC_NEED_WORDS.some((w) => wordHit(w, tokens))) return null;
+  const vague = VAGUE_MARKERS.filter((w) => wordHit(w, tokens));
+  const vagueSelling = VAGUE_SELLING_MARKERS.some((w) => wordHit(w, tokens));
+  if (vague.length === 0) {
+    if (!vagueSelling) return null;
+    const clearSelling = [...PLATFORM_WORDS, 'produk', 'product',
+      'barang', 'online'].some((w) => tokens.includes(w));
+    if (clearSelling) return null;
+  }
+  // Pilihan yang paling nyambung dengan kata pengguna didahulukan.
+  let firstKey = 'selling';
+  if (vague.some((w) => ['konten', 'kontenku', 'ngonten', 'sosmed',
+    'sosmedku', 'medsos', 'posting', 'postingan', 'viral', 'video',
+    'vidio', 'content', 'social'].includes(w))) firstKey = 'video';
+  else if (vague.some((w) => w === 'desain' || w === 'design')) {
+    firstKey = 'design';
+  } else if (vague.includes('tulisan')) firstKey = 'writing';
+  const choices = [...CLARIFY_CHOICES].sort((a, b) =>
+    (a.key === firstKey ? -1 : 0) - (b.key === firstKey ? -1 : 0));
+  return { choices };
 }
 
 /* ---------- Saran operasi Media Lab dari kalimat bebas (v5.28.0, panel khusus v5.29.0) --
@@ -1807,8 +1963,8 @@ const PAGE_INTENTS: Record<PageKind, PageSectionIntent[]> = {
         'automatically', 'jadwalin', 'dijadwalin'],
       sections: [
         ['wf-jadwal',
-          'Buka daftar alur tersimpan — klik tombol Jadwalkan pada alurmu dan isi tiap berapa menit ia berjalan sendiri; jadwal yang sudah jalan tampil di Antrean terjadwal di bawahnya.',
-          'Open your saved workflow list — click the Schedule button on your workflow and set how often it runs on its own; running schedules show in the Scheduled queue below.'],
+          'Klik tombol Jadwalkan — ada di contoh alur siap pakai, di pembuat alur (Simpan & Jadwalkan), dan di daftar alur tersimpan; pilih seberapa sering ia berjalan sendiri (mis. tiap hari) lalu konfirmasi. Belum punya alur tersimpan pun bisa, dan jadwal yang sudah jalan tampil di Antrean terjadwal.',
+          'Click the Schedule button — it is on the ready-made workflow examples, in the workflow builder (Save & Schedule), and in your saved workflow list; choose how often it runs on its own (e.g. every day), then confirm. You do not need a saved workflow first, and running schedules show in the Scheduled queue.'],
       ] },
     { phrases: ['lihat antrean', 'antrean terjadwal',
         'jadwal yang jalan', 'jeda jadwal', 'matikan jadwal',

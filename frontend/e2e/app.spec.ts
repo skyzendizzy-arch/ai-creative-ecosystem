@@ -2217,3 +2217,186 @@ test('history load more works in English', async ({ page }) => {
   await expect(page.getByRole('button',
     { name: /Load the next/ })).toHaveCount(0);
 });
+
+test('schedule a workflow without saving it first (template and builder)',
+  async ({ page }) => {
+    // v5.39.0: belum punya alur tersimpan tidak lagi mentok — tombol
+    // Jadwalkan ada di contoh alur dan Simpan & Jadwalkan di pembuat
+    // alur, dengan konfirmasi jelas sebelum apa pun berjalan.
+    await page.goto('/');
+    await page.getByRole('button', { name: /Workflow Otomatis/ }).click();
+    const cleanup = async () => {
+      await page.locator('#wf-antrean')
+        .getByRole('button', { name: 'Hapus' }).first().click();
+      await page.locator('#wf-jalankan .list-row')
+        .filter({ hasText: 'Paket Konten Viral' })
+        .getByRole('button', { name: 'Hapus' }).first().click();
+    };
+    // Dari contoh alur: Batal tidak menyimpan/menjadwalkan apa pun.
+    await page.locator('#wf-contoh .list-row').first()
+      .getByRole('button', { name: 'Jadwalkan' }).click();
+    const form = page.locator('#wf-form-jadwal');
+    await expect(form).toContainText('Jadwalkan "Paket Konten Viral"');
+    await expect(form).toContainText('disimpan dulu, lalu dijadwalkan');
+    await expect(form).toContainText(
+      'Jadwal hanya berjalan saat mesin aplikasi menyala');
+    // Bahan kosong: tombol konfirmasi mati, alasannya dinyatakan.
+    await expect(form.getByRole('button', { name: 'Ya, jadwalkan' }))
+      .toBeDisabled();
+    await expect(form).toContainText('Isi bahannya dulu ya');
+    await form.locator('textarea').fill('ide konten kopi rumahan');
+    await form.getByRole('button', { name: 'Batal' }).click();
+    await expect(page.locator('#wf-form-jadwal')).toHaveCount(0);
+    await expect(page.locator('#wf-antrean'))
+      .not.toContainText('Paket Konten Viral');
+    // Konfirmasi sungguhan: jadwal tiap hari tersimpan dan tampil.
+    await page.locator('#wf-contoh .list-row').first()
+      .getByRole('button', { name: 'Jadwalkan' }).click();
+    await form.locator('textarea').fill('ide konten kopi rumahan');
+    await form.locator('select').selectOption('1440');
+    await form.getByRole('button', { name: 'Ya, jadwalkan' }).click();
+    await expect(page.getByText(/Jadwal tersimpan: "Paket Konten Viral" berjalan tiap hari/))
+      .toBeVisible();
+    await expect(page.locator('#wf-antrean'))
+      .toContainText('Paket Konten Viral');
+    await expect(page.locator('#wf-antrean')).toContainText('tiap hari');
+    await cleanup();
+    await expect(page.locator('#wf-antrean'))
+      .not.toContainText('Paket Konten Viral');
+    // Dari pembuat alur: Pakai contoh mengisi langkah, lalu
+    // Simpan & Jadwalkan menyimpan + menjadwalkan sekali konfirmasi.
+    await page.locator('#wf-contoh .list-row').first()
+      .getByRole('button', { name: 'Pakai' }).click();
+    await page.getByRole('button', { name: /Simpan & Jadwalkan/ }).click();
+    await expect(form).toContainText('Jadwalkan "Paket Konten Viral"');
+    await form.locator('textarea').fill('ide konten kopi rumahan');
+    await form.locator('select').selectOption('10080');
+    await form.getByRole('button', { name: 'Ya, jadwalkan' }).click();
+    await expect(page.getByText(/berjalan tiap minggu/)).toBeVisible();
+    await expect(page.locator('#wf-antrean')).toContainText('tiap minggu');
+    await cleanup();
+  });
+
+test('schedule from a template works in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Auto Workflow/ }).click();
+  await page.locator('#wf-contoh .list-row').first()
+    .getByRole('button', { name: 'Schedule' }).click();
+  const form = page.locator('#wf-form-jadwal');
+  await expect(form).toContainText('saved first, then scheduled');
+  await expect(form).toContainText(
+    'Schedules only run while the app engine is running');
+  await form.locator('textarea').fill('homemade coffee content ideas');
+  await form.locator('select').selectOption('360');
+  await form.getByRole('button', { name: 'Yes, schedule it' }).click();
+  await expect(page.getByText(/Schedule saved: .* runs every 6 hours/))
+    .toBeVisible();
+  await expect(page.locator('#wf-antrean')).toContainText('every 6 hours');
+  await page.locator('#wf-antrean')
+    .getByRole('button', { name: 'Delete' }).first().click();
+  // Nama alur tersimpan apa adanya dari contohnya (data pengguna).
+  await page.locator('#wf-jalankan .list-row')
+    .filter({ hasText: 'Paket Konten Viral' })
+    .getByRole('button', { name: 'Delete' }).first().click();
+});
+
+test('vague home sentence asks a clarifying question with clickable choices', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  const find = page.getByRole('button', { name: /Carikan tool-nya/ });
+  // Kalimat samar: ditanya dulu, pilihan nyata bisa diklik.
+  await box.fill('mau bikin konten');
+  await find.click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await expect(page.getByText(/aturan tetap, bukan AI/)).toBeVisible();
+  await page.getByRole('button', { name: 'Konten video pendek' }).click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.getByText('AI Video Script Generator').first())
+    .toBeVisible();
+  await expect(box).toHaveValue('mau bikin konten video pendek');
+  // Kata pengguna yang sudah ada ikut digabung: "pengen promosi"
+  // + pilihan video -> saran video promosi.
+  await box.fill('pengen promosi');
+  await find.click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Konten video pendek' }).click();
+  await expect(page.getByText('AI Video Script Generator').first())
+    .toBeVisible();
+  await expect(box).toHaveValue('pengen promosi video pendek');
+  // Samar lain juga ditanya, pilihan jualan memberi saran jualan.
+  for (const vague of ['bantuin dong buat sosmed', 'buat usaha kecilku',
+    'mau jualan', 'pengen ngonten']) {
+    await box.fill(vague);
+    await find.click();
+    await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+      .toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Jualan / promosi produk' }).click();
+  await expect(page.getByText('Affiliate Caption Generator').first())
+    .toBeVisible();
+  // Kamus baru yang sudah jelas langsung disarankan, tanpa ditanya,
+  // dan tanpa menjanjikan viral.
+  await box.fill('konten viral');
+  await find.click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.getByText('AI Hook Generator').first()).toBeVisible();
+  await expect(page.getByText(/tidak ada tool yang bisa menjanjikan viral/))
+    .toBeVisible();
+  await box.fill('jualan di wa');
+  await find.click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.getByText('Affiliate Caption Generator').first())
+    .toBeVisible();
+  await box.fill('branding usaha');
+  await find.click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.getByText('Brand Identity Assistant').first())
+    .toBeVisible();
+});
+
+test('vague home sentence asks a clarifying question in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  const box = page.getByPlaceholder(/I want to sell on TikTok/);
+  const find = page.getByRole('button', { name: /Find my tool/ });
+  await box.fill('help me promote my business');
+  await find.click();
+  await expect(page.getByText(/which one do you want/)).toBeVisible();
+  await expect(page.getByText(/fixed rules, not AI/)).toBeVisible();
+  await page.getByRole('button', { name: 'Short video content' }).click();
+  await expect(page.getByText(/which one do you want/)).toHaveCount(0);
+  await expect(page.getByText('AI Video Script Generator').first())
+    .toBeVisible();
+  await box.fill('i want to make content');
+  await find.click();
+  await expect(page.getByText(/which one do you want/)).toBeVisible();
+  await page.getByRole('button', { name: 'Caption & hashtags' }).click();
+  await expect(page.getByText('AI Caption Generator').first()).toBeVisible();
+});
+
+test('clear home sentence is not interrupted by a clarifying question', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  const find = page.getByRole('button', { name: /Carikan tool-nya/ });
+  for (const clear of ['aku mau jualan di tiktok',
+    'pengen bikin lagu buat ultah pacar',
+    'jualan di tiktok buat ultah pacar',
+    'bikin caption jualan di tiktok']) {
+    await box.fill(clear);
+    await find.click();
+    await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  }
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  // Sama sekali belum terbaca: tetap contoh bisa diklik, bukan
+  // pertanyaan penjelas.
+  await box.fill('asdf qwer zxcv');
+  await find.click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.getByText(/Belum terbaca maksudnya/)).toBeVisible();
+  await page.getByRole('button', { name: /pengen bikin lagu buat ultah pacar/ })
+    .click();
+  await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
+});

@@ -400,21 +400,106 @@ menafsirkan maksud pengguna dengan benar.
   `backend/tests/test_api.py` + 4 E2E baru di
   `frontend/e2e/app.spec.ts`.
 
+## Yang sudah berjalan (tahap ketiga belas, v5.39.0)
+
+- **Jadwal workflow tanpa mentok alur tersimpan**
+  (menuntaskan batas jujur "jadwal workflow butuh alur tersimpan
+  dulu"): tombol Jadwalkan ada di tiap contoh alur siap pakai
+  dan tombol "Simpan & Jadwalkan…" di pembuat alur, selain
+  tombol Jadwalkan pada alur tersimpan yang sudah ada. Alur dari
+  contoh/pembuat disimpan dulu dalam langkah konfirmasi yang
+  sama; tidak ada yang berjalan sebelum pengguna klik "Ya,
+  jadwalkan", dan Batal tidak menyimpan/menjadwalkan apa pun.
+  Form jadwal bahasa awam (id/en) menggantikan prompt menit
+  mentah: Tiap jam/6 jam/12 jam/hari/minggu atau atur sendiri
+  5–10080 menit, bahan langkah pertama wajib diisi dengan
+  alasan yang dinyatakan bila kosong, dan catatan jujur bahwa
+  jadwal hanya berjalan saat mesin aplikasi menyala di komputer
+  pengguna (bila mati, menunggu dan berjalan sekali saat mesin
+  menyala lagi). Saran kalimat bebas "mau alurku jalan otomatis
+  tiap hari" / "run my workflow automatically every day"
+  diperbarui: tombol Jadwalkan ada di contoh, pembuat, dan
+  daftar tersimpan, belum punya alur tersimpan pun bisa; panel
+  tetap hanya mengarahkan, tidak menjadwalkan sendiri. Contoh
+  teruji E2E id/en sampai Batal, konfirmasi, antrean terjadwal
+  menampilkan "tiap hari"/"every 6 hours", dan bersih-bersih.
+- **Tes otomatis**: +2 E2E di `frontend/e2e/app.spec.ts`.
+
+## Yang sudah berjalan (tahap keempat belas, v5.40.0)
+
+- **Kalimat samar ditanya dulu, bukan jalan buntu**
+  (`clarifyNeed` di `frontend/src/awam.ts` + panel Beranda):
+  kalimat yang maksudnya terbaca sebagian tetapi bentuk
+  kebutuhannya belum jelas — "mau bikin konten", "bantuin dong
+  buat sosmed", "pengen promosi", "buat usaha kecilku", "mau
+  jualan" (tanpa platform/produk jelas), "pengen ngonten",
+  typo ringan ("kontenn dong", "promosii dong"), English "help
+  me promote my business", "i want to make content", "help
+  with social media" — kini memunculkan pertanyaan penjelas
+  singkat "Biar sarannya pas, kamu mau yang mana?" (id/en)
+  dengan enam pilihan yang bisa diklik: Jualan/promosi produk,
+  Konten video pendek, Caption & hashtag, Lagu/musik, Logo &
+  desain, Tulisan/email. Pilihan yang paling nyambung dengan
+  kata pengguna didahulukan. Klik pilihan menggabungkan kata
+  pengguna yang sudah ada dengan kata pilihan itu lalu
+  menjalankan saran tool untuk gabungannya (mis. "pengen
+  promosi" + Konten video pendek → saran video promosi: AI
+  Video Script Generator, AI Hook Generator, Long Video to
+  Short Video); setiap pilihan terbukti menghasilkan saran
+  tool yang masuk akal, bukan tombol mati. Bila saran awal
+  yang lemah sudah ada, saran itu tetap ditampilkan di bawah
+  pertanyaan ("Atau langsung lihat saran awal ini:") — tidak
+  ada yang disembunyikan. Aturan tetap, dilabeli bukan AI.
+- **Kalimat yang sudah jelas tidak diganggu pertanyaan**:
+  saran kuat (frasa penanda), dua–tujuh kebutuhan, atau kata
+  kebutuhan spesifik (caption, logo, lagu, ...) langsung
+  disarankan seperti sebelumnya, pengaman anti salah-pecah
+  tetap ("jualan di tiktok buat ultah pacar" dan "bikin
+  caption jualan di tiktok" tetap satu kelompok, tanpa
+  pertanyaan). Kalimat yang sama sekali belum terbaca ("asdf
+  qwer zxcv") tetap diberi contoh kalimat yang bisa diklik,
+  bukan pertanyaan penjelas.
+- **Kamus diperluas dari tulisan nyata**: "konten viral",
+  "video viral", "biar fyp"/"masuk fyp" → AI Hook Generator
+  dengan alasan jujur bahwa tidak ada tool yang bisa
+  menjanjikan viral/FYP; "fyp" saja tetap langsung disarankan;
+  "jualan di wa/whatsapp" (termasuk typo "watsap"), "jualan
+  online/olshop", "promosiin produk", "deskripsi produk",
+  "ngonten", "branding usaha"/"identitas merek" → logo +
+  Brand Identity Assistant, "video pendek"/"konten video"/
+  "video promosi" → naskah video pendek + hook + klip, dan
+  kata "musik/music" kini terbaca sebagai kebutuhan lagu.
+  Skor saran diperbaiki: satu kata pengguna hanya dihitung
+  sekali per kelompok niat, supaya typo yang mirip dua kata
+  penanda ("jualann") tidak menggelembungkan skor dan kalimat
+  samar lolos dari pertanyaan penjelas.
+- **Tes otomatis**: +3 E2E di `frontend/e2e/app.spec.ts`
+  (kalimat samar id → pertanyaan + klik pilihan → saran tool,
+  termasuk gabungan kata pengguna; kalimat samar English;
+  kalimat jelas tanpa pertanyaan + kalimat tak terbaca tetap
+  contoh bisa diklik).
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
   tulisan pengguna nyata yang masuk (belum ada telemetri —
   penambahan berdasarkan contoh yang dilaporkan pengguna).
 - Pemecahan kebutuhan hanya bila tiap potongan kuat dan jelas
-  berbeda (dua sampai tujuh kebutuhan); kalimat samar, delapan
-  kebutuhan atau lebih, atau kebutuhan lanjutan yang hanya
-  disebut samar masih bisa tersaji sebagai gabungan (saran
-  tetap tampil, tidak hilang).
+  berbeda (dua sampai tujuh kebutuhan); delapan kebutuhan atau
+  lebih, atau kebutuhan lanjutan yang hanya disebut samar,
+  masih bisa tersaji sebagai gabungan (saran tetap tampil,
+  tidak hilang). Kalimat samar yang berdiri sendiri kini
+  ditanya dulu dengan pilihan bisa diklik (v5.40.0), tetapi
+  pertanyaannya hanya enam bentuk kebutuhan umum — kebutuhan
+  samar di luar enam itu (mis. "bantuin dong" tanpa kata umum
+  apa pun) tetap diberi contoh kalimat, dan pilihan yang
+  diklik menggabungkan kata pengguna apa adanya sehingga
+  saran gabungannya bisa tetap memuat kelompok kebutuhan asal
+  pengguna di samping kelompok pilihan.
 - Batas jujur panel kalimat bebas: saran hanya mengarahkan ke
   bagian halaman (saran studio di Riwayat memasang saringannya,
   yang aman dan bisa dibatalkan), tidak menjalankan aksi yang
   mengubah data sendiri (mis. tidak menghapus, mengekspor, atau
-  menjadwalkan sendiri); jadwal workflow butuh alur tersimpan
-  dulu. Contoh
+  menjadwalkan sendiri). Contoh
   kalimat yang bisa diklik diperluas dari kebutuhan tersering
   yang dilaporkan pengguna.

@@ -5,6 +5,68 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.40.0] - 2026-12-20
+
+### Added
+- Kalimat kebutuhan yang masih samar di Beranda tidak lagi jadi
+  jalan buntu atau saran lemah tanpa panduan: "mau bikin
+  konten", "bantuin dong buat sosmed", "pengen promosi", "buat
+  usaha kecilku", "mau jualan" (tanpa platform/produk jelas),
+  "pengen ngonten", typo ringan, dan English "help me promote
+  my business" / "i want to make content" kini memunculkan
+  pertanyaan penjelas singkat "Biar sarannya pas, kamu mau
+  yang mana?" (id/en) dengan enam pilihan yang bisa diklik —
+  Jualan/promosi produk, Konten video pendek, Caption &
+  hashtag, Lagu/musik, Logo & desain, Tulisan/email — yang
+  paling nyambung dengan kata pengguna didahulukan. Klik
+  pilihan menggabungkan kata yang sudah ditulis pengguna lalu
+  mencarikan tool-nya (mis. "pengen promosi" + Konten video
+  pendek -> saran video promosi); saran awal yang lemah tetap
+  ditampilkan di bawah pertanyaan. Kalimat yang sudah jelas
+  langsung disarankan seperti sebelumnya tanpa diganggu
+  pertanyaan (pengaman anti salah-pecah tetap), dan kalimat
+  yang sama sekali belum terbaca tetap diberi contoh yang
+  bisa diklik. Aturan tetap berlabel bukan AI.
+- Kamus saran tool diperluas: "konten viral"/"video viral"/
+  "biar fyp" -> AI Hook Generator dengan alasan jujur tidak
+  ada tool yang bisa menjanjikan viral/FYP, "jualan di
+  wa/whatsapp" (termasuk typo "watsap"), "jualan
+  online/olshop", "promosiin produk", "deskripsi produk",
+  "ngonten", "branding usaha", "video pendek"/"video
+  promosi", dan kata "musik/music". Skor saran diperbaiki:
+  satu kata pengguna hanya dihitung sekali per kelompok niat
+  supaya typo tidak menggelembungkan skor.
+- Tes otomatis: 3 E2E baru di `frontend/e2e/app.spec.ts`
+  (kalimat samar id -> pertanyaan + klik pilihan -> saran
+  tool, kalimat samar English, kalimat jelas tanpa pertanyaan
+  + kalimat tak terbaca tetap contoh bisa diklik). Total
+  terverifikasi: 104 tes backend + build frontend bersih +
+  82 E2E Playwright.
+
+## [5.39.0] - 2026-12-20
+
+### Added
+- Jadwal workflow lebih mudah (menuntaskan batas jujur "jadwal
+  workflow butuh alur tersimpan dulu"): pengguna yang belum punya
+  alur tersimpan tidak lagi mentok — tombol Jadwalkan kini ada di
+  tiap contoh alur siap pakai dan tombol "Simpan & Jadwalkan…" di
+  pembuat alur; alurnya disimpan dulu dalam langkah konfirmasi
+  yang sama dan tidak ada yang berjalan sebelum pengguna klik
+  "Ya, jadwalkan" (Batal tidak menyimpan/menjadwalkan apa pun).
+  Form jadwal bahasa awam menggantikan prompt menit mentah:
+  Tiap jam/6 jam/12 jam/hari/minggu atau atur sendiri 5–10080
+  menit, bahan langkah pertama wajib diisi (tombol konfirmasi
+  mati + alasannya dinyatakan bila kosong), dan aplikasi
+  menyatakan jujur jadwal hanya berjalan saat mesin aplikasi
+  menyala di komputermu — bila mati, jadwal menunggu dan berjalan
+  sekali saat mesin menyala lagi (id/en). Antrean terjadwal kini
+  menampilkan "tiap hari" dst., bukan "tiap 1440 menit". Saran
+  kalimat bebas Workflow diperbarui mengikuti jalan baru ini;
+  panel tetap hanya mengarahkan, tidak menjadwalkan sendiri.
+- Tes otomatis: 2 E2E baru di `frontend/e2e/app.spec.ts`
+  (jadwal dari contoh + pembuat alur id sampai Batal/konfirmasi/
+  antrean/bersih-bersih, jadwal dari contoh English).
+
 ## [5.38.0] - 2026-12-20
 
 ### Added

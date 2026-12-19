@@ -7,8 +7,9 @@ import {
 import { Markdown } from './markdown';
 import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
-import { analyzeBrief, matchesAwam, suggestMediaOps, suggestPageSections,
-  suggestToolGroups, type MediaOpSuggestion, type PageKind,
+import { analyzeBrief, clarifyNeed, matchesAwam, suggestMediaOps,
+  suggestPageSections, suggestToolGroups, type ClarifyChoice,
+  type MediaOpSuggestion, type NeedClarification, type PageKind,
   type PageSectionSuggestion, type ToolSuggestionGroup } from './awam';
 
 const studios = catalogData.studios as Studio[];
@@ -367,11 +368,13 @@ function QuickUtilities() {
 
 // Saran tool dari kalimat kebutuhan bebas (v5.27.0; dua kebutuhan
 // dipisah per kelompok sejak v5.28.0, tanpa kata penghubung pun
-// sejak v5.29.0): pengguna menulis apa adanya,
+// sejak v5.29.0; kalimat samar ditanya dulu dengan pilihan bisa
+// diklik sejak v5.40.0): pengguna menulis apa adanya,
 // aturan tetap (bukan AI) menyarankan tool.
 function NeedFinder({ go }: { go: Go }) {
   const [sentence, setSentence] = useState('');
   const [groups, setGroups] = useState<ToolSuggestionGroup[] | null>(null);
+  const [clarify, setClarify] = useState<NeedClarification | null>(null);
   const examples = [
     'aku mau jualan di tiktok',
     'pengen bikin lagu buat ultah pacar',
@@ -380,7 +383,19 @@ function NeedFinder({ go }: { go: Go }) {
   ];
   const run = (text: string) => {
     setSentence(text);
-    setGroups(suggestToolGroups(text, new Set(tools.map((tool) => tool.id))));
+    const ids = new Set(tools.map((tool) => tool.id));
+    setGroups(suggestToolGroups(text, ids));
+    setClarify(clarifyNeed(text, ids));
+  };
+  // Klik pilihan penjelas: kata pengguna yang sudah ada digabung
+  // dengan kata pilihan itu, lalu saran dicarikan untuk gabungannya
+  // (mis. "pengen promosi" + video pendek -> saran video promosi).
+  const choose = (choice: ClarifyChoice) => {
+    const combined = `${sentence.trim()} ${choice.query}`.trim();
+    setSentence(combined);
+    setGroups(suggestToolGroups(combined,
+      new Set(tools.map((tool) => tool.id))));
+    setClarify(null);
   };
   return (
     <div className="panel need-finder">
@@ -399,8 +414,24 @@ function NeedFinder({ go }: { go: Go }) {
           <button key={ex} className="chip" onClick={() => run(L(ex))}>
             “{L(ex)}”</button>))}
       </div>
+      {clarify && (
+        <div className="clarify-box">
+          <h4 className="clarify-question">
+            {L('Biar sarannya pas, kamu mau yang mana?')}</h4>
+          <p className="muted small">{L('Kalimatmu masih umum, jadi kami tanya dulu — klik salah satu, nanti kami carikan tool-nya. Pertanyaan ini dari aturan tetap, bukan AI.')}</p>
+          <div className="filters clarify-choices">
+            {clarify.choices.map((choice) => (
+              <button key={choice.key} className="chip"
+                      onClick={() => choose(choice)}>
+                {currentLang() === 'en' ? choice.labelEn : choice.labelId}
+              </button>))}
+          </div>
+        </div>)}
       {groups !== null && groups.length > 0 && (
         <>
+          {clarify && (
+            <p className="muted small clarify-first">
+              {L('Atau langsung lihat saran awal ini:')}</p>)}
           {groups.map((group) => (
             <div key={group.label}>
               {groups.length > 1 && (
@@ -426,7 +457,7 @@ function NeedFinder({ go }: { go: Go }) {
             </div>))}
           <p className="muted small">{L('Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI, dan tidak ada yang dikarang.')}</p>
         </>)}
-      {groups !== null && groups.length === 0 && (
+      {groups !== null && groups.length === 0 && !clarify && (
         <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan mau membuat apa, atau klik salah satu contoh ini:')}</p>)}
     </div>
   );
@@ -1084,12 +1115,111 @@ function AgentsPage({ go }: { go: Go }) {
     [next[index], next[target]] = [next[target], next[index]];
     setSteps(next);
   };
+  // Jadwalkan tanpa mentok (v5.39.0): pengguna yang belum punya alur
+  // tersimpan bisa menjadwalkan langsung dari contoh alur atau dari
+  // alur yang sedang disusun — alurnya disimpan dulu dalam langkah
+  // konfirmasi yang sama, tidak ada yang berjalan sebelum pengguna
+  // klik "Ya, jadwalkan". Form-nya bahasa awam (tiap hari dst.),
+  // menggantikan prompt menit mentah yang lama.
+  type SchedTarget = { kind: 'template'; tpl: Template }
+    | { kind: 'builder' } | { kind: 'saved'; workflow: Workflow };
+  const [schedTarget, setSchedTarget] = useState<SchedTarget | null>(null);
+  const [schedInterval, setSchedInterval] = useState('1440');
+  const [schedCustom, setSchedCustom] = useState('60');
+  const [schedBrief, setSchedBrief] = useState('');
+  const [schedNotice, setSchedNotice] = useState('');
+  const [schedBusy, setSchedBusy] = useState(false);
+  const openSchedule = (target: SchedTarget) => {
+    setSchedTarget(target); setSchedBrief(brief);
+    setSchedNotice(''); setError('');
+  };
+  const schedMinutes = schedInterval === 'custom'
+    ? Number(schedCustom) : Number(schedInterval);
+  const schedName = !schedTarget ? ''
+    : schedTarget.kind === 'template' ? L(schedTarget.tpl.name)
+    : schedTarget.kind === 'builder'
+      ? (name.trim() || L('Workflow tanpa nama'))
+      : schedTarget.workflow.name;
+  const intervalLabel = (mins: number) => ({
+    60: L('tiap jam'), 360: L('tiap 6 jam'), 720: L('tiap 12 jam'),
+    1440: L('tiap hari'), 10080: L('tiap minggu'),
+  } as Record<number, string>)[mins] ?? Lf('tiap {0} menit', mins);
+  const confirmSchedule = async () => {
+    if (!schedTarget || schedBusy) return;
+    setSchedBusy(true); setError('');
+    try {
+      let workflowId = schedTarget.kind === 'saved'
+        ? schedTarget.workflow.id : '';
+      if (!workflowId) {
+        const created = await api<{ id: string }>('/api/workflows', {
+          method: 'POST', body: JSON.stringify({
+            name: schedTarget.kind === 'template'
+              ? schedTarget.tpl.name
+              : (name.trim() || L('Workflow tanpa nama')),
+            steps: (schedTarget.kind === 'template'
+              ? schedTarget.tpl.steps : steps)
+              .map((skill_id) => ({ skill_id })) }) });
+        workflowId = created.id;
+      }
+      await api('/api/schedules', { method: 'POST', body: JSON.stringify({
+        workflow_id: workflowId, interval_minutes: schedMinutes,
+        inputs: { brief: schedBrief.trim(),
+          language: currentLang() === 'en' ? 'English' : 'Bahasa Indonesia' } }) });
+      if (schedTarget.kind === 'builder') { setName(''); setSteps([]); }
+      setSchedNotice(Lf(
+        'Jadwal tersimpan: "{0}" berjalan {1}. Lihat atau jeda kapan pun di Antrean terjadwal di bawah.',
+        schedName, intervalLabel(schedMinutes)));
+      setSchedTarget(null); load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : L('Gagal menjadwalkan alur.'));
+    } finally { setSchedBusy(false); }
+  };
+  const scheduleForm = (kind: SchedTarget['kind']) => {
+    if (!schedTarget || schedTarget.kind !== kind) return null;
+    const valid = schedBrief.trim().length > 0
+      && schedMinutes >= 5 && schedMinutes <= 10080;
+    return (
+      <div className="panel" id="wf-form-jadwal" style={{ marginTop: 12 }}>
+        <h4>{Lf('Jadwalkan "{0}"', schedName)}</h4>
+        <p className="muted small">{kind === 'saved'
+          ? L('Alur ini akan berjalan sendiri secara berkala dengan bahan yang kamu tulis di bawah. Tidak ada yang berjalan sebelum kamu klik "Ya, jadwalkan".')
+          : L('Alur ini akan disimpan dulu, lalu dijadwalkan berjalan sendiri secara berkala dengan bahan yang kamu tulis di bawah. Tidak ada yang berjalan sebelum kamu klik "Ya, jadwalkan".')}</p>
+        <label className="field"><span>{L('Berjalan seberapa sering?')}</span>
+          <select value={schedInterval}
+                  onChange={(e) => setSchedInterval(e.target.value)}>
+            <option value="60">{L('Tiap jam')}</option>
+            <option value="360">{L('Tiap 6 jam')}</option>
+            <option value="720">{L('Tiap 12 jam')}</option>
+            <option value="1440">{L('Tiap hari')}</option>
+            <option value="10080">{L('Tiap minggu')}</option>
+            <option value="custom">{L('Atur sendiri (menit)')}</option>
+          </select></label>
+        {schedInterval === 'custom' && (
+          <label className="field"><span>{L('Tiap berapa menit? (5 sampai 10080)')}</span>
+            <input type="number" min={5} max={10080} value={schedCustom}
+                   onChange={(e) => setSchedCustom(e.target.value)} /></label>)}
+        <label className="field"><span>{L('Bahan langkah pertama tiap kali berjalan')}</span>
+          <textarea rows={3} value={schedBrief}
+            onChange={(e) => setSchedBrief(e.target.value)}
+            placeholder={L('Mis. ide konten tentang kopi rumahan untuk pemula')} /></label>
+        {!schedBrief.trim() && (
+          <p className="muted small">{L('Isi bahannya dulu ya — tanpa bahan, alur tidak tahu mau mengerjakan apa tiap kali berjalan.')}</p>)}
+        <p className="muted small">{L('Jadwal hanya berjalan saat mesin aplikasi menyala di komputermu. Bila komputer mati atau mesin aplikasi berhenti, jadwal menunggu dan berjalan sekali saat mesin menyala lagi, lalu lanjut berkala seperti biasa.')}</p>
+        <div className="actions wrap">
+          <button className="btn primary" disabled={!valid || schedBusy}
+                  onClick={confirmSchedule}>{schedBusy ? L('Menjadwalkan…') : L('Ya, jadwalkan')}</button>
+          <button className="btn ghost" disabled={schedBusy}
+                  onClick={() => setSchedTarget(null)}>{L('Batal')}</button>
+        </div>
+      </div>);
+  };
 
   return (
     <section>
       <h1 className="page-title">{t('workflow')}</h1>
       <p className="muted">{L('Satu klik, banyak pekerjaan selesai berurutan. Rangkai beberapa tool jadi satu alur otomatis — hasil langkah pertama jadi bahan langkah berikutnya. Contoh: Ide Konten → Hook → Caption → Hashtag. Mulai dari contoh siap pakai di bawah, atau buat sendiri.')}</p>
       {error && <div className="banner warn">{error}</div>}
+      {schedNotice && <div className="banner">{schedNotice}</div>}
       <SentenceFinder page="workflow"
         label={'🧭 Ceritakan maumu di halaman ini (mis. "mau alurku jalan otomatis tiap hari")'}
         placeholder={'Mis. bikin workflow sendiri…'}
@@ -1113,8 +1243,11 @@ function AgentsPage({ go }: { go: Go }) {
                 <button className="btn small" onClick={() => {
                   setName(tpl.name); setSteps(tpl.steps);
                 }}>{L('Pakai')}</button>
+                <button className="btn small" onClick={() =>
+                  openSchedule({ kind: 'template', tpl })}>{L('Jadwalkan')}</button>
               </div>))}
           </div>
+          {scheduleForm('template')}
           </div>
           <div className={focusedSection === 'wf-buat' ? 'focused-panel' : ''}
                id="wf-buat" tabIndex={-1}>
@@ -1142,7 +1275,12 @@ function AgentsPage({ go }: { go: Go }) {
               </li>))}
           </ol>
           {steps.length === 0 && <div className="empty">{L('Belum ada langkah. Pilih tool di atas lalu klik Tambah — urutan dari atas ke bawah adalah urutan pengerjaannya.')}</div>}
-          <button className="btn primary" disabled={steps.length === 0} onClick={save}>{L('Simpan Alur Ini')}</button>
+          <div className="actions wrap">
+            <button className="btn primary" disabled={steps.length === 0} onClick={save}>{L('Simpan Alur Ini')}</button>
+            <button className="btn" disabled={steps.length === 0}
+                    onClick={() => openSchedule({ kind: 'builder' })}>{L('Simpan & Jadwalkan…')}</button>
+          </div>
+          {scheduleForm('builder')}
           </div>
         </div>
 
@@ -1168,21 +1306,16 @@ function AgentsPage({ go }: { go: Go }) {
                     .join(' → ')}</div></div>
                 <button className="btn small primary" disabled={busy || !brief.trim()}
                         onClick={() => run(w.id)}>{busy ? L('Berjalan…') : L('Jalankan')}</button>
-                <button className="btn small" onClick={async () => {
-                  const mins = Number(prompt(L('Jalankan otomatis tiap berapa menit? (min 5)'), '1440'));
-                  if (!mins || mins < 5) return;
-                  await api('/api/schedules', { method: 'POST', body: JSON.stringify({
-                    workflow_id: w.id, interval_minutes: mins,
-                    inputs: { brief, language: currentLang() === 'en' ? 'English' : 'Bahasa Indonesia' } }) });
-                  load();
-                }}>{L('Jadwalkan')}</button>
+                <button className="btn small" onClick={() =>
+                  openSchedule({ kind: 'saved', workflow: w })}>{L('Jadwalkan')}</button>
                 <button className="btn small ghost" onClick={async () => {
                   await api(`/api/workflows/${w.id}`, { method: 'DELETE' }); load();
                 }}>{L('Hapus')}</button>
               </div>))}
+            {scheduleForm('saved')}
             {workflows.length === 0 && (
               <div className="empty">
-                <p>{L('Belum ada alur otomatis tersimpan. Susun langkahmu di pembuat alur di atas, atau mulai dari contoh siap pakai.')}</p>
+                <p>{L('Belum ada alur otomatis tersimpan. Kamu tidak harus menyimpan dulu untuk menjadwalkan: klik tombol Jadwalkan pada contoh alur siap pakai, atau susun langkahmu lalu klik Simpan & Jadwalkan.')}</p>
                 <button className="btn small" onClick={() =>
                   document.getElementById('ace-workflow-templates')?.scrollIntoView({ behavior: 'smooth' })}>{L('Lihat contoh alur siap pakai')}</button>
               </div>)}
@@ -1195,7 +1328,7 @@ function AgentsPage({ go }: { go: Go }) {
               <div key={s.id} className="list-row">
                 <div className="grow">
                   <strong>{workflows.find((w) => w.id === s.workflow_id)?.name ?? s.workflow_id}</strong>
-                  <div className="muted small">{L('tiap ')}{s.interval_minutes}{L(' menit · berikutnya')}{' '}
+                  <div className="muted small">{intervalLabel(s.interval_minutes)}{L(' · berikutnya')}{' '}
                     {new Date(s.next_run_at).toLocaleString(currentLang() === 'en' ? 'en-US' : 'id-ID')}
                     {s.last_status ? Lf(' · terakhir: {0}', L(s.last_status)) : ''}</div>
                 </div>
@@ -1207,7 +1340,7 @@ function AgentsPage({ go }: { go: Go }) {
                 }}>{L('Hapus')}</button>
               </div>))}
             {schedules.length === 0 && (
-              <div className="empty">{L('Belum ada jadwal. Setelah alur otomatis tersimpan, klik tombol "Jadwalkan" pada alur itu supaya berjalan sendiri secara berkala.')}</div>)}
+              <div className="empty">{L('Belum ada jadwal. Klik tombol "Jadwalkan" pada contoh alur siap pakai, pada alur yang sedang kamu susun, atau pada alur tersimpan supaya berjalan sendiri secara berkala. Jadwal hanya berjalan saat mesin aplikasi menyala di komputermu.')}</div>)}
           </div>
           </div>
         </div>
