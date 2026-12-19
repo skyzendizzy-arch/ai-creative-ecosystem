@@ -1482,3 +1482,225 @@ test('media lab remaining sections finder works in English', async ({ page }) =>
   await find('subtitles out of sync', /Shift Subtitle/,
     '#media-panel-shift-subtitle');
 });
+
+test('short video sentence finder opens the right sections', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  const box = page.getByPlaceholder(/captionnya pengen di atas/);
+  const find = async (sentence: string, chip: RegExp, target: string) => {
+    await box.fill(sentence);
+    await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+    await page.getByRole('button', { name: chip }).first().click();
+    await expect(page.locator(target)).toBeFocused();
+  };
+  await find('mau bikin seri tiktok tiap hari', /Preset Seri/, '#sv-preset');
+  await find('captionnya pengen di atas', /Langkah 1/, '#sv-langkah1');
+  await find('musik latar yg santai', /Langkah 2/, '#sv-langkah2');
+  await find('cadangin data seriku', /Cadangan Seri/, '#sv-cadangan');
+  await find('episode kemarin udah kuposting', /Hasil Render Terakhir/,
+    '#sv-hasil');
+});
+
+test('short video sentence finder unreadable gives clickable examples',
+  async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+    const box = page.getByPlaceholder(/captionnya pengen di atas/);
+    await box.fill('asdf qwer zxcv');
+    await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+    await expect(page.getByText(/Belum terbaca maksudnya/)).toBeVisible();
+    await page.getByRole('button',
+      { name: 'cadangin data seriku' }).click();
+    await page.getByRole('button', { name: /Cadangan Seri/ }).first().click();
+    await expect(page.locator('#sv-cadangan')).toBeFocused();
+  });
+
+test('short video sentence finder works in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Short Video/ }).first().click();
+  const box = page.getByPlaceholder(/captions on top/);
+  const find = async (sentence: string, chip: RegExp, target: string) => {
+    await box.fill(sentence);
+    await page.getByRole('button', { name: /Find the section/ }).click();
+    await page.getByRole('button', { name: chip }).first().click();
+    await expect(page.locator(target)).toBeFocused();
+  };
+  await find('I want a daily series', /Series Preset/, '#sv-preset');
+  await find('back up my series', /Series Backup/, '#sv-cadangan');
+  await find('captions on top please', /Step 1/, '#sv-langkah1');
+});
+
+test('audit final: every one of the 92 tool pages opens with its form', async ({ page }) => {
+  test.setTimeout(600_000);
+  const catalog = JSON.parse(
+    await readFile(new URL('../../shared/tools.json', import.meta.url), 'utf8'));
+  expect(catalog.tools).toHaveLength(92);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  await page.goto('/');
+  for (const tool of catalog.tools) {
+    await page.getByRole('button', { name: /Semua Tools/ }).click();
+    await page.getByPlaceholder(/Cari 92 tools/).fill(tool.name);
+    await page.getByText(tool.name, { exact: true }).first().click();
+    await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first(),
+      tool.name).toBeVisible();
+    await expect(page.locator('textarea').first(), tool.name).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('audit final: english leftovers in guide, workflow, models, media tool', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Guide/ }).click();
+  await expect(page.getByText('1. Start the app engine')).toBeVisible();
+  await expect(page.getByText('3. Tell us what you need')).toBeVisible();
+
+  await page.route('**/api/workflows', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { workflows: [{
+          id: 'wf-uji', name: 'Alur Uji', steps: [{ skill_id: 'x' }] }] } })
+      : route.continue());
+  await page.getByRole('button', { name: /Auto Workflow/ }).click();
+  await expect(page.getByRole('button', { name: 'Run', exact: true }).first())
+    .toBeVisible();
+  await page.unroute('**/api/workflows');
+
+  await page.getByRole('button', { name: /AI Models/ }).click();
+  await expect(page.getByRole('button', { name: /Speed Test \(optional\)/ }))
+    .toBeVisible();
+
+  // Tool media mode English: langkahnya English, bukan campuran Indonesia.
+  await page.getByRole('button', { name: /All Tools/ }).click();
+  await page.getByPlaceholder(/Search 92 tools/).fill('Automatic Video Clipper');
+  await page.getByText('Automatic Video Clipper', { exact: true }).first().click();
+  await page.locator('textarea').first().fill('my long podcast video');
+  await page.getByRole('button', { name: /Create Result/ }).first().click();
+  await expect(page.getByText(/Automatic Clip Suggestions/)).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Unggah video panjangmu');
+});
+
+test('projects sentence finder opens the right sections', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Proyek Saya/ }).click();
+  const box = page.getByPlaceholder(/unduh proyekku jadi pdf/);
+  const find = async (sentence: string, chip: RegExp, target: string) => {
+    await box.fill(sentence);
+    await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+    await page.getByRole('button', { name: chip }).first().click();
+    await expect(page.locator(target)).toBeFocused();
+  };
+  await find('proyek lamaku mana ya', /kotak cari proyek/, '#proj-cari');
+  await find('mulai proyek baru dari contoh', /contoh proyek/,
+    '#proj-contoh');
+  await find('edit judul proyekku', /panel editor — klik Buka/,
+    '#proj-editor');
+  await find('hapus proyek yang lama', /daftar proyekmu/, '#proj-daftar');
+  // Belum ada proyek dibuka: saran ekspor jatuh ke panel editornya.
+  await find('mau unduh proyekku jadi pdf', /panel editor proyek/,
+    '#proj-editor');
+  // Setelah proyek dibuka, saran ekspor memfokuskan tombol ekspornya.
+  await page.locator('#proj-contoh button').first().click();
+  await page.getByRole('button', { name: 'Buka', exact: true })
+    .first().click();
+  await expect(page.locator('#proj-ekspor')).toBeVisible();
+  await find('mau unduh proyekku jadi pdf', /panel editor proyek/,
+    '#proj-ekspor');
+});
+
+test('history sentence finder opens the right sections', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Riwayat/ }).click();
+  const box = page.getByPlaceholder(/hapus riwayat lama/);
+  const find = async (sentence: string, chip: RegExp, target: string) => {
+    await box.fill(sentence);
+    await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+    await page.getByRole('button', { name: chip }).first().click();
+    await expect(page.locator(target)).toBeFocused();
+  };
+  await find('hasil kemarin mana ya', /kotak cari riwayat/, '#hist-cari');
+  await find('cari riwayat caption', /kotak cari riwayat/, '#hist-cari');
+  await find('buka lagi toolnya', /Buka Tool/, '#hist-daftar');
+  await find('hapus riwayat lama', /tidak ada tombol hapus semua/,
+    '#hist-daftar');
+  await find('riwayatku mau dibersihin', /tidak ada tombol hapus semua/,
+    '#hist-daftar');
+});
+
+test('workflow sentence finder opens the right sections', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Workflow Otomatis/ }).click();
+  const box = page.getByPlaceholder(/bikin workflow sendiri/);
+  const find = async (sentence: string, chip: RegExp, target: string) => {
+    await box.fill(sentence);
+    await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+    await page.getByRole('button', { name: chip }).first().click();
+    await expect(page.locator(target)).toBeFocused();
+  };
+  await find('contoh alur siap pakai dong', /contoh alur siap pakai/,
+    '#wf-contoh');
+  await find('bikin workflow sendiri', /pembuat alur sendiri/, '#wf-buat');
+  await find('mau alurku jalan otomatis tiap hari', /tombol Jadwalkan/,
+    '#wf-jalankan');
+  await find('lihat antrean terjadwal', /Antrean terjadwal — jadwal/,
+    '#wf-antrean');
+  await find('jalankan alurku', /bagian Jalankan alur/, '#wf-jalankan');
+  await find('pengen setujui tiap langkah dulu', /Cara menjalankan: Manual/,
+    '#wf-jalankan');
+});
+
+test('page sentence finders unreadable gives clickable examples',
+  async ({ page }) => {
+    await page.goto('/');
+    const unreadable = async (nav: RegExp, placeholder: RegExp,
+      example: string, chip: RegExp, target: string) => {
+      await page.getByRole('button', { name: nav }).click();
+      const box = page.getByPlaceholder(placeholder);
+      await box.fill('asdf qwer zxcv');
+      await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+      await expect(page.getByText(/Belum terbaca maksudnya/)).toBeVisible();
+      await page.getByRole('button', { name: example }).click();
+      await page.getByRole('button', { name: chip }).first().click();
+      await expect(page.locator(target)).toBeFocused();
+    };
+    await unreadable(/Proyek Saya/, /unduh proyekku jadi pdf/,
+      'proyek lamaku mana ya', /kotak cari proyek/, '#proj-cari');
+    await unreadable(/Riwayat/, /hapus riwayat lama/,
+      'hasil kemarin mana ya', /kotak cari riwayat/, '#hist-cari');
+    await unreadable(/Workflow Otomatis/, /bikin workflow sendiri/,
+      'lihat antrean terjadwal', /Antrean terjadwal — jadwal/,
+      '#wf-antrean');
+  });
+
+test('page sentence finders work in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  const findOn = async (nav: RegExp, placeholder: RegExp,
+    sentence: string, chip: RegExp, target: string) => {
+    await page.getByRole('button', { name: nav }).click();
+    const box = page.getByPlaceholder(placeholder);
+    await box.fill(sentence);
+    await page.getByRole('button', { name: /Find the section/ }).click();
+    await page.getByRole('button', { name: chip }).first().click();
+    await expect(page.locator(target)).toBeFocused();
+  };
+  await findOn(/My Projects/, /download my project as pdf/,
+    'where is my old project', /project search box/, '#proj-cari');
+  await findOn(/My Projects/, /download my project as pdf/,
+    'download my project as pdf', /project editor panel/, '#proj-editor');
+  await findOn(/History/, /clear my history/,
+    'find my old result', /history search box/, '#hist-cari');
+  await findOn(/History/, /clear my history/,
+    'clear my history', /no delete-all button/, '#hist-daftar');
+  await findOn(/Auto Workflow/, /create my own workflow/,
+    'run my workflow automatically every day', /Schedule button/,
+    '#wf-jalankan');
+  await findOn(/Auto Workflow/, /create my own workflow/,
+    'create my own workflow', /build-your-own workflow/, '#wf-buat');
+  await findOn(/Auto Workflow/, /create my own workflow/,
+    'see my scheduled queue', /Scheduled queue — running/, '#wf-antrean');
+});

@@ -1,4 +1,5 @@
 import React from 'react';
+import { L } from './i18n';
 
 /** Minimal, dependency-free Markdown renderer for AI output.
  *  Handles headings, bold/italic/code inline, lists, tables, code fences,
@@ -32,9 +33,9 @@ export function Markdown({ text }: { text: string }) {
       if (lang === 'svg' && code.includes('<svg')) {
         blocks.push(
           <div className="svg-preview" key={blocks.length}>
-            <img alt="Pratinjau SVG" src={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`} />
+            <img alt={L('Pratinjau SVG')} src={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`} />
             <a className="btn small" download="ace-design.svg"
-               href={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`}>Unduh SVG</a>
+               href={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`}>{L('Unduh SVG')}</a>
           </div>);
       }
       blocks.push(<pre key={blocks.length}><code>{code}</code></pre>);

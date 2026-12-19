@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, apiUrl, downloadName, fetchPlain, getToken } from './api';
 import { L, Lf, currentLang } from './i18n';
+import { suggestShortVideoSections, type ShortVideoSuggestion } from './awam';
 
 function authHeaders(): Record<string, string> {
   const token = getToken();
@@ -675,6 +676,20 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [historyCopyFallback, setHistoryCopyFallback] =
     useState<{ id: string; text: string } | null>(null);
   const scriptRef = useRef<HTMLTextAreaElement>(null);
+  // Panel kalimat bebas (v5.32.0): pengguna menceritakan keinginannya
+  // apa adanya, aplikasi menyarankan bagian halaman yang benar.
+  const [svSentence, setSvSentence] = useState('');
+  const [svSuggestions, setSvSuggestions] =
+    useState<ShortVideoSuggestion[] | null>(null);
+  const [focusedSection, setFocusedSection] = useState('');
+  const openSectionSuggestion = (sectionId: string) => {
+    setFocusedSection(sectionId);
+    document.getElementById(sectionId)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => {
+      document.getElementById(sectionId)?.focus();
+    }, 350);
+  };
 
   useEffect(() => {
     loadRenderHistory().then(setHistory)
@@ -852,7 +867,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       let name = candidate.name;
       if (presets.some((p) => p.name === name)) {
         let n = 1;
-        let marked = `${name} (impor)`.slice(0, 60);
+        let marked = `${name}${L(' (impor)')}`.slice(0, 60);
         while (presets.some((p) => p.name === marked)) {
           n += 1;
           marked = `${name} (impor ${n})`.slice(0, 60);
@@ -1097,7 +1112,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       setHistoryCopyFallback(null);
       setHistoryCopyNote({ id: item.id,
         note: L('Judul + caption episode ini tersalin dari riwayat. ')
-          + 'Tempelkan di aplikasi postingmu.' });
+          + L('Tempelkan di aplikasi postingmu.') });
     } catch {
       setHistoryCopyFallback({ id: item.id, text: item.postingText });
       setHistoryCopyNote({ id: item.id,
@@ -1635,7 +1650,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       if (merged.length >= 20) { presetsSkipped += 1; continue; }
       let name = preset.name;
       if (merged.some((p) => p.name === name)) {
-        name = `${preset.name} (impor)`.slice(0, 60);
+        name = `${preset.name}${L(' (impor)')}`.slice(0, 60);
         let n = 2;
         while (merged.some((p) => p.name === name)) {
           name = `${preset.name} (impor ${n})`.slice(0, 60);
@@ -1727,6 +1742,49 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       {seriesNote && <div className="banner ok">{seriesNote}</div>}
 
       <div className="panel">
+        <label className="field"><span>{L('🧭 Ceritakan maumu di halaman ini (mis. "mau bikin seri tiktok tiap hari")')}</span>
+          <span className="actions wrap">
+            <input className="grow" value={svSentence}
+                   placeholder={L('Mis. captionnya pengen di atas…')}
+                   onChange={(e) => setSvSentence(e.target.value)}
+                   onKeyDown={(e) => { if (e.key === 'Enter') setSvSuggestions(
+                     suggestShortVideoSections(svSentence)); }} />
+            <button className="btn" onClick={() => setSvSuggestions(
+              suggestShortVideoSections(svSentence))}>
+              {L('Carikan bagiannya')}</button>
+          </span></label>
+        {svSuggestions !== null && svSuggestions.length > 0 && (
+          <>
+            <div className="filters">
+              {svSuggestions.map((sg) => (
+                <button key={sg.sectionId} className="chip"
+                        onClick={() => openSectionSuggestion(sg.sectionId)}>
+                  {currentLang() === 'en' ? sg.reasonEn : sg.reasonId}
+                </button>))}
+            </div>
+            <p className="muted small">{L('Klik saran untuk langsung menuju bagian halamannya. Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI.')}</p>
+          </>)}
+        {svSuggestions !== null && svSuggestions.length === 0 && (
+          <>
+            <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan maumu, mis. salah satu contoh ini:')}</p>
+            <div className="filters">
+              {(currentLang() === 'en'
+                ? ['I want a daily series', 'captions on top please',
+                   'calm background music', 'back up my series',
+                   'yesterday\'s episode is already posted']
+                : ['mau bikin seri tiktok tiap hari', 'captionnya pengen di atas',
+                   'musik latar yg santai', 'cadangin data seriku',
+                   'episode kemarin udah kuposting']).map((ex) => (
+                <button key={ex} className="chip" onClick={() => {
+                  setSvSentence(ex);
+                  setSvSuggestions(suggestShortVideoSections(ex));
+                }}>{ex}</button>))}
+            </div>
+          </>)}
+      </div>
+
+      <div className={`panel${focusedSection === 'sv-preset' ? ' focused-panel' : ''}`}
+           id="sv-preset" tabIndex={-1}>
         <h3>{L('Preset Seri — pengaturan sekali, dipakai tiap hari')}</h3>
         <p className="muted small">{L('Simpan pengaturan serimu dengan nama, misalnya “Seri Tips Harian”: ukuran video, musik latar, posisi & ukuran caption, pola judul, dan nomor episode berikutnya. Preset tersimpan di browser perangkat ini dan juga ikut file resep (JSON), jadi bisa dipulihkan setelah data browser dibersihkan. Preset juga bisa diunduh sebagai file kecil tersendiri untuk dipindah ke perangkat lain. Gambar dan suara rekamanmu tidak ikut preset.')}</p>
         <div className="actions wrap">
@@ -1786,7 +1844,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         {presetNote && <p className="muted small">{presetNote}</p>}
       </div>
 
-      <div className="panel">
+      <div className={`panel${focusedSection === 'sv-ringkasan' ? ' focused-panel' : ''}`}
+           id="sv-ringkasan" tabIndex={-1}>
         <h3>{L('Ringkasan Seri — posisi serimu sekilas')}</h3>
         {summaryItems.length === 0 ? (
           <p className="muted small">
@@ -1846,7 +1905,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         )}
       </div>
 
-      <div className="panel">
+      <div className={`panel${focusedSection === 'sv-cadangan' ? ' focused-panel' : ''}`}
+           id="sv-cadangan" tabIndex={-1}>
         <h3>{L('Cadangan Seri — satu file untuk semuanya')}</h3>
         <p className="muted small">{L('Unduh satu file berisi semua preset serimu, resep yang sedang tampil, dan catatan episode (judul, seri, tanda posting, teks posting). Di perangkat atau browser lain, impor file itu sekali dan semuanya pulih. Gambar, suara rekaman, dan file video hasil render tidak ikut cadangan ini — file videonya simpan sendiri. File preset, resep, dan ringkasan lama tetap bisa diimpor lewat tombolnya masing-masing.')}</p>
         {backupStale && (
@@ -1878,7 +1938,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         )}
       </div>
 
-      <div className="panel">
+      <div className={`panel${focusedSection === 'sv-langkah1' ? ' focused-panel' : ''}`}
+           id="sv-langkah1" tabIndex={-1}>
         <h3>{L('Langkah 1 — Naskah')}</h3>
         <label className="field"><span>{L('Judul video (tampil di adegan pertama, boleh kosong)')}</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)}
@@ -1965,7 +2026,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         {saved && <p className="muted small">{saved}</p>}
       </div>
 
-      <div className="panel">
+      <div className={`panel${focusedSection === 'sv-langkah2' ? ' focused-panel' : ''}`}
+           id="sv-langkah2" tabIndex={-1}>
         <h3>{L('Langkah 2 — Gambar, suara & musik latar')}</h3>
         <label className="field"><span>{L('Gambar (1-12; kalau adegan lebih banyak, gambar dipakai bergiliran)')}</span>
           <input type="file" accept="image/*" multiple
@@ -1982,7 +2044,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                     onChange={(e) => setMusicStyle(e.target.value)}>
               <option value="none">{L('Tanpa musik latar')}</option>
               {Object.entries(MUSIC_STYLES).map(([id, s]) => (
-                <option key={id} value={id}>{s.label}</option>
+                <option key={id} value={id}>{L(s.label)}</option>
               ))}
             </select></label>
           <label className="field grow"><span>{L('Tempo musik')}</span>
@@ -2024,7 +2086,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
           </select></label>
       </div>
 
-      <div className="panel">
+      <div className={`panel${focusedSection === 'sv-langkah3' ? ' focused-panel' : ''}`}
+           id="sv-langkah3" tabIndex={-1}>
         <h3>{L('Langkah 3 — Periksa dulu, baru buat')}</h3>
         <p className="muted small">{L('Pemeriksaan singkat sebelum video dibuat, supaya tidak ada yang terlanjur salah:')}</p>
         {checkLabels.map((label, i) => (
@@ -2072,7 +2135,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   setResultBlob(blob);
                   setReview(afterReview);
                   setFixedLines(comparison);
-                  void addToHistory(blob, ' (diperbaiki)',
+                  void addToHistory(blob, L(' (diperbaiki)'),
                     posting?.title,
                     posting ? buildPostingText(posting.title,
                       posting.captions) : undefined);
@@ -2141,7 +2204,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         )}
       </div>
 
-      <div className="panel">
+      <div className={`panel${focusedSection === 'sv-hasil' ? ' focused-panel' : ''}`}
+           id="sv-hasil" tabIndex={-1}>
         <h3>{L('Hasil Render Terakhir')}</h3>
         <p className="muted small">
           {historyPersistent
@@ -2374,14 +2438,15 @@ interface Review {
 }
 
 function fmtSeconds(v: number): string {
-  return v.toFixed(1).replace('.', ',');
+  const text = v.toFixed(1);
+  return currentLang() === 'en' ? text : text.replace('.', ',');
 }
 function soundLabel(m?: ReviewMetrics): string {
   if (!m || m.mean_volume_db === null) return L('tidak terukur');
   const db = `${Math.round(m.mean_volume_db)} dB`;
   if (m.mean_volume_db < -35) return Lf('sangat pelan ({0})', db);
   if (m.peak_volume_db !== null && m.peak_volume_db > -0.5) {
-    return Lf('nyaris pecah (puncak {0} dB)', m.peak_volume_db.toFixed(1).replace('.', ','));
+    return Lf('nyaris pecah (puncak {0} dB)', currentLang() === 'en' ? m.peak_volume_db.toFixed(1) : m.peak_volume_db.toFixed(1).replace('.', ','));
   }
   return Lf('wajar ({0})', db);
 }

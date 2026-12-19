@@ -202,6 +202,67 @@ menafsirkan maksud pengguna dengan benar.
   ultah pacar" tetap satu kelompok — diuji E2E).
 - **Tes otomatis**: +4 E2E di `frontend/e2e/app.spec.ts`.
 
+## Yang sudah berjalan (tahap ketujuh, v5.32.0)
+
+- **Panel kalimat bebas di halaman Video Pendek**
+  (`suggestShortVideoSections` di `frontend/src/awam.ts` + panel
+  di `ShortVideoPage`): pengguna menceritakan keinginannya apa
+  adanya dan aplikasi menyarankan bagian halaman yang benar,
+  bisa diklik untuk menggeser, menyorot, dan memfokuskannya
+  (id/en). Contoh teruji E2E: "mau bikin seri tiktok tiap
+  hari" → Preset Seri; "captionnya pengen di atas" → Langkah 1;
+  "musik latar yg santai" → Langkah 2; "cadangin data seriku"
+  → Cadangan Seri; "episode kemarin udah kuposting" → Hasil
+  Render Terakhir; English "I want a daily series", "back up
+  my series", "captions on top please". Ringkasan Seri dan
+  Langkah 3 juga terjangkau. Kalimat yang belum terbaca diberi
+  contoh kalimat yang bisa diklik, bukan jalan buntu. Aturan
+  tetap, dilabeli bukan AI.
+- **Tes otomatis**: +3 E2E di `frontend/e2e/app.spec.ts`.
+
+## Yang sudah berjalan (tahap kedelapan, v5.34.0)
+
+- **Panel kalimat bebas di Proyek Saya, Riwayat, dan Workflow
+  Otomatis** (`suggestPageSections` di `frontend/src/awam.ts` +
+  panel `SentenceFinder` di `App.tsx`, pola yang sama seperti
+  Video Pendek v5.32.0): pengguna menceritakan keinginannya apa
+  adanya dan aplikasi menyarankan bagian/aksi yang benar-benar
+  ada di halaman itu, bisa diklik untuk menggeser, menyorot, dan
+  memfokuskannya (id/en). Panel hanya mengarahkan — aksi tetap
+  dilakukan pengguna sendiri. Contoh teruji E2E:
+  - Proyek Saya: "proyek lamaku mana ya" → kotak cari proyek
+    (judul/isi/studio/tag); "mau unduh proyekku jadi pdf" →
+    tombol Ekspor .md/.txt/.json/.docx/.pdf di panel editor
+    (bila proyek belum dibuka, fokus ke panel editornya dan
+    saran menjelaskan proyek dibuka dulu dari daftar); "mulai
+    proyek baru dari contoh" → contoh proyek; "edit judul
+    proyekku" → panel editor; "hapus proyek yang lama" →
+    daftar proyek (tombol Hapus per baris, dengan peringatan
+    proyek langsung terhapus); English "where is my old
+    project", "download my project as pdf".
+  - Riwayat: "hasil kemarin mana ya" dan "cari riwayat
+    caption" → kotak cari riwayat; "buka lagi toolnya" →
+    daftar riwayat (tombol Buka Tool per baris); "hapus
+    riwayat lama" dan "riwayatku mau dibersihin" → daftar
+    riwayat dengan penjelasan jujur bahwa hapus dilakukan satu
+    per satu (tidak ada tombol hapus semua sekaligus); English
+    "find my old result", "clear my history".
+  - Workflow Otomatis: "mau alurku jalan otomatis tiap hari"
+    → tombol Jadwalkan pada alur tersimpan; "contoh alur siap
+    pakai dong" → contoh alur; "bikin workflow sendiri" →
+    pembuat alur; "jalankan alurku" → bagian Jalankan alur;
+    "lihat antrean terjadwal" → Antrean terjadwal; "pengen
+    setujui tiap langkah dulu" → cara menjalankan Manual;
+    English "run my workflow automatically every day",
+    "create my own workflow", "see my scheduled queue".
+  Kalimat yang belum terbaca diberi contoh kalimat yang bisa
+  diklik di ketiga halaman, bukan jalan buntu. Aturan tetap,
+  dilabeli bukan AI. Dengan ini halaman utama yang punya
+  banyak bagian (Beranda, Media Lab, Video Pendek, Proyek Saya,
+  Riwayat, Workflow Otomatis) semuanya terjangkau dari kalimat
+  bebas.
+- **Tes otomatis**: +5 E2E di `frontend/e2e/app.spec.ts`.
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
@@ -212,8 +273,11 @@ menafsirkan maksud pengguna dengan benar.
   kebutuhan atau lebih, atau kebutuhan lanjutan yang hanya
   disebut samar masih bisa tersaji sebagai gabungan (saran
   tetap tampil, tidak hilang).
-- Arah berikutnya yang paling bernilai setelah daftar batas
-  ini tuntas: kalimat bebas yang sama di halaman lain yang
-  belum punya panel saran (mis. Video Pendek: "bikin vidio dari
-  naskahku" mengarahkan ke langkah yang benar), dan contoh
-  kalimat yang bisa diklik diperluas dari kebutuhan tersering.
+- Batas jujur panel tahap kedelapan: saran hanya mengarahkan
+  ke bagian halaman, tidak menjalankan aksinya (mis. tidak
+  menghapus, mengekspor, atau menjadwalkan sendiri); Riwayat
+  hanya bisa disaring lewat kotak cari nama tool/kata hasil
+  (tidak ada saringan per studio) dan dihapus satu per satu;
+  ekspor proyek butuh proyek dibuka dulu; jadwal workflow
+  butuh alur tersimpan dulu. Contoh kalimat yang bisa diklik
+  diperluas dari kebutuhan tersering yang dilaporkan pengguna.

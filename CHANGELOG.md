@@ -5,6 +5,80 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.34.0] - 2026-12-19
+
+### Added
+- Tool paham bahasa pengguna, tahap kedelapan — panel kalimat
+  bebas yang sama seperti Video Pendek kini ada di Proyek Saya,
+  Riwayat, dan Workflow Otomatis: pengguna menceritakan
+  keinginannya apa adanya dan aplikasi menyarankan bagian/aksi
+  nyata di halaman itu, bisa diklik untuk menggeser, menyorot,
+  dan memfokuskannya (id/en). Contoh yang teruji: Proyek Saya —
+  "proyek lamaku mana ya" → kotak cari proyek, "mau unduh
+  proyekku jadi pdf" → tombol ekspor di panel editor (panel
+  editornya bila proyek belum dibuka), "mulai proyek baru dari
+  contoh" → contoh proyek, "edit judul proyekku" → panel editor,
+  "hapus proyek yang lama" → daftar proyek; Riwayat — "hasil
+  kemarin mana ya" / "cari riwayat caption" → kotak cari riwayat,
+  "buka lagi toolnya" → daftar riwayat (tombol Buka Tool),
+  "hapus riwayat lama" → daftar riwayat dengan penjelasan jujur
+  hapus satu per satu (tidak ada hapus semua sekaligus);
+  Workflow Otomatis — "mau alurku jalan otomatis tiap hari" →
+  tombol Jadwalkan pada alur tersimpan, "contoh alur siap pakai
+  dong" → contoh alur, "bikin workflow sendiri" → pembuat alur,
+  "jalankan alurku" → bagian Jalankan alur, "lihat antrean
+  terjadwal" → Antrean terjadwal, "pengen setujui tiap langkah
+  dulu" → cara menjalankan Manual. Kalimat yang belum terbaca
+  diberi contoh kalimat yang bisa diklik, bukan jalan buntu.
+  Panel hanya mengarahkan, tidak menjalankan aksi sendiri.
+  Aturan tetap, dilabeli bukan AI.
+- Tes: +5 E2E (ketiga panel id sampai klik memfokuskan
+  targetnya termasuk ekspor setelah proyek dibuka, kalimat tak
+  terbaca → contoh bisa diklik di ketiga halaman, English di
+  ketiga halaman).
+
+## [5.33.0] - 2026-12-19
+
+### Fixed
+- Audit final atas perintah Sky ("selesaikan semua auditnya terlebih
+  dahulu"): audit menyeluruh dijalankan ulang pada v5.32.0 dan batas
+  jujur lama ditutup dengan bukti nyata — Ollama 0.40.24 + model nyata
+  qwen2.5:0.5b teruji ujung-ke-ujung lewat aplikasi (eksekusi tool +
+  tes kecepatan English), hapus latar U2Net nyata menghasilkan PNG
+  transparan dan jalan offline, sapuan permanen 56/56 operasi konversi
+  Media Lab, file rusak ke 13 endpoint tanpa error 500, dan kunjungan
+  E2E 92/92 halaman tool. Laporan lengkap `docs/AUDIT_TOOLS.md`.
+- Bug baru diperbaiki: proxy environment membuat Ollama lokal terlihat
+  "tidak ada" (koneksi lokal kini tanpa proxy); label pembicara
+  membocorkan detail error teknis; batas laju menghitung aset statis
+  antarmuka; dan seluruh sisa teks Indonesia di mode English (pesan
+  error Media Lab, panduan 24 tool media, error model belum ada,
+  belasan titik per halaman) kini English penuh.
+- Tes: suite audit final permanen `backend/tests/test_audit_final.py`
+  (termasuk server tiruan API Ollama untuk jalur error, dinyatakan apa
+  adanya sebagai tiruan) + 2 E2E audit final.
+
+## [5.32.0] - 2026-12-19
+
+### Added
+- Tool paham bahasa pengguna, tahap ketujuh — panel kalimat
+  bebas yang sama kini ada di halaman Video Pendek: pengguna
+  menceritakan keinginannya apa adanya dan aplikasi menyarankan
+  bagian halaman yang benar, bisa diklik untuk menggeser,
+  menyorot, dan memfokuskannya (id/en). Contoh yang teruji:
+  "mau bikin seri tiktok tiap hari" → Preset Seri;
+  "captionnya pengen di atas" → Langkah 1 (judul, naskah,
+  caption, posisi/ukuran caption); "musik latar yg santai" →
+  Langkah 2 (gambar, suara, musik latar); "cadangin data
+  seriku" → Cadangan Seri; "episode kemarin udah kuposting" →
+  Hasil Render Terakhir (unduh/periksa ulang, salin teks
+  posting, tandai sudah diposting); juga ringkasan seri dan
+  Langkah 3. Kalimat yang belum terbaca diberi contoh kalimat
+  yang bisa diklik, bukan jalan buntu. Aturan tetap, dilabeli
+  bukan AI.
+- Tes: +3 E2E (bagian Video Pendek id sampai klik memfokuskan
+  targetnya, kalimat tak terbaca → contoh bisa diklik, English).
+
 ## [5.31.0] - 2026-12-19
 
 ### Added

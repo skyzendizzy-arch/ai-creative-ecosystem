@@ -21,7 +21,7 @@ class ProviderUnavailable(Exception):
 
 async def ollama_status() -> dict:
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
+        async with httpx.AsyncClient(timeout=3.0, trust_env=False) as client:
             resp = await client.get(f"{settings.ollama_url}/api/tags")
             resp.raise_for_status()
             models = [m["name"] for m in resp.json().get("models", [])]
@@ -51,7 +51,8 @@ async def generate(system: str, user: str, model: str = "",
                     f"Model '{chosen}' belum terunduh di Ollama. "
                     f"Jalankan: ollama pull {chosen}")
             try:
-                async with httpx.AsyncClient(timeout=300.0) as client:
+                async with httpx.AsyncClient(timeout=300.0,
+                                             trust_env=False) as client:
                     resp = await client.post(
                         f"{settings.ollama_url}/api/chat",
                         json={"model": chosen, "stream": False, "messages": [

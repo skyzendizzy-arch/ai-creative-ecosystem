@@ -7,8 +7,9 @@ import {
 import { Markdown } from './markdown';
 import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
-import { analyzeBrief, matchesAwam, suggestMediaOps, suggestToolGroups,
-  type MediaOpSuggestion, type ToolSuggestionGroup } from './awam';
+import { analyzeBrief, matchesAwam, suggestMediaOps, suggestPageSections,
+  suggestToolGroups, type MediaOpSuggestion, type PageKind,
+  type PageSectionSuggestion, type ToolSuggestionGroup } from './awam';
 
 const studios = catalogData.studios as Studio[];
 const tools = catalogData.tools as unknown as Tool[];
@@ -40,6 +41,73 @@ function downloadText(name: string, text: string, type = 'text/markdown') {
   URL.revokeObjectURL(url);
 }
 
+// Panel kalimat bebas (v5.34.0, pola Video Pendek v5.32.0) untuk
+// Proyek Saya, Riwayat, dan Workflow Otomatis: pengguna menulis
+// keinginannya apa adanya, aplikasi menyarankan bagian/aksi nyata di
+// halaman itu, klik saran menggeser + menyorot + memfokuskan target.
+// Bila target saran belum tampil (mis. tombol ekspor sebelum proyek
+// dibuka), fokus jatuh ke panel induknya lewat fallback. Aturan
+// tetap, dilabeli bukan AI; panel hanya mengarahkan, tidak
+// menjalankan aksi sendiri.
+function useSectionFocus(fallback: Record<string, string>) {
+  const [focusedSection, setFocusedSection] = useState('');
+  const openSection = (sectionId: string) => {
+    setFocusedSection(sectionId);
+    const target = () => document.getElementById(sectionId)
+      ?? document.getElementById(fallback[sectionId] ?? '');
+    target()?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => target()?.focus(), 350);
+  };
+  return { focusedSection, openSection };
+}
+
+function SentenceFinder({ page, label, placeholder, examplesId, examplesEn,
+  onOpen }: {
+  page: PageKind; label: string; placeholder: string;
+  examplesId: string[]; examplesEn: string[];
+  onOpen: (sectionId: string) => void;
+}) {
+  const [sentence, setSentence] = useState('');
+  const [suggestions, setSuggestions] =
+    useState<PageSectionSuggestion[] | null>(null);
+  const find = (text: string) =>
+    setSuggestions(suggestPageSections(page, text));
+  return (
+    <div className="panel">
+      <label className="field"><span>{L(label)}</span>
+        <span className="actions wrap">
+          <input className="grow" value={sentence}
+                 placeholder={L(placeholder)}
+                 onChange={(e) => setSentence(e.target.value)}
+                 onKeyDown={(e) => { if (e.key === 'Enter') find(sentence); }} />
+          <button className="btn" onClick={() => find(sentence)}>
+            {L('Carikan bagiannya')}</button>
+        </span></label>
+      {suggestions !== null && suggestions.length > 0 && (
+        <>
+          <div className="filters">
+            {suggestions.map((sg) => (
+              <button key={sg.sectionId} className="chip"
+                      onClick={() => onOpen(sg.sectionId)}>
+                {currentLang() === 'en' ? sg.reasonEn : sg.reasonId}
+              </button>))}
+          </div>
+          <p className="muted small">{L('Klik saran untuk langsung menuju bagian halamannya. Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI.')}</p>
+        </>)}
+      {suggestions !== null && suggestions.length === 0 && (
+        <>
+          <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan maumu, mis. salah satu contoh ini:')}</p>
+          <div className="filters">
+            {(currentLang() === 'en' ? examplesEn : examplesId).map((ex) => (
+              <button key={ex} className="chip" onClick={() => {
+                setSentence(ex); find(ex);
+              }}>{ex}</button>))}
+          </div>
+        </>)}
+    </div>
+  );
+}
+
 
 function AuthGate({ onDone }: { onDone: () => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -66,7 +134,7 @@ function AuthGate({ onDone }: { onDone: () => void }) {
       {error && <p className="error">{error}</p>}
       <div className="row">
         <button className="primary" onClick={submit}>
-          {mode === 'login' ? L('Masuk') : 'Daftar & masuk'}</button>
+          {mode === 'login' ? L('Masuk') : L('Daftar & masuk')}</button>
         <button onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
           {mode === 'login' ? L('Belum punya akun?') : L('Sudah punya akun?')}</button>
       </div>
@@ -245,7 +313,7 @@ function QuickUtilities() {
     : Number(avgSentence) <= 12 ? L('Sangat mudah dibaca')
     : Number(avgSentence) <= 18 ? L('Mudah dibaca')
     : Number(avgSentence) <= 25 ? L('Sedang — pertimbangkan kalimat lebih pendek')
-    : 'Berat — pecah kalimat panjang';
+    : L('Berat — pecah kalimat panjang');
   const utm = (() => {
     if (!url.trim()) return '';
     try {
@@ -617,7 +685,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
     } catch (e) {
       if (e instanceof ApiError && e.status === 503) {
         const detail = e.detail as { detail: string; rendered_prompt: { system: string; user: string } };
-        setError(detail.detail);
+        setError(L(detail.detail));
         setPromptPreview(`${detail.rendered_prompt.system}\n\n---\n\n${detail.rendered_prompt.user}`);
       } else {
         setError(e instanceof Error ? e.message : L('Terjadi kesalahan.'));
@@ -765,7 +833,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
                 ? L('Dibuat di perangkatmu dengan aturan tetap (bukan AI)')
                 : result.provider === 'media-lab'
                   ? L('Petunjuk olah file di Media Lab (bukan hasil karangan)')
-                  : `Dibuat model AI lokal${result.model && result.model !== '-' ? ` (${result.model})` : ''}`}</p>
+                  : Lf('Dibuat model AI lokal{0}', result.model && result.model !== '-' ? ` (${result.model})` : '')}</p>
               <Markdown text={result.output} />
             </>
           ) : !error && <div className="empty">{L('Hasilmu akan muncul di sini. Isi kolom di sebelah kiri, lalu klik "Buat Hasilnya". Hasil bisa disalin, diunduh, atau disimpan sebagai proyek.')}</div>}
@@ -776,7 +844,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
               <summary>{L('Prompt yang dirender untuk model')}</summary>
               <pre className="prompt-box">{promptPreview}</pre>
               <button className="btn small" onClick={() => {
-                navigator.clipboard.writeText(promptPreview); setNotice('Prompt disalin.');
+                navigator.clipboard.writeText(promptPreview); setNotice(L('Prompt disalin.'));
               }}>{L('Salin prompt')}</button>
             </details>)}
         </div>
@@ -942,6 +1010,9 @@ function AgentsPage({ go }: { go: Go }) {
     output?: string; error?: unknown }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const { focusedSection, openSection } = useSectionFocus({
+    'wf-jadwal': 'wf-jalankan', 'wf-manual': 'wf-jalankan',
+    'wf-hapus': 'wf-jalankan' });
   type Template = { id: string; name: string; description: string; steps: string[] };
   const [templates, setTemplates] = useState<Template[]>([]);
   useEffect(() => {
@@ -1019,8 +1090,20 @@ function AgentsPage({ go }: { go: Go }) {
       <h1 className="page-title">{t('workflow')}</h1>
       <p className="muted">{L('Satu klik, banyak pekerjaan selesai berurutan. Rangkai beberapa tool jadi satu alur otomatis — hasil langkah pertama jadi bahan langkah berikutnya. Contoh: Ide Konten → Hook → Caption → Hashtag. Mulai dari contoh siap pakai di bawah, atau buat sendiri.')}</p>
       {error && <div className="banner warn">{error}</div>}
+      <SentenceFinder page="workflow"
+        label={'🧭 Ceritakan maumu di halaman ini (mis. "mau alurku jalan otomatis tiap hari")'}
+        placeholder={'Mis. bikin workflow sendiri…'}
+        examplesId={['mau alurku jalan otomatis tiap hari',
+          'contoh alur siap pakai dong', 'bikin workflow sendiri',
+          'jalankan alurku', 'lihat antrean terjadwal']}
+        examplesEn={['run my workflow automatically every day',
+          'show me a ready made workflow', 'create my own workflow',
+          'run my workflow', 'see my scheduled queue']}
+        onOpen={openSection} />
       <div className="workspace">
         <div className="panel">
+          <div className={focusedSection === 'wf-contoh' ? 'focused-panel' : ''}
+               id="wf-contoh" tabIndex={-1}>
           <h3 id="ace-workflow-templates">{L('Cara tercepat: contoh alur & runbook tim siap pakai')}</h3>
           <div className="list">
             {templates.map((tpl) => (
@@ -1032,6 +1115,9 @@ function AgentsPage({ go }: { go: Go }) {
                 }}>{L('Pakai')}</button>
               </div>))}
           </div>
+          </div>
+          <div className={focusedSection === 'wf-buat' ? 'focused-panel' : ''}
+               id="wf-buat" tabIndex={-1}>
           <h3>{L('Atau buat alurmu sendiri')}</h3>
           <label className="field"><span>{L('Nama workflow')}</span>
             <input value={name} onChange={(e) => setName(e.target.value)}
@@ -1057,9 +1143,12 @@ function AgentsPage({ go }: { go: Go }) {
           </ol>
           {steps.length === 0 && <div className="empty">{L('Belum ada langkah. Pilih tool di atas lalu klik Tambah — urutan dari atas ke bawah adalah urutan pengerjaannya.')}</div>}
           <button className="btn primary" disabled={steps.length === 0} onClick={save}>{L('Simpan Alur Ini')}</button>
+          </div>
         </div>
 
-        <div className="panel">
+        <div className={`panel${['wf-jalankan', 'wf-jadwal', 'wf-manual',
+          'wf-hapus'].includes(focusedSection) ? ' focused-panel' : ''}`}
+             id="wf-jalankan" tabIndex={-1}>
           <h3>{L('Jalankan alur')}</h3>
           <label className="field"><span>{L('Cara menjalankan')}</span>
             <select value={wfMode} onChange={(e) => setWfMode(e.target.value)}>
@@ -1078,9 +1167,9 @@ function AgentsPage({ go }: { go: Go }) {
                     .map((s) => skills.find((k) => k.id === s.skill_id)?.name ?? s.skill_id)
                     .join(' → ')}</div></div>
                 <button className="btn small primary" disabled={busy || !brief.trim()}
-                        onClick={() => run(w.id)}>{busy ? 'Berjalan…' : 'Jalankan'}</button>
+                        onClick={() => run(w.id)}>{busy ? L('Berjalan…') : L('Jalankan')}</button>
                 <button className="btn small" onClick={async () => {
-                  const mins = Number(prompt('Jalankan otomatis tiap berapa menit? (min 5)', '1440'));
+                  const mins = Number(prompt(L('Jalankan otomatis tiap berapa menit? (min 5)'), '1440'));
                   if (!mins || mins < 5) return;
                   await api('/api/schedules', { method: 'POST', body: JSON.stringify({
                     workflow_id: w.id, interval_minutes: mins,
@@ -1098,6 +1187,8 @@ function AgentsPage({ go }: { go: Go }) {
                   document.getElementById('ace-workflow-templates')?.scrollIntoView({ behavior: 'smooth' })}>{L('Lihat contoh alur siap pakai')}</button>
               </div>)}
           </div>
+          <div className={focusedSection === 'wf-antrean' ? 'focused-panel' : ''}
+               id="wf-antrean" tabIndex={-1}>
           <h3>{L('Antrean terjadwal')}</h3>
           <div className="list">
             {schedules.map((s) => (
@@ -1117,6 +1208,7 @@ function AgentsPage({ go }: { go: Go }) {
               </div>))}
             {schedules.length === 0 && (
               <div className="empty">{L('Belum ada jadwal. Setelah alur otomatis tersimpan, klik tombol "Jadwalkan" pada alur itu supaya berjalan sendiri secara berkala.')}</div>)}
+          </div>
           </div>
         </div>
       </div>
@@ -1171,6 +1263,8 @@ function ProjectsPage({ go }: { go: Go }) {
   };
   const [selected, setSelected] = useState<Project | null>(null);
   const [notice, setNotice] = useState('');
+  const { focusedSection, openSection } = useSectionFocus({
+    'proj-ekspor': 'proj-editor' });
   const load = useCallback(() => {
     api<{ projects: Project[] }>('/api/projects').then((d) => setProjects(d.projects)).catch(() => {});
   }, []);
@@ -1181,7 +1275,7 @@ function ProjectsPage({ go }: { go: Go }) {
     if (!selected) return;
     await api(`/api/projects/${selected.id}`, { method: 'PUT', body: JSON.stringify(selected) });
     setDirty(false);
-    setNotice(`Tersimpan otomatis ${new Date().toLocaleTimeString('id-ID')}.`); load();
+    setNotice(Lf('Tersimpan otomatis {0}.', new Date().toLocaleTimeString(currentLang() === 'en' ? 'en-US' : 'id-ID'))); load();
   }, [selected, load]);
   useEffect(() => {
     if (!dirty) return;
@@ -1196,7 +1290,20 @@ function ProjectsPage({ go }: { go: Go }) {
       <h1 className="page-title">{t('projects')}</h1>
       <p className="muted">{L('Semua hasil kerjamu tersimpan aman di perangkat ini — tidak ada yang dikirim ke internet. Klik Buka untuk mengedit, perubahan tersimpan otomatis.')}</p>
       {notice && <div className="banner ok">{notice}</div>}
-      <div className="actions wrap" style={{ marginBottom: 12 }}>
+      <SentenceFinder page="projects"
+        label={'🧭 Ceritakan maumu di halaman ini (mis. "proyek lamaku mana ya")'}
+        placeholder={'Mis. mau unduh proyekku jadi pdf…'}
+        examplesId={['proyek lamaku mana ya',
+          'mau unduh proyekku jadi pdf', 'mulai proyek baru dari contoh',
+          'edit judul proyekku', 'hapus proyek yang lama']}
+        examplesEn={['where is my old project',
+          'download my project as pdf',
+          'start a new project from a template',
+          'edit my project title', 'delete an old project']}
+        onOpen={openSection} />
+      <div className={`actions wrap${focusedSection === 'proj-contoh'
+             ? ' focused-panel' : ''}`} id="proj-contoh" tabIndex={-1}
+           style={{ marginBottom: 12 }}>
         <span className="muted">{L('Mulai proyek baru dari contoh:')}</span>
         {templates.map((tpl) => (
           <button key={tpl.id} className="btn small" onClick={() => useTemplate(tpl)}>
@@ -1205,10 +1312,13 @@ function ProjectsPage({ go }: { go: Go }) {
       {tagFilter && (
         <div className="banner info">{L('Filter tag: #')}{tagFilter}{' '}
           <button className="link-btn inline" onClick={() => setTagFilter('')}>{L('hapus filter')}</button></div>)}
-      <input className="grow" placeholder={L('Cari proyek (judul/isi/studio/tag)…')} value={query}
+      <input className={`grow${focusedSection === 'proj-cari'
+               ? ' focused-panel' : ''}`} id="proj-cari"
+             placeholder={L('Cari proyek (judul/isi/studio/tag)…')} value={query}
              onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 12, width: '100%' }} />
       <div className="workspace">
-        <div className="list">
+        <div className={`list${focusedSection === 'proj-daftar'
+               ? ' focused-panel' : ''}`} id="proj-daftar" tabIndex={-1}>
           {projects.filter((p) => `${p.title} ${p.content} ${p.studio} ${(p.tags ?? []).join(' ')}`
             .toLowerCase().includes(query.toLowerCase())
             && (!tagFilter || (p.tags ?? []).includes(tagFilter))).map((p) => (
@@ -1230,7 +1340,9 @@ function ProjectsPage({ go }: { go: Go }) {
               <button className="btn small" onClick={() => go({ kind: 'explore' })}>{L('Jelajahi tools')}</button>
             </div>)}
         </div>
-        <div className="panel">
+        <div className={`panel${['proj-editor', 'proj-ekspor']
+               .includes(focusedSection) ? ' focused-panel' : ''}`}
+             id="proj-editor" tabIndex={-1}>
           {selected ? (
             <>
               <label className="field"><span>{L('Judul')}</span>
@@ -1243,7 +1355,8 @@ function ProjectsPage({ go }: { go: Go }) {
               <label className="field"><span>{L('Isi (Markdown)')}</span>
                 <textarea rows={16} value={selected.content}
                           onChange={(e) => edit({ content: e.target.value })} /></label>
-              <div className="actions wrap">
+              <div className={`actions wrap${focusedSection === 'proj-ekspor'
+                     ? ' focused-panel' : ''}`} id="proj-ekspor" tabIndex={-1}>
                 <button className="btn primary" onClick={save}>{dirty ? L('Simpan sekarang') : L('Tersimpan ✓')}</button>
                 <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=md`)}>{L('Ekspor .md')}</a>
                 <a className="btn" href={apiUrl(`/api/projects/${selected.id}/export?format=txt`)}>{L('Ekspor .txt')}</a>
@@ -1264,6 +1377,8 @@ function ProjectsPage({ go }: { go: Go }) {
 function HistoryPage({ go }: { go: Go }) {
   const [items, setItems] = useState<Execution[]>([]);
   const [query, setQuery] = useState('');
+  const { focusedSection, openSection } = useSectionFocus({
+    'hist-hapus': 'hist-daftar' });
   const load = useCallback(() => {
     api<{ executions: Execution[] }>('/api/executions').then((d) => setItems(d.executions)).catch(() => {});
   }, []);
@@ -1274,10 +1389,22 @@ function HistoryPage({ go }: { go: Go }) {
     <section>
       <h1 className="page-title">{t('history')}</h1>
       <p className="muted">{L('Riwayat eksekusi skill di perangkat ini.')}</p>
-      <input placeholder={L('Cari riwayat (tool/output)…')} value={query}
+      <SentenceFinder page="history"
+        label={'🧭 Ceritakan maumu di halaman ini (mis. "hasil kemarin mana ya")'}
+        placeholder={'Mis. hapus riwayat lama…'}
+        examplesId={['hasil kemarin mana ya', 'cari riwayat caption',
+          'buka lagi toolnya', 'hapus riwayat lama']}
+        examplesEn={['find my old result', 'search my history',
+          'open that tool again', 'clear my history']}
+        onOpen={openSection} />
+      <input className={focusedSection === 'hist-cari' ? 'focused-panel' : ''}
+             id="hist-cari"
+             placeholder={L('Cari riwayat (tool/output)…')} value={query}
              onChange={(e) => setQuery(e.target.value)}
              style={{ marginBottom: 12, width: '100%' }} />
-      <div className="list">
+      <div className={`list${['hist-daftar', 'hist-hapus']
+             .includes(focusedSection) ? ' focused-panel' : ''}`}
+           id="hist-daftar" tabIndex={-1}>
         {visible.map((item) => (
           <div key={item.id} className="list-row">
             <div className="grow">
@@ -1327,7 +1454,7 @@ function ModelsPage() {
     try {
       const d = await api<{ model: string; elapsed_seconds: number; words: number;
         words_per_second: number; sample: string }>('/api/models/benchmark', {
-        method: 'POST', body: JSON.stringify({ inputs: {} }) });
+        method: 'POST', body: JSON.stringify({ inputs: { language: currentLang() === 'en' ? 'English' : 'Bahasa Indonesia' } }) });
       setBench(Lf('Model {0}: {1} kata dalam {2} detik (±{3} kata/detik)',
         d.model, d.words, d.elapsed_seconds, d.words_per_second) + `\n\n${d.sample}`);
     } catch (e) {
@@ -1390,7 +1517,7 @@ function ModelsPage() {
             <div className="actions">
               <button className="btn" disabled={benchBusy || !ready}
                       onClick={runBenchmark}>
-                {benchBusy ? L('Sedang menguji…') : 'Tes Kecepatan (opsional)'}</button>
+                {benchBusy ? L('Sedang menguji…') : L('Tes Kecepatan (opsional)')}</button>
             </div>
             <p className="muted small">{L('Tes kecepatan hanya untuk melihat berapa kata per detik yang bisa ditulis modelmu. Tidak wajib, dan tidak mengubah apa pun.')}</p>
             {bench && <pre className="prompt-box">{bench}</pre>}
@@ -1407,7 +1534,7 @@ function ModelsPage() {
             {info.recommendations.map((r) => (
               <div key={r.class} className="panel">
                 <h3>{plainTier[r.min_ram_gb] ?? r.class}</h3>
-                <p className="muted small">{r.class}{L(' · butuh RAM ±')}{r.min_ram_gb} GB
+                <p className="muted small">{L(r.class)}{L(' · butuh RAM ±')}{r.min_ram_gb} GB
                   {r.fits_this_device
                     ? <span className="mode-badge local">{L('muat di perangkat ini')}</span>
                     : info.ram_gb
@@ -1627,7 +1754,7 @@ function MediaPage() {
     const resp = await fetchPlain(apiUrl(path), { method: 'POST', body: form, headers: authHeaders() });
     if (!resp.ok) {
       const data = await resp.json().catch(() => ({}));
-      throw new Error(typeof data.detail === 'string' ? data.detail : L('Pemrosesan gagal.'));
+      throw new Error(typeof data.detail === 'string' ? L(data.detail) : L('Pemrosesan gagal.'));
     }
     return resp;
   };
@@ -1727,7 +1854,7 @@ function MediaPage() {
       if (resp) {
         const d = await resp.json();
         setSpeakerText(d.segments.map((s: { speaker: string; start: number; text: string }) =>
-          `[${s.start.toFixed(1)}s] ${s.speaker}: ${s.text}`).join('\n'));
+          `[${s.start.toFixed(1)}s] ${L(s.speaker)}: ${s.text}`).join('\n'));
       }
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
@@ -1746,10 +1873,11 @@ function MediaPage() {
       const resp = await upload('/api/media/bpm');
       if (resp) {
         const d = await resp.json();
-        setBpmResult(`Tempo terdeteksi: ${d.bpm} BPM\nKandidat: ` +
+        setBpmResult(Lf('Tempo terdeteksi: {0} BPM\nKandidat: {1}\nMetode: {2}',
+          d.bpm,
           d.candidates.map((c: { bpm: number; confidence: number }) =>
-            `${c.bpm} BPM (${Math.round(c.confidence * 100)}%)`).join(', ') +
-          `\nMetode: ${d.method}`);
+            `${c.bpm} BPM (${Math.round(c.confidence * 100)}%)`).join(', '),
+          L(d.method)));
       }
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
@@ -1770,7 +1898,7 @@ function MediaPage() {
       });
       if (!resp.ok) {
         const d = await resp.json().catch(() => ({}));
-        throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat musik.'));
+        throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat musik.'));
       }
       const blob = await resp.blob();
       if (musicUrl) URL.revokeObjectURL(musicUrl);
@@ -1791,7 +1919,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/replace-audio'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal menambah musik latar.')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal menambah musik latar.')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1811,7 +1939,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/slideshow'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat slideshow (butuh 2-20 gambar).')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat slideshow (butuh 2-20 gambar).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1831,7 +1959,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/collage'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat kolase (butuh 2-9 gambar).')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat kolase (butuh 2-9 gambar).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1850,7 +1978,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/pip'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat PiP (kedua file harus video).')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat PiP (kedua file harus video).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1869,7 +1997,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/frames'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal ekstrak frame (file harus video).')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal ekstrak frame (file harus video).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1888,7 +2016,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/split'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal memotong video (file harus video).')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal memotong video (file harus video).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1911,7 +2039,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/meme'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat meme (file harus gambar).')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat meme (file harus gambar).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1930,7 +2058,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/compare'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat perbandingan (kedua file harus gambar).')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat perbandingan (kedua file harus gambar).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1951,7 +2079,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/quote-card'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat kartu kutipan.')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat kartu kutipan.')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1970,7 +2098,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/audiogram'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal membuat audiogram (file utama harus audio, file kedua gambar).')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat audiogram (file utama harus audio, file kedua gambar).')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1989,7 +2117,7 @@ function MediaPage() {
       const resp = await fetchPlain(apiUrl('/api/media/merge'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : L('Gagal menggabungkan video.')); }
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal menggabungkan video.')); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -2067,7 +2195,7 @@ function MediaPage() {
   const runPdf = async () => {
     setBusy(true); setError(''); setPdfText('');
     try {
-      const resp = await upload('/api/media/pdf-text', { summarize: 'true' });
+      const resp = await upload('/api/media/pdf-text', { summarize: 'true', language: currentLang() === 'en' ? 'English' : 'Bahasa Indonesia' });
       if (resp) {
         const data = await resp.json();
         setPdfText(data.has_embedded_text
@@ -2480,14 +2608,14 @@ function SettingsPage({ theme, setTheme }: {
 
 function DocsPage() {
   const steps: [string, string][] = [
-    ['1. Nyalakan mesin aplikasi',
+    [L('1. Nyalakan mesin aplikasi'),
      L('Klik dua kali file "mulai" di folder proyek (mulai.bat di Windows). ') +
      L('Tanda di kiri bawah berubah jadi "Mesin aplikasi menyala". Tanpa itu, ') +
      L('kamu tetap bisa menjelajahi katalog, tapi hasil belum bisa dibuat.')],
     [L('2. Pilih kebutuhanmu di Beranda'),
      L('Klik kartu kebutuhan (mis. buat naskah, potong video, promosi produk) ') +
      L('atau cari tool lewat kolom pencarian. Ada 92 tools di 6 studio.')],
-    ['3. Ceritakan kebutuhanmu',
+    [L('3. Ceritakan kebutuhanmu'),
      L('Di halaman tool, isi kolom brief dengan kata-katamu sendiri: untuk siapa, ') +
      L('gaya apa, tujuannya apa. Bingung? Klik "Isi contoh, tinggal ubah".')],
     [L('4. Klik "Buat Hasilnya"'),

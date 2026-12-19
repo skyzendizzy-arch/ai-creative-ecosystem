@@ -1481,3 +1481,339 @@ export function suggestMediaOps(
   }
   return [...byOp.values()].sort((a, b) => b.score - a.score).slice(0, 3);
 }
+
+/* ---------- Saran bagian Video Pendek dari kalimat bebas (v5.32.0) --
+ * Halaman Video Pendek punya banyak panel (preset seri, ringkasan,
+ * cadangan, Langkah 1–3, riwayat render). Pengguna menceritakan
+ * keinginannya apa adanya ("mau bikin seri tiktok tiap hari",
+ * "captionnya pengen di atas", "cadangin data seriku") dan aplikasi
+ * menyarankan bagian yang benar, bisa diklik untuk menggeser,
+ * menyorot, dan memfokuskannya. Aturan tetap (bukan AI). */
+
+export interface ShortVideoSuggestion {
+  sectionId: string;
+  reasonId: string;
+  reasonEn: string;
+  score: number;
+}
+
+interface ShortVideoIntent {
+  phrases: string[];
+  words: string[];
+  sections: [string, string, string][]; // sectionId, alasan id, alasan en
+}
+
+const SHORT_VIDEO_INTENTS: ShortVideoIntent[] = [
+  { phrases: ['seri tiap hari', 'seri harian', 'bikin seri', 'buat seri',
+      'pengaturan seri', 'simpan pengaturan', 'jadwal seri',
+      'posting tiap hari', 'daily series', 'make a series',
+      'series settings', 'save my settings'],
+    words: ['preset', 'seri'],
+    sections: [
+      ['sv-preset',
+        'Buka panel Preset Seri — simpan ukuran video, musik, caption, pola judul, dan jadwal serimu sekali, dipakai tiap episode.',
+        'Open the Series Preset panel — save your video size, music, captions, title pattern, and schedule once, reused every episode.'],
+    ] },
+  { phrases: ['sudah berapa episode', 'berapa episode', 'posisi seriku',
+      'ringkasan seri', 'episode berikutnya nomor', 'how many episodes',
+      'series summary', 'next episode number'],
+    words: ['ringkasan'],
+    sections: [
+      ['sv-ringkasan',
+        'Buka panel Ringkasan Seri — berapa episode sudah/belum diposting dan episode berikutnya nomor berapa.',
+        'Open the Series Summary panel — how many episodes are posted or not, and what the next episode number is.'],
+    ] },
+  { phrases: ['cadangin', 'cadangkan', 'backup data', 'cadangan seri',
+      'pindah perangkat', 'ganti browser', 'data seriku hilang',
+      'back up my series', 'backup my data', 'move to another device'],
+    words: ['cadangan', 'backup'],
+    sections: [
+      ['sv-cadangan',
+        'Buka panel Cadangan Seri — unduh satu file berisi preset, resep, dan catatan episode, atau impor kembali di perangkat lain.',
+        'Open the Series Backup panel — download one file with presets, recipe, and episode notes, or import it back on another device.'],
+    ] },
+  { phrases: ['caption di atas', 'captionnya di atas', 'captionnya pengen di atas',
+      'caption pengen di atas', 'caption di tengah',
+      'caption lebih besar', 'caption lebih kecil', 'posisi caption',
+      'ukuran caption', 'ubah caption', 'ganti caption', 'tulis naskah',
+      'naskahku', 'judul video', 'nomor episode', 'captions on top',
+      'caption position', 'bigger captions', 'write the script',
+      'my script', 'video title'],
+    words: ['caption', 'captionnya', 'naskah', 'judul'],
+    sections: [
+      ['sv-langkah1',
+        'Buka Langkah 1 — judul, nomor episode, naskah per adegan, teks caption tiap adegan, serta posisi dan ukuran caption.',
+        'Open Step 1 — title, episode number, script per scene, each scene caption text, and caption position and size.'],
+    ] },
+  { phrases: ['musik latar', 'musik yg santai', 'musik yang santai',
+      'kasih musik', 'tambah musik', 'ganti gambar', 'pilih gambar',
+      'suara rekamanku', 'rekaman suara', 'background music',
+      'chill music', 'add music', 'choose images', 'my voice recording'],
+    words: ['musik', 'gambar', 'suara'],
+    sections: [
+      ['sv-langkah2',
+        'Buka Langkah 2 — gambar tiap adegan, suara rekamanmu, dan musik latar lokal (suasana, tempo, volume).',
+        'Open Step 2 — scene images, your voice recording, and local background music (mood, tempo, volume).'],
+    ] },
+  { phrases: ['buat videonya', 'render sekarang', 'periksa dulu',
+      'cek sebelum buat', 'siap posting', 'salin caption',
+      'make the video', 'render now', 'check before', 'ready to post',
+      'copy caption'],
+    words: ['render'],
+    sections: [
+      ['sv-langkah3',
+        'Buka Langkah 3 — periksa daftar singkatnya, buat videonya, lalu periksa hasil dan daftar Siap Posting.',
+        'Open Step 3 — go through the short checklist, make the video, then review the result and the Ready to Post list.'],
+    ] },
+  { phrases: ['udah kuposting', 'sudah kuposting', 'sudah diposting',
+      'episode kemarin', 'render kemarin', 'unduh lagi', 'video kemarin',
+      'riwayat render', 'tandai posting', 'already posted',
+      'yesterday episode', 'download again', 'render history'],
+    words: ['riwayat', 'diposting'],
+    sections: [
+      ['sv-hasil',
+        'Buka panel Hasil Render Terakhir — unduh/periksa ulang render lama, salin teks postingnya, dan tandai episode yang sudah diposting.',
+        'Open the Recent Renders panel — download or re-check old renders, copy their post text, and mark episodes as posted.'],
+    ] },
+];
+
+/**
+ * Sarankan bagian halaman Video Pendek dari kalimat bebas pengguna.
+ * Skor sama seperti saran Media Lab; maksimal 3, kosong bila tidak
+ * terbaca.
+ */
+export function suggestShortVideoSections(
+  sentence: string): ShortVideoSuggestion[] {
+  const tokens = casualTokens(sentence);
+  if (tokens.length === 0) return [];
+  const joined = ` ${tokens.join(' ')} `;
+  const bySection = new Map<string, ShortVideoSuggestion>();
+  for (const intent of SHORT_VIDEO_INTENTS) {
+    let score = 0;
+    for (const phrase of intent.phrases) {
+      if (joined.includes(` ${phrase} `) || joined.includes(phrase)) score += 3;
+    }
+    for (const word of intent.words) {
+      if (wordHit(word, tokens)) score += 1;
+    }
+    if (score === 0) continue;
+    intent.sections.forEach(([sectionId, reasonId, reasonEn], i) => {
+      const s = score * 10 - i;
+      const prev = bySection.get(sectionId);
+      if (!prev || s > prev.score) {
+        bySection.set(sectionId, { sectionId, reasonId, reasonEn, score: s });
+      }
+    });
+  }
+  return [...bySection.values()].sort((a, b) => b.score - a.score).slice(0, 3);
+}
+
+/* ---------- Saran bagian Proyek Saya / Riwayat / Workflow (v5.34.0) --
+ * Panel kalimat bebas yang sama seperti Video Pendek (v5.32.0) kini
+ * di tiga halaman lain yang belum punya. Saran hanya menunjuk
+ * bagian/aksi yang benar-benar ada di tiap halaman (diperiksa dari
+ * isi halamannya): Proyek Saya = contoh proyek, kotak cari + daftar,
+ * panel editor (judul/tag/isi + ekspor), hapus per proyek; Riwayat =
+ * kotak cari (nama tool / kata dari hasil — tidak ada saringan per
+ * studio), daftar dengan Buka Tool + Hapus per baris (tidak ada
+ * hapus semua sekaligus); Workflow Otomatis = contoh alur, buat alur
+ * sendiri, jalankan alur, jadwalkan, antrean terjadwal, mode manual.
+ * Panel hanya mengarahkan — aksi tetap dilakukan pengguna sendiri.
+ * Aturan tetap (bukan AI). */
+
+export type PageKind = 'projects' | 'history' | 'workflow';
+
+export interface PageSectionSuggestion {
+  sectionId: string;
+  reasonId: string;
+  reasonEn: string;
+  score: number;
+}
+
+interface PageSectionIntent {
+  phrases: string[];
+  words: string[];
+  sections: [string, string, string][]; // sectionId, alasan id, alasan en
+}
+
+const PAGE_INTENTS: Record<PageKind, PageSectionIntent[]> = {
+  projects: [
+    { phrases: ['hapus proyek', 'buang proyek', 'delete project',
+        'delete a project', 'delete an old', 'remove my project'],
+      words: ['hapus', 'delete', 'dihapus'],
+      sections: [
+        ['proj-daftar',
+          'Buka daftar proyekmu — tombol Hapus ada di tiap baris proyek. Periksa judulnya dulu, karena proyek langsung terhapus saat tombol itu diklik.',
+          'Open your project list — each project row has a Delete button. Check the title first, because the project is deleted right away when you click it.'],
+      ] },
+    { phrases: ['unduh proyek', 'download proyek', 'ekspor proyek',
+        'export project', 'download my project', 'cadangin proyek',
+        'backup proyek', 'simpan jadi pdf', 'jadi pdf', 'jadi word',
+        'format pdf', 'as pdf'],
+      words: ['ekspor', 'export', 'unduh', 'download', 'cadangan',
+        'backup', 'pdf', 'docx', 'donlod', 'donlot', 'cadangin'],
+      sections: [
+        ['proj-ekspor',
+          'Buka panel editor proyek — setelah proyek dibuka dari daftar, tombol Ekspor .md/.txt/.json/.docx/.pdf ada di sana untuk mengunduhnya.',
+          'Open the project editor panel — after you open a project from the list, the Export .md/.txt/.json/.docx/.pdf buttons there download it.'],
+      ] },
+    { phrases: ['edit proyek', 'edit judul', 'ubah isi', 'ubah judul',
+        'ganti judul', 'tambah tag', 'kasih tag', 'edit my project',
+        'change the title', 'add tags'],
+      words: ['edit', 'judul', 'tag'],
+      sections: [
+        ['proj-editor',
+          'Buka panel editor — klik Buka pada proyekmu di daftar, lalu ubah judul, tag, dan isinya di sini; perubahan tersimpan otomatis.',
+          'Open the editor panel — click Open on your project in the list, then change its title, tags, and content here; changes save automatically.'],
+      ] },
+    { phrases: ['proyek baru', 'mulai proyek', 'bikin proyek baru',
+        'dari contoh', 'pakai template', 'template proyek',
+        'new project', 'start a project', 'project template',
+        'from a template'],
+      words: ['template', 'contoh'],
+      sections: [
+        ['proj-contoh',
+          'Buka contoh proyek di atas — klik nama contohnya dan proyek baru langsung dibuat dari contoh itu, tinggal kamu ubah isinya.',
+          'Open the project examples above — click an example name and a new project is created from it right away, ready for you to edit.'],
+      ] },
+    { phrases: ['proyek lamaku', 'proyekku yg kemarin', 'cari proyek',
+        'buka proyek', 'proyek tersimpan', 'kerjaanku kemarin',
+        'hasilku kemarin', 'find my project', 'open my saved project',
+        'my old project', 'saved projects', 'where is my project'],
+      words: ['cari', 'tersimpan', 'kemarin'],
+      sections: [
+        ['proj-cari',
+          'Buka kotak cari proyek — ketik judul, isi, studio, atau tag-nya, lalu klik Buka pada proyek yang kamu cari di daftar bawahnya.',
+          'Open the project search box — type its title, content, studio, or tag, then click Open on the project you want in the list below.'],
+      ] },
+  ],
+  history: [
+    { phrases: ['hapus riwayat', 'bersihin riwayat',
+        'bersihkan riwayat', 'clear history', 'clear my history',
+        'delete history', 'hapus hasil lama'],
+      words: ['hapus', 'delete', 'bersihin', 'dibersihin',
+        'dibersihkan', 'bersihkan', 'dihapus'],
+      sections: [
+        ['hist-hapus',
+          'Buka daftar riwayat — tombol Hapus ada di tiap baris, jadi riwayat dihapus satu per satu; di halaman ini tidak ada tombol hapus semua sekaligus.',
+          'Open the history list — each row has a Delete button, so entries are removed one by one; this page has no delete-all button.'],
+      ] },
+    { phrases: ['buka lagi toolnya', 'pakai lagi tool', 'buka toolnya',
+        'lihat hasil lama', 'open that tool again',
+        'use that tool again', 'see old results'],
+      words: [],
+      sections: [
+        ['hist-daftar',
+          'Buka daftar riwayat — tiap baris hasil lama punya tombol Buka Tool untuk memakai tool itu lagi.',
+          'Open the history list — every old result row has an Open Tool button to use that tool again.'],
+      ] },
+    { phrases: ['hasil kemarin', 'hasil lamaku', 'cari riwayat',
+        'hasil yang kemarin', 'kerjaan kemarin', 'find my old result',
+        'search history', 'search my history', 'yesterday result',
+        'old results'],
+      words: ['cari', 'kemarin', 'lama'],
+      sections: [
+        ['hist-cari',
+          'Buka kotak cari riwayat — ketik nama tool atau kata dari hasilnya, daftar di bawah langsung menyaring yang cocok.',
+          'Open the history search box — type a tool name or a word from its result, and the list below filters to matches right away.'],
+      ] },
+  ],
+  workflow: [
+    { phrases: ['contoh alur', 'alur siap pakai', 'template workflow',
+        'contoh workflow', 'ready made workflow', 'workflow template',
+        'example workflow'],
+      words: ['template', 'contoh', 'runbook'],
+      sections: [
+        ['wf-contoh',
+          'Buka contoh alur siap pakai — klik Pakai pada contoh yang cocok, langkah-langkahnya langsung terisi dan tinggal kamu simpan.',
+          'Open the ready-made workflow examples — click Use on one that fits, its steps fill in right away and you just save it.'],
+      ] },
+    { phrases: ['buat alur sendiri', 'bikin workflow',
+        'buat workflow baru', 'rangkai tool', 'susun langkah',
+        'alur otomatis baru', 'make my own workflow',
+        'create a workflow', 'create my own workflow',
+        'build a workflow', 'chain tools'],
+      words: ['rangkai', 'susun'],
+      sections: [
+        ['wf-buat',
+          'Buka pembuat alur sendiri — beri nama, tambah langkah tool satu per satu dari atas ke bawah, lalu klik Simpan Alur Ini.',
+          'Open the build-your-own workflow area — name it, add tool steps one by one from top to bottom, then click Save This Workflow.'],
+      ] },
+    { phrases: ['jadwalkan alur', 'jalan otomatis tiap hari',
+        'otomatis tiap', 'jadwal workflow', 'schedule workflow',
+        'run automatically', 'automatically every day',
+        'every day automatically'],
+      words: ['jadwalkan', 'jadwal', 'schedule', 'otomatis',
+        'automatically', 'jadwalin', 'dijadwalin'],
+      sections: [
+        ['wf-jadwal',
+          'Buka daftar alur tersimpan — klik tombol Jadwalkan pada alurmu dan isi tiap berapa menit ia berjalan sendiri; jadwal yang sudah jalan tampil di Antrean terjadwal di bawahnya.',
+          'Open your saved workflow list — click the Schedule button on your workflow and set how often it runs on its own; running schedules show in the Scheduled queue below.'],
+      ] },
+    { phrases: ['lihat antrean', 'antrean terjadwal',
+        'jadwal yang jalan', 'jeda jadwal', 'matikan jadwal',
+        'pause schedule', 'scheduled queue', 'see my schedules',
+        'see my scheduled'],
+      words: ['antrean', 'jeda', 'pause'],
+      sections: [
+        ['wf-antrean',
+          'Buka Antrean terjadwal — jadwal yang sedang jalan tampil di sini lengkap dengan kapan berikutnya, dan bisa dijeda, diaktifkan lagi, atau dihapus.',
+          'Open the Scheduled queue — running schedules show here with their next run time, and can be paused, resumed, or deleted.'],
+      ] },
+    { phrases: ['setujui tiap langkah', 'periksa tiap langkah',
+        'approve each step', 'manual mode', 'mode manual'],
+      words: ['manual', 'setujui'],
+      sections: [
+        ['wf-manual',
+          'Buka bagian Jalankan alur — pilih Cara menjalankan: Manual, lalu tiap langkah berhenti dulu untuk kamu periksa dan setujui sebelum lanjut.',
+          'Open the Run workflow area — choose Run mode: Manual, then each step pauses for you to check and approve before continuing.'],
+      ] },
+    { phrases: ['hapus alur', 'hapus workflow', 'delete workflow',
+        'remove workflow'],
+      words: ['hapus', 'delete', 'dihapus'],
+      sections: [
+        ['wf-hapus',
+          'Buka daftar alur tersimpan — tombol Hapus ada di tiap alur; jadwal yang sudah jalan dihapus dari Antrean terjadwal di bawahnya.',
+          'Open your saved workflow list — each workflow has a Delete button; running schedules are removed from the Scheduled queue below.'],
+      ] },
+    { phrases: ['jalankan alur', 'jalanin workflow', 'run workflow',
+        'run my workflow', 'mulai alurnya', 'eksekusi alur'],
+      words: ['jalankan', 'jalanin', 'run'],
+      sections: [
+        ['wf-jalankan',
+          'Buka bagian Jalankan alur — ceritakan kebutuhanmu sebagai bahan langkah pertama, lalu klik Jalankan pada alur tersimpanmu.',
+          'Open the Run workflow area — describe what you need as the first step material, then click Run on your saved workflow.'],
+      ] },
+  ],
+};
+
+/**
+ * Sarankan bagian halaman Proyek Saya / Riwayat / Workflow Otomatis
+ * dari kalimat bebas pengguna. Skor sama seperti saran Video Pendek;
+ * maksimal 3, kosong bila tidak terbaca.
+ */
+export function suggestPageSections(
+  page: PageKind, sentence: string): PageSectionSuggestion[] {
+  const tokens = casualTokens(sentence);
+  if (tokens.length === 0) return [];
+  const joined = ` ${tokens.join(' ')} `;
+  const bySection = new Map<string, PageSectionSuggestion>();
+  for (const intent of PAGE_INTENTS[page]) {
+    let score = 0;
+    for (const phrase of intent.phrases) {
+      if (joined.includes(` ${phrase} `) || joined.includes(phrase)) score += 3;
+    }
+    for (const word of intent.words) {
+      if (wordHit(word, tokens)) score += 1;
+    }
+    if (score === 0) continue;
+    intent.sections.forEach(([sectionId, reasonId, reasonEn], i) => {
+      const s = score * 10 - i;
+      const prev = bySection.get(sectionId);
+      if (!prev || s > prev.score) {
+        bySection.set(sectionId, { sectionId, reasonId, reasonEn, score: s });
+      }
+    });
+  }
+  return [...bySection.values()].sort((a, b) => b.score - a.score).slice(0, 3);
+}

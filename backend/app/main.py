@@ -43,7 +43,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.31.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.34.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -58,13 +58,16 @@ _hits: dict[str, deque] = defaultdict(deque)
 @app.middleware("http")
 async def guard(request: Request, call_next):
     now = time.time()
+    # Hanya permintaan API yang dihitung; aset statis antarmuka tidak
+    # boleh menghabiskan jatah (audit 92 halaman tool memuat banyak aset).
     bucket = _hits[request.client.host if request.client else "local"]
     while bucket and bucket[0] < now - 60:
         bucket.popleft()
-    if len(bucket) >= 240:
+    if request.url.path.startswith("/api/") and len(bucket) >= 240:
         return JSONResponse({"detail": "Terlalu banyak permintaan, coba lagi sebentar."},
                             status_code=429)
-    bucket.append(now)
+    if request.url.path.startswith("/api/"):
+        bucket.append(now)
     path = request.url.path
     if (path.startswith("/api/") and path not in ("/api/health",)
             and not path.startswith("/api/auth/")
@@ -212,7 +215,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.31.0",
+            {"app": "ai-creative-ecosystem", "version": "5.34.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -529,6 +532,35 @@ MEDIA_TOOL_GUIDE = {
 }
 
 
+# Versi English panduan tool media (audit final): hasil mode English tidak
+# boleh mencampur langkah Bahasa Indonesia.
+MEDIA_TOOL_GUIDE_EN = {
+    "clipper-automatic-video-clipper": ("Automatic Clip Suggestions", "Upload your long video; the app suggests ranked short clips from its transcript and silent gaps, then you cut the clip you pick."),
+    "clipper-viral-moment-detector": ("Automatic Clip Suggestions", "Upload your video to see suggested moments with their reasons. The score is a fixed rule, not a viral prediction."),
+    "clipper-long-video-to-short-video": ("Automatic Clip Suggestions + Cut Clip", "Upload a long video, pick a suggested clip, then cut it to vertical 9:16."),
+    "clipper-subtitle-generator": ("Transcription & Subtitles", "Upload video/audio; subtitles are written from the actual speech (needs the local transcription model)."),
+    "clipper-automatic-caption-synchronization": ("Transcription & Subtitles", "Captions are made from your file's actual speech so the timing aligns, not guessed from text."),
+    "clipper-silence-remover": ("Remove Silence", "Upload audio/video; the silent parts are cut automatically on your device."),
+    "clipper-speaker-detection": ("Speaker Detection", "Upload audio/video to mark speaking turns from speech pauses."),
+    "clipper-scene-detection": ("Scene & Silence Analysis", "Upload a video to see scene-change points detected from its picture."),
+    "clipper-face-tracking": ("Face Tracking", "Upload a video; the app follows the face position for a vertical crop."),
+    "clipper-vertical-video-converter": ("Vertical Video 9:16", "Upload a video; the result is resized to a post-ready vertical size."),
+    "clipper-smart-crop": ("Face Smart Crop", "Upload a video; the vertical crop follows the detected face."),
+    "clipper-highlight-extractor": ("Automatic Clip Suggestions", "Upload a long video; standout moments are suggested from its real transcript."),
+    "clipper-video-transcription": ("Transcription & Subtitles", "Upload a video; its speech is transcribed locally into text/subtitles."),
+    "music-bpm-analyzer": ("BPM Analysis", "Upload an audio file; the tempo (BPM) is measured from its actual beats."),
+    "music-audio-transcription": ("Transcription & Subtitles", "Upload audio; its speech is transcribed locally into text."),
+    "music-vocal-separation": ("Reduce Vocals (karaoke)", "Upload a song; vocals are reduced with a stereo-channel rule. The result is a karaoke estimate, not studio separation."),
+    "music-instrument-separation": ("Reduce Vocals (karaoke)", "Full instrument separation is not available yet; what exists is karaoke vocal reduction. We do not invent stem results."),
+    "music-audio-converter": ("Audio Conversion", "Upload audio and convert its format (MP3/WAV/etc.) on your device."),
+    "music-audio-editor": ("Audio Editing", "Trim, level the volume, and do other audio work in Media Lab."),
+    "design-image-background-remover": ("Image Background Remover", "Upload an image; its background is removed locally (model downloads once)."),
+    "design-image-upscaler": ("Upscale Image", "Upload an image; it is enlarged 2x/4x with a fixed rule (not AI)."),
+    "design-image-converter": ("Image Conversion", "Upload an image and convert its format/size on your device."),
+    "design-image-compressor": ("Compress Image", "Upload an image; its file size is reduced on your device."),
+    "writing-pdf-assistant": ("Read PDF Text", "Upload a PDF; its embedded text is extracted as-is. Scanned PDFs without text are reported honestly."),
+}
+
 def _validate_tool_inputs(tool_id: str, payload: ExecuteRequest) -> None:
     language = str(payload.inputs.get("language", "")).strip()
     if language and language not in ("Bahasa Indonesia", "English"):
@@ -594,10 +626,14 @@ async def execute_skill(skill_id: str, payload: ExecuteRequest) -> dict:
     # 1) Tool media: arahkan ke olahan file nyata di Media Lab. Model teks
     #    tidak boleh mengarang timestamp/skor seolah file sudah diproses.
     if mode == "media" and not payload.provider:
-        feature, guidance = MEDIA_TOOL_GUIDE.get(
-            tool_id, ("Media Lab", "Unggah file-mu di Media Lab untuk diolah langsung."))
         tool = get_tool(tool_id) or {}
         en = str(payload.inputs.get("language", "")).strip() == "English"
+        if en:
+            feature, guidance = MEDIA_TOOL_GUIDE_EN.get(
+                tool_id, ("Media Lab", "Upload your file in Media Lab to process it directly."))
+        else:
+            feature, guidance = MEDIA_TOOL_GUIDE.get(
+                tool_id, ("Media Lab", "Unggah file-mu di Media Lab untuk diolah langsung."))
         if en:
             output = (f"## Process your file in Media Lab\n\n"
                       f"**{tool.get('name', tool_id)}** works on a real file, so the result "
@@ -1198,7 +1234,8 @@ async def media_remove_background(file: UploadFile = File(...)):
 
 
 @app.post("/api/media/pdf-text")
-async def media_pdf_text(file: UploadFile = File(...), summarize: bool = Form(False)):
+async def media_pdf_text(file: UploadFile = File(...), summarize: bool = Form(False),
+                         language: str = Form("")):
     """Extract text from a PDF locally (pypdf), page by page.
     Optionally append an extractive summary. Scanned/image PDFs have no
     embedded text — that is reported honestly instead of OCR-guessing."""
@@ -1228,7 +1265,8 @@ async def media_pdf_text(file: UploadFile = File(...), summarize: bool = Form(Fa
         result["note"] = ("PDF ini tidak punya teks tertanam (kemungkinan hasil scan). "
                           "Coba fitur Baca Teks Gambar (OCR) di Media Lab untuk halaman hasil scan.")
     if summarize and full:
-        result["summary"] = local_tools.summarize({"brief": full})
+        result["summary"] = local_tools.summarize(
+            {"brief": full, "language": language})
     return result
 
 
@@ -1765,8 +1803,9 @@ async def media_diarize(file: UploadFile = File(...),
         raise HTTPException(422, str(exc))
     except transcription.TranscriptionUnavailable as exc:
         raise HTTPException(503, str(exc))
-    except Exception as exc:
-        raise HTTPException(500, f"Label pembicara gagal: {exc}")
+    except Exception:
+        raise HTTPException(500, "Label pembicara gagal. Pastikan file "
+                                 "audio/video tidak rusak, lalu coba lagi.")
     finally:
         if path:
             path.unlink(missing_ok=True)
@@ -1837,8 +1876,12 @@ async def model_benchmark(payload: ExecuteRequest):
     import time
     started = time.perf_counter()
     try:
+        en = str(payload.inputs.get("language", "")).strip() == "English"
         text, provider, model = await providers.generate(
+            "Answer briefly in English." if en else
             "Jawab singkat dalam Bahasa Indonesia.",
+            "Write one short paragraph about an Indonesian content creator."
+            if en else
             "Tulis satu paragraf pendek tentang kreator konten Indonesia.",
             model=payload.model, provider=payload.provider)
     except providers.ProviderUnavailable as exc:
