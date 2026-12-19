@@ -55,7 +55,7 @@ vokal/instrumental klasik untuk latihan/karaoke.
 
 - **Lokal · tanpa model** — algoritma deterministik, bukan AI.
 - **Model AI lokal** — dijalankan Ollama di perangkat Anda.
-- **Pipeline media** — diproses FFmpeg/model lokal di Media Lab.
+- **Olahan media** — file-mu diolah langsung di Media Lab di perangkatmu.
 - Fitur bertanda "klasik/estimasi" (stem mid/side, label pembicara,
   upscaler Lanczos) memang bukan AI dan dilabeli apa adanya.
 
@@ -79,7 +79,7 @@ mengatur API key-nya di server.
 
 ## 7. Media Lab — operasi cepat
 
-Semua operasi berikut lokal via FFmpeg/Pillow, tanpa model AI:
+Semua operasi berikut berjalan lokal di perangkatmu. Sebagian memakai model lokal sekali unduh (hapus latar, baca teks gambar/OCR, transkripsi); sisanya aturan tetap tanpa model AI:
 
 - Konversi & rasio: vertikal 9:16, persegi 1:1, landscape 16:9, kompres,
   ekstrak audio, thumbnail, GIF, contact sheet.
@@ -89,7 +89,7 @@ Semua operasi berikut lokal via FFmpeg/Pillow, tanpa model AI:
   watermark teks, caption burn-in, geser waktu subtitle, kecepatan
   2x/0.5x, putar/cermin, loop 3×, boomerang, color grade
   (vivid/warm/cool/hitam-putih/vintage), picture-in-picture.
-- Gambar: konversi, kompres, perbesar Lanczos, hitam-putih, sepia,
+- Gambar: konversi, kompres, perbesar (aturan tetap, bukan AI), hitam-putih, sepia,
   vivid, persegi latar blur, hapus latar (U2Net), OCR.
 - Kreasi: audiogram (audio+sampul), slideshow gambar, generator musik
   prosedural (backing track WAV).

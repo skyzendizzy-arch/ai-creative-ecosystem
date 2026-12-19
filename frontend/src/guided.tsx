@@ -5,7 +5,7 @@
 // a sequential batch queue, and a pre-publish quality check.
 // Everything runs locally; rule-based helpers are labelled as not AI.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { api, apiUrl, getToken } from './api';
+import { api, apiUrl, downloadName, fetchPlain, getToken } from './api';
 
 function authHeaders(): Record<string, string> {
   const token = getToken();
@@ -484,6 +484,13 @@ interface RenderHistoryItem {
   recordOnly?: boolean;
 }
 
+/** One episode text record restored from a summary or backup file:
+ * title, series, posted marker — never the video file itself. */
+interface ImportedEpisode {
+  title: string; createdAt: number; postedAt?: number;
+  presetName?: string; postingText?: string;
+}
+
 /** The exact text copied for posting: final title, blank line, then
  * each non-empty scene caption in order. */
 function buildPostingText(title: string, captions: string[]): string {
@@ -604,6 +611,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   // preset name. The list and the series summary follow this filter.
   const [historyFilter, setHistoryFilter] = useState('');
   const [summaryImportNote, setSummaryImportNote] = useState('');
+  const [backupNote, setBackupNote] = useState('');
   const [seriesNote, setSeriesNote] = useState('');
   const [presets, setPresets] = useState<SeriesPreset[]>([]);
   const [activePresetName, setActivePresetName] = useState('');
@@ -887,7 +895,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     try {
       const form = new FormData();
       form.append('file', item.blob, 'ace-video-pendek.mp4');
-      const resp = await fetch(apiUrl('/api/media/review'), {
+      const resp = await fetchPlain(apiUrl('/api/media/review'), {
         method: 'POST', body: form, headers: authHeaders(),
       });
       if (!resp.ok) throw new Error(await errorText(resp,
@@ -965,7 +973,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         form.append('music_volume', String(musicVolume));
         form.append('music_seed', String(musicSeed));
       }
-      const resp = await fetch(apiUrl('/api/media/short-video'), {
+      const resp = await fetchPlain(apiUrl('/api/media/short-video'), {
         method: 'POST', body: form, headers: authHeaders(),
       });
       if (!resp.ok) throw new Error(await errorText(resp,
@@ -1008,7 +1016,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     try {
       const form = new FormData();
       form.append('file', resultBlob, 'ace-video-pendek.mp4');
-      const resp = await fetch(apiUrl('/api/media/review'), {
+      const resp = await fetchPlain(apiUrl('/api/media/review'), {
         method: 'POST', body: form, headers: authHeaders(),
       });
       if (!resp.ok) throw new Error(await errorText(resp,
@@ -1094,7 +1102,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     try {
       const bpm = Math.round(MUSIC_STYLES[musicStyle].bpm
         * MUSIC_TEMPOS[musicTempo]);
-      const resp = await fetch(apiUrl('/api/media/generate-music'), {
+      const resp = await fetchPlain(apiUrl('/api/media/generate-music'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ style: musicStyle, bpm, bars: 4,
@@ -1111,19 +1119,21 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     } finally { setMusicBusy(false); }
   };
 
+  const currentRecipe = (): Recipe => ({
+    title, script, aspect, captions, captionPosition, captionSize,
+    music: musicStyle === 'none' ? null : {
+      style: musicStyle, tempo: musicTempo,
+      volume: musicVolume, seed: musicSeed,
+    },
+    // The series preset rides along in the recipe file, so the
+    // setup can be restored even after browser data is cleared.
+    preset: currentPreset(
+      (presetNameInput.trim() || activePresetName
+        || 'Seri Video Pendek Saya').slice(0, 60)),
+  });
+
   const exportRecipe = () => {
-    const recipe: Recipe = {
-      title, script, aspect, captions, captionPosition, captionSize,
-      music: musicStyle === 'none' ? null : {
-        style: musicStyle, tempo: musicTempo,
-        volume: musicVolume, seed: musicSeed,
-      },
-      // The series preset rides along in the recipe file, so the
-      // setup can be restored even after browser data is cleared.
-      preset: currentPreset(
-        (presetNameInput.trim() || activePresetName
-          || 'Seri Video Pendek Saya').slice(0, 60)),
-    };
+    const recipe = currentRecipe();
     const url = URL.createObjectURL(new Blob(
       [JSON.stringify(recipe, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
@@ -1133,12 +1143,17 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     URL.revokeObjectURL(url);
   };
 
-  const importRecipe = async (file: File | null) => {
-    if (!file) return;
-    try {
-      const parsed = JSON.parse(await file.text()) as Partial<Recipe>;
+  /**
+   * Apply a recipe object to the page. Returns false when there is
+   * no usable script in it. With restorePreset, a preset carried by
+   * the recipe is restored into this browser (plain recipe import);
+   * the one-file backup merges presets itself first, so it turns
+   * that off to avoid overwriting a same-named preset.
+   */
+  const applyRecipe = (parsed: Partial<Recipe>,
+    restorePreset: boolean): boolean => {
       if (typeof parsed.script !== 'string' || !parsed.script.trim()) {
-        throw new Error('isi naskah tidak ditemukan');
+        return false;
       }
       setTitle(typeof parsed.title === 'string' ? parsed.title.slice(0, 80) : '');
       setScript(parsed.script.slice(0, 5000));
@@ -1179,7 +1194,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       // Recipes from before series presets have no preset field —
       // they open exactly as before. A recipe that carries a preset
       // restores it into this browser and applies its episode setup.
-      const preset = sanitizePreset(parsed.preset);
+      const preset = restorePreset ? sanitizePreset(parsed.preset) : null;
       if (preset) {
         upsertPreset(preset, loadPresets());
         setActivePresetName(preset.name);
@@ -1191,6 +1206,16 @@ export function ShortVideoPage({ goToTool, initialScript = '',
           + 'suara rekamanmu tidak ikut resep — pilih lagi di Langkah 2.');
       }
       setError('');
+      return true;
+  };
+
+  const importRecipe = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as Partial<Recipe>;
+      if (!applyRecipe(parsed, true)) {
+        throw new Error('isi naskah tidak ditemukan');
+      }
     } catch {
       setError('File resep itu tidak terbaca. Pakai file resep yang diunduh dari halaman ini.');
     }
@@ -1316,10 +1341,6 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       fail();
       return;
     }
-    interface ImportedEpisode {
-      title: string; createdAt: number; postedAt?: number;
-      presetName?: string; postingText?: string;
-    }
     const episodes: ImportedEpisode[] = [];
     let seriesName = '';
     const marker = text.indexOf('ACE-RINGKASAN-SERI/1');
@@ -1380,8 +1401,30 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       }
     }
     if (episodes.length === 0) { fail(); return; }
-    const existing = await loadRenderHistoryAll().catch(
-      () => history);
+    const { restored, skipped, markerFilled } =
+      await restoreEpisodes(episodes);
+    setSummaryImportNote(
+      `Ringkasan seri${seriesName ? ` “${seriesName}”` : ''} diimpor: `
+      + `${restored} catatan episode dipulihkan`
+      + (markerFilled
+        ? `, ${markerFilled} tanda posting dilengkapi` : '')
+      + (skipped
+        ? `, ${skipped} episode yang sudah ada di riwayat dilewati `
+          + 'supaya tidak dobel' : '')
+      + '. Yang pulih hanya catatan teksnya — judul, seri, dan tanda '
+      + 'posting — bukan file videonya, jadi episode hasil impor '
+      + 'tidak bisa diunduh atau diperiksa ulang dari sini.');
+  };
+
+  /**
+   * Restore episode text records (from a summary or the one-file
+   * backup) into the history. Episodes already present (same title
+   * and creation time) are not duplicated; a posted marker from the
+   * file only fills in a missing one. The video file itself never
+   * comes back — restored items are recordOnly.
+   */
+  const restoreEpisodes = async (episodes: ImportedEpisode[]) => {
+    const existing = await loadRenderHistoryAll().catch(() => history);
     const keyOf = (title: string, createdAt: number) =>
       `${title}|${Math.floor(createdAt / 1000)}`;
     const byKey = new Map(existing.map(
@@ -1415,17 +1458,179 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       else setHistoryPersistent(false);
     }
     setHistory(await loadRenderHistory().catch(() => history));
-    setSummaryImportNote(
-      `Ringkasan seri${seriesName ? ` “${seriesName}”` : ''} diimpor: `
-      + `${restored} catatan episode dipulihkan`
+    return { restored, skipped, markerFilled };
+  };
+
+  /**
+   * One-file backup of everything series-related that lives in
+   * this browser: every saved preset, the recipe currently on
+   * screen, and the episode records (title, series, posted
+   * marker, posting text). The user's images, voice recording,
+   * and rendered video files are NOT in it — the UI and the file
+   * itself say so.
+   */
+  const downloadSeriesBackup = () => {
+    const recipe = currentRecipe();
+    const backupPresets = presets.length > 0
+      ? presets
+      : [recipe.preset as SeriesPreset];
+    const backup = {
+      kind: 'ace-cadangan-seri',
+      version: 1,
+      dibuat: new Date().toISOString(),
+      catatan: 'Cadangan data seri Video Pendek dari AI Creative '
+        + 'Ecosystem: preset seri, resep saat ini, dan catatan '
+        + 'episode (judul, seri, tanda posting, teks posting). '
+        + 'Gambar, suara rekaman, dan file video hasil render '
+        + 'TIDAK ikut cadangan ini. Impor kembali lewat tombol '
+        + 'Impor Cadangan Seri di halaman Video Pendek.',
+      presets: backupPresets,
+      resep: recipe,
+      episode: history.map((h) => ({
+        judul: h.title,
+        dibuat: new Date(h.createdAt).toISOString(),
+        sudahDiposting: Boolean(h.postedAt),
+        ditandai: h.postedAt ? new Date(h.postedAt).toISOString() : null,
+        preset: h.presetName ?? null,
+        teksPosting: h.postingText ?? null,
+      })),
+    };
+    const url = URL.createObjectURL(new Blob(
+      [JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cadangan-seri-video-pendek.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    setBackupNote(
+      `Cadangan satu file diunduh: ${backupPresets.length} preset, `
+      + 'resep yang sedang tampil, dan '
+      + `${history.length} catatan episode. Gambar, suara rekaman, `
+      + 'dan file video tidak ikut — simpan file videonya sendiri '
+      + 'bila masih dibutuhkan.');
+  };
+
+  /**
+   * Import the one-file backup on another device/browser. The
+   * whole file is checked before anything changes; a wrong or
+   * damaged file changes nothing. Same-named presets are kept
+   * side by side with an "(impor)" marker, episodes already in
+   * the history are skipped, and the result is summarized.
+   */
+  const importSeriesBackup = async (file: File | null) => {
+    if (!file) return;
+    const fail = () => setBackupNote(
+      'File itu bukan cadangan seri yang terbaca, jadi tidak ada '
+      + 'yang diubah. Pakai file “cadangan-seri-video-pendek.json” '
+      + 'yang diunduh dari tombol Unduh Cadangan Seri di panel ini.');
+    let parsed: {
+      kind?: unknown; presets?: unknown; resep?: unknown;
+      episode?: unknown;
+    };
+    try {
+      parsed = JSON.parse(await file.text()) as typeof parsed;
+    } catch {
+      fail();
+      return;
+    }
+    if (!parsed || typeof parsed !== 'object'
+      || parsed.kind !== 'ace-cadangan-seri'
+      || !Array.isArray(parsed.presets)
+      || !Array.isArray(parsed.episode)
+      || !parsed.resep || typeof parsed.resep !== 'object') {
+      fail();
+      return;
+    }
+    // Validate everything first; only then touch stored data.
+    const incomingPresets: SeriesPreset[] = [];
+    for (const raw of parsed.presets) {
+      const preset = sanitizePreset(raw);
+      if (!preset) { fail(); return; }
+      incomingPresets.push(preset);
+    }
+    const episodes: ImportedEpisode[] = [];
+    for (const raw of parsed.episode) {
+      const e = raw as Record<string, unknown>;
+      const createdAt = Date.parse(String(e?.dibuat ?? ''));
+      if (!e || typeof e.judul !== 'string' || !e.judul.trim()
+        || Number.isNaN(createdAt)) { fail(); return; }
+      const postedAt = e.sudahDiposting
+        ? Date.parse(String(e.ditandai ?? '')) : NaN;
+      episodes.push({
+        title: e.judul.slice(0, 200),
+        createdAt,
+        postedAt: Number.isNaN(postedAt) ? undefined : postedAt,
+        presetName: typeof e.preset === 'string' && e.preset
+          ? e.preset.slice(0, 60) : undefined,
+        postingText: typeof e.teksPosting === 'string' && e.teksPosting
+          ? e.teksPosting.slice(0, 4000) : undefined,
+      });
+    }
+    const recipe = parsed.resep as Partial<Recipe>;
+    // Merge presets without overwriting: a name that already exists
+    // here gets a clear "(impor)" marker instead.
+    const merged = [...presets];
+    const renamedTo = new Map<string, string>();
+    let presetsAdded = 0;
+    let presetsRenamed = 0;
+    let presetsSkipped = 0;
+    for (const preset of incomingPresets) {
+      if (merged.length >= 20) { presetsSkipped += 1; continue; }
+      let name = preset.name;
+      if (merged.some((p) => p.name === name)) {
+        name = `${preset.name} (impor)`.slice(0, 60);
+        let n = 2;
+        while (merged.some((p) => p.name === name)) {
+          name = `${preset.name} (impor ${n})`.slice(0, 60);
+          n += 1;
+        }
+        presetsRenamed += 1;
+      }
+      renamedTo.set(preset.name, name);
+      merged.push({ ...preset, name });
+      presetsAdded += 1;
+    }
+    setPresets(merged);
+    if (!storePresets(merged)) {
+      setPresetNote('Browser ini menolak menyimpan preset, jadi '
+        + 'preset hasil impor hanya hidup selama halaman ini terbuka.');
+    }
+    // The recipe on screen in the backup becomes the recipe here;
+    // its preset was already merged above under its final name.
+    const recipeApplied = applyRecipe(recipe, false);
+    const recipePreset = sanitizePreset(recipe.preset);
+    if (recipeApplied && recipePreset) {
+      const finalName = renamedTo.get(recipePreset.name)
+        ?? recipePreset.name;
+      setActivePresetName(finalName);
+      setPresetNameInput(finalName);
+      setEpisodeEnabled(recipePreset.episodeEnabled);
+      setEpisodeNext(recipePreset.episodeNext);
+      setScheduleNote(recipePreset.scheduleNote ?? '');
+    }
+    const { restored, skipped, markerFilled } =
+      await restoreEpisodes(episodes);
+    setBackupNote(
+      `Cadangan seri diimpor: ${presetsAdded} preset ditambahkan`
+      + (presetsRenamed
+        ? ` (${presetsRenamed} diberi penanda “(impor)” karena `
+          + 'namanya sudah ada di sini — preset lamamu tidak ditimpa)'
+        : '')
+      + (presetsSkipped
+        ? `, ${presetsSkipped} preset dilewati karena batas 20 preset`
+        : '')
+      + (recipeApplied
+        ? ', resep dari cadangan diterapkan di Langkah 1–2'
+        : ', resep di cadangan kosong jadi tidak diterapkan')
+      + `, ${restored} catatan episode dipulihkan`
       + (markerFilled
         ? `, ${markerFilled} tanda posting dilengkapi` : '')
       + (skipped
         ? `, ${skipped} episode yang sudah ada di riwayat dilewati `
           + 'supaya tidak dobel' : '')
-      + '. Yang pulih hanya catatan teksnya — judul, seri, dan tanda '
-      + 'posting — bukan file videonya, jadi episode hasil impor '
-      + 'tidak bisa diunduh atau diperiksa ulang dari sini.');
+      + '. Gambar, suara rekaman, dan file video memang tidak ikut '
+      + 'cadangan — pilih gambar dan suaramu lagi di Langkah 2 '
+      + 'sebelum render berikutnya.');
   };
 
   const checkLabels = [
@@ -1597,6 +1802,32 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         </div>
         {summaryImportNote && (
           <p className="small" role="status">{summaryImportNote}</p>
+        )}
+      </div>
+
+      <div className="panel">
+        <h3>Cadangan Seri — satu file untuk semuanya</h3>
+        <p className="muted small">Unduh satu file berisi semua preset
+          serimu, resep yang sedang tampil, dan catatan episode
+          (judul, seri, tanda posting, teks posting). Di perangkat
+          atau browser lain, impor file itu sekali dan semuanya
+          pulih. Gambar, suara rekaman, dan file video hasil render
+          tidak ikut cadangan ini — file videonya simpan sendiri.
+          File preset, resep, dan ringkasan lama tetap bisa diimpor
+          lewat tombolnya masing-masing.</p>
+        <div className="actions wrap">
+          <button className="btn small" onClick={downloadSeriesBackup}>
+            Unduh Cadangan Seri (Satu File)</button>
+          <label className="btn small file-btn">Impor Cadangan Seri
+            <input type="file" accept="application/json" hidden
+                   onChange={(e) => {
+                     importSeriesBackup(e.target.files?.[0] ?? null);
+                     e.target.value = '';
+                   }} />
+          </label>
+        </div>
+        {backupNote && (
+          <p className="small" role="status">{backupNote}</p>
         )}
       </div>
 
@@ -2075,12 +2306,12 @@ export function BatchQueue({ operation, operationLabel }: {
         const form = new FormData();
         form.append('file', files[i]);
         form.append('operation', operation);
-        const resp = await fetch(apiUrl('/api/media/convert'), {
+        const resp = await fetchPlain(apiUrl('/api/media/convert'), {
           method: 'POST', body: form, headers: authHeaders(),
         });
         if (!resp.ok) throw new Error(await errorText(resp, 'Gagal diproses.'));
         const blob = await resp.blob();
-        const ext = blob.type.split('/')[1] ?? 'bin';
+        const ext = (downloadName(resp, 'ace-hasil').split('.').pop() ?? 'bin');
         queue[i] = {
           ...queue[i], status: 'selesai',
           url: URL.createObjectURL(blob),
@@ -2247,7 +2478,7 @@ export function FixButtons({ review, source, sourceName, onFixed }: {
       const form = new FormData();
       form.append('file', source, sourceName);
       form.append('fix', fix);
-      const resp = await fetch(apiUrl('/api/media/fix'), {
+      const resp = await fetchPlain(apiUrl('/api/media/fix'), {
         method: 'POST', body: form, headers: authHeaders(),
       });
       if (!resp.ok) throw new Error(await errorText(resp,
@@ -2260,7 +2491,7 @@ export function FixButtons({ review, source, sourceName, onFixed }: {
       try {
         const checkForm = new FormData();
         checkForm.append('file', blob, sourceName);
-        const checkResp = await fetch(apiUrl('/api/media/review'), {
+        const checkResp = await fetchPlain(apiUrl('/api/media/review'), {
           method: 'POST', body: checkForm, headers: authHeaders(),
         });
         if (!checkResp.ok) throw new Error('ukur ulang gagal');
@@ -2311,7 +2542,7 @@ export function ReviewPanel({ file }: { file: File | null }) {
     try {
       const form = new FormData();
       form.append('file', target, file?.name ?? 'hasil.mp4');
-      const resp = await fetch(apiUrl('/api/media/review'), {
+      const resp = await fetchPlain(apiUrl('/api/media/review'), {
         method: 'POST', body: form, headers: authHeaders(),
       });
       if (!resp.ok) throw new Error(await errorText(resp, 'Pemeriksaan gagal.'));

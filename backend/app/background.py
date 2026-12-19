@@ -45,10 +45,19 @@ def _get_session():
 
 
 def remove_background(src: Path, dst: Path) -> Path:
+    session = _get_session()  # raises BackgroundUnavailable bila rembg absen
     from rembg import remove
     from PIL import Image
 
-    with Image.open(src) as img:
-        result = remove(img.convert("RGB"), session=_get_session())
+    try:
+        with Image.open(src) as img:
+            img.load()
+            result = remove(img.convert("RGB"), session=session)
+    except BackgroundUnavailable:
+        raise
+    except Exception as exc:
+        raise BackgroundUnavailable(
+            "Gambar ini tidak bisa dibaca. Pastikan file-nya gambar "
+            "yang tidak rusak, lalu coba lagi.") from exc
     result.save(dst, format="PNG")
     return dst

@@ -5,6 +5,46 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.23.0] - 2026-12-19
+
+### Fixed
+- Audit menyeluruh 92 tools + 87 operasi Media Lab + 92 halaman tool
+  (laporan: `docs/AUDIT_TOOLS.md`). 22 bug diperbaiki, antara lain:
+  24 tool media kini mengarahkan ke Media Lab alih-alih meminta model
+  teks mengarang timestamp/skor; unggahan Media Lab mengirim token
+  akun (tidak lagi 401); 11 operasi mode web memakai alamat mesin yang
+  benar; gambar rusak ditolak sopan (bukan 500); hapus latar tanpa
+  paket tambahan jujur 503; video tanpa suara ditangani benar di
+  operasi kecepatan/gabung/musik dan ditolak spesifik di operasi yang
+  butuh suara; halaman tool tidak lagi meluber di HP 360px; mesin
+  mati menampilkan pesan bahasa awam, bukan "Failed to fetch";
+  simpan-ke-proyek dan pilihan English bekerja di tool lokal; akor
+  kunci minor, warna dasar palet, dan nama logo diperbaiki; PDF bisa
+  dipilih di Media Lab; nama unduhan berekstensi benar; halaman
+  Panduan ditulis ulang sebagai panduan pengguna.
+
+### Added
+- Suite uji audit permanen `backend/tests/test_audit_tools.py`
+  (92 tools satu per satu + regresi bug audit) dan 3 E2E audit
+  (HP 360px, pesan brief kosong, arahan Media Lab).
+
+## [5.22.0] - 2026-12-19
+
+### Added
+- Cadangan satu file untuk seluruh data seri Video Pendek: tombol
+  "Unduh Cadangan Seri (Satu File)" membungkus semua preset seri,
+  resep yang sedang tampil, dan catatan episode (judul, seri,
+  tanda posting, teks posting) ke dalam satu file; tombol "Impor
+  Cadangan Seri" memulihkan semuanya sekaligus di perangkat atau
+  browser lain. Gambar, suara rekaman, dan file video hasil
+  render tidak ikut cadangan — dinyatakan di UI dan di dalam
+  file. File yang salah/rusak ditolak dengan penjelasan bahasa
+  awam dan tidak mengubah apa pun; preset yang namanya sudah ada
+  diberi penanda "(impor)" tanpa menimpa, episode yang sudah ada
+  di riwayat dilewati, dan hasil impor diringkas ke pengguna.
+  File preset, resep, dan ringkasan lama tetap bisa diimpor lewat
+  jalurnya masing-masing.
+
 ## [5.21.0] - 2026-12-19
 
 ### Added

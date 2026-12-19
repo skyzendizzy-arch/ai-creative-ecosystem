@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import catalogData from '../../shared/tools.json';
 import {
-  api, apiUrl, ApiError, setToken,
+  api, apiUrl, ApiError, authHeaders, downloadName, fetchPlain, setToken,
   type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
 } from './api';
 import { Markdown } from './markdown';
@@ -23,12 +23,12 @@ type View =
 const MODE_LABEL: Record<Tool['execution_mode'], string> = {
   local: 'Lokal · tanpa model',
   llm: 'Model AI lokal',
-  media: 'Pipeline media',
+  media: 'Olahan media',
 };
 const MODE_HELP: Record<Tool['execution_mode'], string> = {
   local: 'Tool ini berjalan 100% di perangkat Anda dengan algoritma deterministik (rule-based) — tanpa model AI, tanpa internet.',
   llm: 'Tool ini memakai AI Skill khusus yang dijalankan model lokal via Ollama. Jika model belum terpasang, Anda akan melihat prompt yang sudah dirender beserta panduan pemasangan — bukan hasil palsu.',
-  media: 'Pemrosesan media berat tool ini masuk Phase 4. Saat ini skill-nya menghasilkan rencana pemrosesan konkret via model lokal, dan Media Lab sudah bisa probe/konversi file nyata dengan FFmpeg.',
+  media: 'Tool ini mengolah file nyata (video/audio/gambar/PDF) di Media Lab, langsung di perangkatmu. Isi brief di bawah lalu klik Buat Hasilnya untuk diarahkan ke fitur olah file yang tepat — tidak ada timestamp atau skor karangan.',
 };
 
 function downloadText(name: string, text: string, type = 'text/markdown') {
@@ -288,8 +288,8 @@ function QuickUtilities() {
           <button className="btn small" onClick={async () => {
             const target = utm.startsWith('http') ? utm : url.trim();
             const token = localStorage.getItem('ace-token') ?? '';
-            const resp = await fetch(
-              `/api/qr?text=${encodeURIComponent(target)}`,
+            const resp = await fetchPlain(
+              apiUrl(`/api/qr?text=${encodeURIComponent(target)}`),
               { headers: token ? { Authorization: `Bearer ${token}` } : {} });
             const blob = await resp.blob();
             const objUrl = URL.createObjectURL(blob);
@@ -468,7 +468,7 @@ function Explore({ go, query }: { go: Go; query: string }) {
       </div>
       <div className="filters">
         {[['all', 'Semua mode'], ['local', 'Lokal tanpa model'], ['llm', 'Model AI lokal'],
-          ['media', 'Pipeline media']].map(([value, label]) => (
+          ['media', 'Olahan media']].map(([value, label]) => (
           <button key={value} className={mode === value ? 'chip active' : 'chip'}
                   onClick={() => setMode(value)}>{label}</button>))}
       </div>
@@ -543,6 +543,10 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
   const studio = studioOf(tool.studio);
 
   const run = async (save: boolean) => {
+    if (!(inputs.brief ?? '').trim()) {
+      setError('Isi dulu kolom brief / topik / bahan utamanya ya.');
+      return;
+    }
     setBusy(true); setError(''); setNotice(''); setPromptPreview('');
     try {
       const data = await api<ExecuteResult>(`/api/skills/${tool.skill_id}/execute`, {
@@ -596,7 +600,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
       </div>
 
       <div className="workspace">
-        <form className="panel" onSubmit={(e) => { e.preventDefault(); run(false); }}>
+        <form className="panel" noValidate onSubmit={(e) => { e.preventDefault(); run(false); }}>
           <p className="muted small">Ceritakan kebutuhanmu dengan kata-katamu sendiri —
             makin jelas ceritanya (untuk siapa, gaya apa, tujuannya apa),
             makin bagus hasilnya. Kolom bertanda * wajib diisi.</p>
@@ -640,8 +644,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
             <button className="btn ghost" type="button" onClick={preview}>Lihat Prompt (untuk pengguna lanjut)</button>
           </div>
           <p className="muted small">Tool ini punya instruksi khusus sendiri
-            (<code>{tool.skill_id}</code>) yang bisa kamu lihat dan ubah di
-            Skill Marketplace.</p>
+            yang bisa kamu lihat dan ubah di menu Instruksi Tool.</p>
         </form>
 
         <div className="panel output-panel">
@@ -669,8 +672,11 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
           {error && <div className="banner warn">{error}</div>}
           {result ? (
             <>
-              <p className="muted small">Provider: {result.provider}
-                {result.model && result.model !== '-' ? ` · Model: ${result.model}` : ''}</p>
+              <p className="muted small">{result.provider === 'local-rule-based'
+                ? 'Dibuat di perangkatmu dengan aturan tetap (bukan AI)'
+                : result.provider === 'media-lab'
+                  ? 'Petunjuk olah file di Media Lab (bukan hasil karangan)'
+                  : `Dibuat model AI lokal${result.model && result.model !== '-' ? ` (${result.model})` : ''}`}</p>
               <Markdown text={result.output} />
             </>
           ) : !error && <div className="empty">Hasilmu akan muncul di sini.
@@ -1463,7 +1469,7 @@ function MediaPage() {
     const form = new FormData();
     form.append('file', file);
     Object.entries(extra ?? {}).forEach(([k, v]) => form.append(k, v));
-    const resp = await fetch(apiUrl(path), { method: 'POST', body: form });
+    const resp = await fetchPlain(apiUrl(path), { method: 'POST', body: form, headers: authHeaders() });
     if (!resp.ok) {
       const data = await resp.json().catch(() => ({}));
       throw new Error(typeof data.detail === 'string' ? data.detail : 'Pemrosesan gagal.');
@@ -1601,9 +1607,9 @@ function MediaPage() {
   const runGenerateMusic = async () => {
     setBusy(true); setError('');
     try {
-      const resp = await fetch(apiUrl('/api/media/generate-music'), {
+      const resp = await fetchPlain(apiUrl('/api/media/generate-music'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ style: musicStyle, key: musicKey,
                                bars: musicBars, seed: musicSeed }),
       });
@@ -1627,10 +1633,10 @@ function MediaPage() {
       form.append('file', file); form.append('audio', secondFile);
       form.append('mode', mode);
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/replace-audio', {
+      const resp = await fetchPlain(apiUrl('/api/media/replace-audio'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal menambah musik latar.');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal menambah musik latar.'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1647,10 +1653,10 @@ function MediaPage() {
       Array.from(slideFiles).forEach((f) => form.append('files', f));
       form.append('seconds_each', '3');
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/slideshow', {
+      const resp = await fetchPlain(apiUrl('/api/media/slideshow'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal membuat slideshow (butuh 2-20 gambar).');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat slideshow (butuh 2-20 gambar).'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1667,10 +1673,10 @@ function MediaPage() {
       Array.from(slideFiles).slice(0, 9).forEach((f) => form.append('files', f));
       form.append('cols', slideFiles.length > 4 ? '3' : '2');
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/collage', {
+      const resp = await fetchPlain(apiUrl('/api/media/collage'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal membuat kolase (butuh 2-9 gambar).');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat kolase (butuh 2-9 gambar).'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1686,10 +1692,10 @@ function MediaPage() {
       const form = new FormData();
       form.append('file', file); form.append('overlay', secondFile);
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/pip', {
+      const resp = await fetchPlain(apiUrl('/api/media/pip'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal membuat PiP (kedua file harus video).');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat PiP (kedua file harus video).'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1705,10 +1711,10 @@ function MediaPage() {
       const form = new FormData();
       form.append('file', file); form.append('fps', '1');
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/frames', {
+      const resp = await fetchPlain(apiUrl('/api/media/frames'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal ekstrak frame (file harus video).');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal ekstrak frame (file harus video).'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1724,10 +1730,10 @@ function MediaPage() {
       const form = new FormData();
       form.append('file', file); form.append('seconds', '60');
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/split', {
+      const resp = await fetchPlain(apiUrl('/api/media/split'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal memotong video (file harus video).');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal memotong video (file harus video).'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1747,10 +1753,10 @@ function MediaPage() {
       form.append('file', file); form.append('top', top);
       form.append('bottom', bottom);
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/meme', {
+      const resp = await fetchPlain(apiUrl('/api/media/meme'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal membuat meme (file harus gambar).');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat meme (file harus gambar).'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1766,10 +1772,10 @@ function MediaPage() {
       const form = new FormData();
       form.append('file', file); form.append('second', secondFile);
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/compare', {
+      const resp = await fetchPlain(apiUrl('/api/media/compare'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal membuat perbandingan (kedua file harus gambar).');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat perbandingan (kedua file harus gambar).'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1787,10 +1793,10 @@ function MediaPage() {
       const form = new FormData();
       form.append('text', text); form.append('author', author);
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/quote-card', {
+      const resp = await fetchPlain(apiUrl('/api/media/quote-card'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal membuat kartu kutipan.');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat kartu kutipan.'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1806,10 +1812,10 @@ function MediaPage() {
       const form = new FormData();
       form.append('file', file); form.append('image', secondFile);
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/audiogram', {
+      const resp = await fetchPlain(apiUrl('/api/media/audiogram'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal membuat audiogram (file utama harus audio, file kedua gambar).');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal membuat audiogram (file utama harus audio, file kedua gambar).'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1825,10 +1831,10 @@ function MediaPage() {
       const form = new FormData();
       form.append('file', file); form.append('second', secondFile);
       const token = localStorage.getItem('ace-token') ?? '';
-      const resp = await fetch('/api/media/merge', {
+      const resp = await fetchPlain(apiUrl('/api/media/merge'), {
         method: 'POST', body: form,
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (!resp.ok) throw new Error('Gagal menggabungkan video.');
+      if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? d.detail : 'Gagal menggabungkan video.'); }
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -1848,7 +1854,7 @@ function MediaPage() {
         const blob = await resp.blob();
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.href = url; link.download = 'ace-trim.mp4'; link.click();
+        link.href = url; link.download = downloadName(resp, 'ace-trim.mp4'); link.click();
         URL.revokeObjectURL(url);
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal.'); }
@@ -1939,7 +1945,7 @@ function MediaPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `ace-${operation}.${blob.type.split('/')[1] ?? 'bin'}`;
+        a.download = downloadName(resp, `ace-${operation}`);
         a.click();
         URL.revokeObjectURL(url);
       }
@@ -1955,8 +1961,8 @@ function MediaPage() {
         <strong> 3)</strong> klik "Proses &amp; Unduh Hasil".</p>
       {error && <div className="banner warn">{error}</div>}
       <div className="panel">
-        <label className="field"><span>File video / audio / gambar</span>
-          <input type="file" accept="video/*,audio/*,image/*"
+        <label className="field"><span>File video / audio / gambar / PDF</span>
+          <input type="file" accept="video/*,audio/*,image/*,application/pdf,.pdf"
                  onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
         <label className="field"><span>Cari kebutuhan (mis. "vertikal", "noise", "kompres")</span>
           <input type="search" value={opSearch} placeholder="Ketik kata kunci…"
@@ -2249,7 +2255,7 @@ function SettingsPage({ theme, setTheme }: {
         <div className="actions">
           <button className="btn" onClick={async () => {
             const token = localStorage.getItem('ace-token') ?? '';
-            const resp = await fetch('/api/backup', {
+            const resp = await fetchPlain(apiUrl('/api/backup'), {
               headers: token ? { Authorization: `Bearer ${token}` } : {} });
             const blob = await resp.blob();
             const url = URL.createObjectURL(blob);
@@ -2263,7 +2269,7 @@ function SettingsPage({ theme, setTheme }: {
               if (!file) return;
               const form = new FormData(); form.append('file', file);
               const token = localStorage.getItem('ace-token') ?? '';
-              const resp = await fetch('/api/backup/restore', {
+              const resp = await fetchPlain(apiUrl('/api/backup/restore'), {
                 method: 'POST', body: form,
                 headers: token ? { Authorization: `Bearer ${token}` } : {} });
               alert(resp.ok ? 'Cadangan dipulihkan.' : 'Gagal memulihkan cadangan.');
@@ -2299,46 +2305,58 @@ function SettingsPage({ theme, setTheme }: {
 }
 
 function DocsPage() {
-  const phases: [string, string, string][] = [
-    ['Phase 1 — Foundation', 'Selesai (v0.1.0)', 'Tampilan, navigasi, katalog 92 tools, mesin aplikasi, penyimpanan data lokal, pengaturan.'],
-    ['Phase 2 — Skill Engine', 'Inti selesai', 'Registrasi, validasi, enable/disable, impor/ekspor, eksekusi, prompt preview, editor instruksi + riwayat versi.'],
-    ['Phase 3 — AI Model Engine', 'Inti selesai', 'Deteksi Ollama, pilihan model, rekomendasi RAM, provider eksternal opsional. Monitoring performa menyusul.'],
-    ['Phase 4 — Core Creative Tools', 'Berjalan', 'Whisper transkripsi/subtitle, auto-clipper, caption burn-in, smart crop wajah, hapus latar U2Net, OCR, BPM, label pembicara, vokal/instrumental klasik, PDF Assistant. AI stem & generasi media menyusul (lihat MODEL_EVALUATION).'],
-    ['Phase 5 — Agent Orchestration', 'Inti selesai', 'Workflow berurutan, paralel, dan manual (persetujuan per langkah) + retry + 9 template siap pakai (termasuk 4 runbook tim).'],
-    ['Phase 6 — Project Management', 'Inti selesai', 'CRUD proyek, autosave, tag/pengelompokan, pencarian, history, ekspor MD/TXT/JSON/DOCX/PDF.'],
-    ['Phase 7 — Marketplace', 'Lokal selesai', 'Impor/ekspor skill lokal + editor instruksi berversi.'],
-    ['Phase 8 — Testing & Optimization', 'Berjalan', '64 tes mesin aplikasi + 9 tes alur pengguna otomatis + tes asap lulus.'],
-    ['Phase 9 — Release', 'Berjalan (v1.6.0)', 'Repo GitHub publik, peluncur satu klik, installer desktop, mode web, panduan pengguna & deployment.'],
+  const steps: [string, string][] = [
+    ['1. Nyalakan mesin aplikasi',
+     'Klik dua kali file "mulai" di folder proyek (mulai.bat di Windows). ' +
+     'Tanda di kiri bawah berubah jadi "Mesin aplikasi menyala". Tanpa itu, ' +
+     'kamu tetap bisa menjelajahi katalog, tapi hasil belum bisa dibuat.'],
+    ['2. Pilih kebutuhanmu di Beranda',
+     'Klik kartu kebutuhan (mis. buat naskah, potong video, promosi produk) ' +
+     'atau cari tool lewat kolom pencarian. Ada 92 tools di 6 studio.'],
+    ['3. Ceritakan kebutuhanmu',
+     'Di halaman tool, isi kolom brief dengan kata-katamu sendiri: untuk siapa, ' +
+     'gaya apa, tujuannya apa. Bingung? Klik "Isi contoh, tinggal ubah".'],
+    ['4. Klik "Buat Hasilnya"',
+     'Tool lokal (hashtag, palet warna, akor, ringkasan, logo/ikon SVG) langsung ' +
+     'memberi hasil tanpa model AI. Tool model AI butuh Ollama terpasang; bila belum, ' +
+     'kamu diberi prompt siap pakai + panduan memasangnya — bukan hasil karangan. ' +
+     'Tool olahan media mengarahkanmu ke Media Lab untuk mengolah file aslimu.'],
+    ['5. Olah video/audio/gambar di Media Lab',
+     'Pilih file, pilih mau diapakan, klik "Proses & Unduh Hasil". Semua diproses ' +
+     'di perangkatmu, tidak diunggah ke internet.'],
+    ['6. Buat video pendek dari naskahmu',
+     'Menu Video Pendek: tempel naskah, tambah gambar dan musik latar, periksa ' +
+     'daftarnya, lalu buat videonya. Preset seri, riwayat, dan cadangan satu file ' +
+     'membantu membuat episode berikutnya tanpa mengatur ulang.'],
+    ['7. Simpan hasilmu',
+     'Tombol "Buat + Simpan ke Proyek" menyimpan hasil ke Proyek Saya. Riwayat ' +
+     'mencatat semua yang pernah kamu buat. Cadangan data ada di Pengaturan.'],
   ];
   return (
     <section>
       <h1 className="page-title">{t('guide')}</h1>
-      <p className="muted">Baru pertama kali? Mulai dari Beranda, pilih kebutuhanmu,
-        lalu ikuti panduan di tiap halaman. Panduan lengkap untuk pengguna ada di
-        <code> docs/PANDUAN_PENGGUNA.md</code>; dokumen teknis untuk pengembang di
-        folder <code>docs/</code> dan <code>README.md</code>.</p>
+      <p className="muted">Panduan singkat memakai aplikasi ini, dari menyalakan
+        sampai menyimpan hasil. Semuanya gratis dan berjalan di perangkatmu —
+        tidak ada biaya atau langganan wajib.</p>
       <div className="list">
-        {phases.map(([phase, status, note]) => (
-          <div key={phase} className="list-row">
-            <div className="grow"><strong>{phase}</strong>
+        {steps.map(([title, note]) => (
+          <div key={title} className="list-row">
+            <div className="grow"><strong>{title}</strong>
               <div className="muted small">{note}</div></div>
-            <span className="mode-badge llm">{status}</span>
           </div>))}
       </div>
       <div className="panel">
-        <h3>Cara menjalankan (Mode A — lokal)</h3>
-        <pre className="prompt-box">{`# Terminal 1 — backend
-cd backend
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/uvicorn app.main:app --port 8000
-
-# Terminal 2 — frontend
-cd frontend
-npm install && npm run dev
-# Buka http://localhost:5173
-
-# Opsional — model AI lokal
-ollama pull llama3.2:3b`}</pre>
+        <h3>Kalau ada yang tidak jalan</h3>
+        <ul>
+          <li><strong>"Mesin aplikasi belum menyala"</strong> — klik dua kali file
+            "mulai" di folder proyek, tunggu sebentar, lalu muat ulang halaman ini.</li>
+          <li><strong>Diminta memasang Ollama</strong> — itu model AI lokal gratis
+            untuk tool tulisan. Tool lokal dan Media Lab tetap bisa dipakai tanpanya.</li>
+          <li><strong>File ditolak</strong> — periksa tipe file-nya sesuai fitur
+            (video/audio/gambar/PDF) dan tidak rusak.</li>
+        </ul>
+        <p className="muted small">Panduan lengkap ada di dokumen
+          <code> docs/PANDUAN_PENGGUNA.md</code> di folder proyek.</p>
       </div>
     </section>
   );

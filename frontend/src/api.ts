@@ -22,9 +22,33 @@ export const setToken = (token: string) =>
   token ? localStorage.setItem('ace-token', token)
         : localStorage.removeItem('ace-token');
 
+export const ENGINE_OFF_MESSAGE =
+  'Mesin aplikasi belum menyala. Nyalakan lewat file "mulai" di folder proyek, lalu coba lagi.';
+
+export const authHeaders = (): Record<string, string> => {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
+/** fetch yang tidak pernah membocorkan "Failed to fetch" ke pengguna. */
+export async function fetchPlain(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch {
+    throw new Error(ENGINE_OFF_MESSAGE);
+  }
+}
+
+/** Nama file unduhan dari header server (ekstensinya benar), bukan tebakan. */
+export function downloadName(resp: Response, fallback: string): string {
+  const header = resp.headers.get('content-disposition') ?? '';
+  const match = header.match(/filename="?([^";]+)"?/);
+  return match?.[1] ?? fallback;
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken();
-  const resp = await fetch(`${BASE}${path}`, {
+  const resp = await fetchPlain(`${BASE}${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',

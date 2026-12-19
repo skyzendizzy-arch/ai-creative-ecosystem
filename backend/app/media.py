@@ -249,6 +249,38 @@ def detect_scenes(path: Path, threshold: float = 0.4) -> list[dict]:
     return scenes
 
 
+def _has_audio(path: Path) -> bool:
+    try:
+        info = probe(path)
+    except MediaError:
+        return True  # biarkan ffmpeg yang menilai file rusak
+    return any(st.get("type") == "audio" for st in info["streams"])
+
+
+def _open_image(path: Path):
+    from PIL import Image
+    try:
+        img = Image.open(path)
+        img.load()
+        return img
+    except Exception as exc:
+        raise MediaError(
+            "Gambar ini tidak bisa dibaca. Pastikan file-nya gambar "
+            "yang tidak rusak (PNG/JPG/WebP), lalu coba lagi.") from exc
+
+
+# Operasi yang memang mustahil tanpa trek suara: tolak dengan pesan
+# spesifik, jangan salahkan file rusak dan jangan sukses diam-diam.
+AUDIO_REQUIRED_OPS = {
+    "extract-audio-mp3", "audio-to-wav", "vocal-center-mp3",
+    "instrumental-side-mp3", "silence-remove-audio", "normalize-loudness-mp3",
+    "normalize-loudness-video", "audio-fade-mp3", "waveform-png",
+    "spectrogram-png", "denoise-audio-mp3", "denoise-video",
+    "voice-clarity-mp3", "strip-metadata-audio", "pitch-up", "pitch-down",
+    "audio-reverb",
+}
+
+
 def convert(path: Path, operation: str) -> Path:
     if operation.startswith("image-"):
         return _image_op(path, operation)
@@ -259,12 +291,25 @@ def convert(path: Path, operation: str) -> Path:
         raise MediaError("FFmpeg tidak ditemukan. Pasang FFmpeg untuk fitur media.")
     ext, build = OPERATIONS[operation]
     dst = settings.uploads_dir / f"{uuid.uuid4().hex}{ext}"
-    result = subprocess.run(build(path, dst), capture_output=True, text=True, timeout=900)
-    if result.returncode != 0 or not dst.exists():
-        raise MediaError("FFmpeg gagal memproses file. Pastikan file tidak rusak "
+    has_audio = _has_audio(path)
+    if operation in AUDIO_REQUIRED_OPS and not has_audio:
+        raise MediaError(
+            "File ini tidak punya suara, jadi operasi ini tidak bisa "
+            "dijalankan. Pilih file yang ada suaranya ya.")
+    if operation in ("speed-2x", "speed-05x") and not has_audio:
+        factor = "0.5" if operation == "speed-2x" else "2.0"
+        cmd = ["ffmpeg", "-y", "-i", str(path),
+               "-vf", f"setpts={factor}*PTS", "-an", str(dst)]
+    elif operation == "video-reverse" and not has_audio:
+        cmd = ["ffmpeg", "-y", "-i", str(path), "-vf", "reverse", "-an", str(dst)]
+    else:
+        cmd = build(path, dst)
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    if result.returncode != 0 or not dst.exists() or dst.stat().st_size == 0:
+        dst.unlink(missing_ok=True)
+        raise MediaError("Gagal memproses file. Pastikan file tidak rusak "
                          "dan operasi sesuai tipe media.")
     return dst
-
 
 IMAGE_OPS = ["image-convert-png", "image-convert-jpg", "image-compress", "image-strip-metadata",
              "image-upscale-2x", "image-upscale-4x", "image-grayscale",
@@ -284,7 +329,7 @@ def _image_op(path: Path, operation: str) -> Path:
     ext = ".png" if operation in ("image-convert-png", "image-upscale-2x",
                                   "image-upscale-4x") else ".jpg"
     dst = settings.uploads_dir / f"{uuid.uuid4().hex}{ext}"
-    with Image.open(path) as img:
+    with _open_image(path) as img:
         if operation.startswith("image-upscale"):
             # Honest classical upscaling (Lanczos resampling + mild sharpening),
             # NOT AI super-resolution; labelled as such in the UI.
@@ -432,7 +477,7 @@ def burn_subtitles(src: Path, srt_text: str, font_size: int = 28) -> Path:
         srt_path.unlink(missing_ok=True)
     if result.returncode != 0:
         dst.unlink(missing_ok=True)
-        raise MediaError(f"FFmpeg gagal membakar subtitle: {result.stderr[-300:]}")
+        raise MediaError("Gagal membakar subtitle. Pastikan file tidak rusak dan sesuai untuk fitur ini.")
     return dst
 
 
@@ -470,7 +515,7 @@ def watermark_text(src: Path, text: str, position: str = "bottom-right",
         txt_path.unlink(missing_ok=True)
     if result.returncode != 0 or not dst.exists():
         dst.unlink(missing_ok=True)
-        raise MediaError(f"FFmpeg gagal menambah watermark: {result.stderr[-300:]}")
+        raise MediaError("Gagal menambah watermark. Pastikan file tidak rusak dan sesuai untuk fitur ini.")
     return dst
 
 
@@ -490,7 +535,7 @@ def trim_media(src: Path, start: float, end: float) -> Path:
         capture_output=True, text=True, timeout=1800)
     if result.returncode != 0 or not dst.exists():
         dst.unlink(missing_ok=True)
-        raise MediaError(f"FFmpeg gagal memotong: {result.stderr[-300:]}")
+        raise MediaError("Gagal memotong. Pastikan file tidak rusak dan sesuai untuk fitur ini.")
     return dst
 
 
@@ -502,9 +547,14 @@ def merge_videos(first: Path, second: Path) -> Path:
     dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
     norm = ("scale=1280:720:force_original_aspect_ratio=decrease,"
             "pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30,setsar=1")
+    def audio_part(index: int, path: Path) -> str:
+        if _has_audio(path):
+            return (f"[{index}:a]aresample=48000,"
+                    f"aformat=channel_layouts=stereo[a{index}]")
+        return (f"anullsrc=r=48000:cl=stereo,atrim=0:3600,"
+                f"asetpts=N/SR/TB[a{index}]")
     fc = (f"[0:v]{norm}[v0];[1:v]{norm}[v1];"
-          "[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];"
-          "[1:a]aresample=48000,aformat=channel_layouts=stereo[a1];"
+          + audio_part(0, first) + ";" + audio_part(1, second) + ";"
           "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]")
     result = subprocess.run(
         ["ffmpeg", "-y", "-v", "error", "-i", str(first), "-i", str(second),
@@ -514,8 +564,8 @@ def merge_videos(first: Path, second: Path) -> Path:
     if result.returncode != 0 or not dst.exists():
         dst.unlink(missing_ok=True)
         raise MediaError(
-            "FFmpeg gagal menggabungkan video (kedua file harus punya "
-            f"audio dan video): {result.stderr[-200:]}")
+            "Gagal menggabungkan video. Pastikan kedua file adalah video "
+            "yang tidak rusak, lalu coba lagi.")
     return dst
 
 
@@ -541,7 +591,7 @@ def audiogram(audio: Path, image: Path) -> Path:
         capture_output=True, text=True, timeout=1800)
     if result.returncode != 0 or not dst.exists():
         dst.unlink(missing_ok=True)
-        raise MediaError(f"FFmpeg gagal membuat audiogram: {result.stderr[-300:]}")
+        raise MediaError("Gagal membuat audiogram. Pastikan file tidak rusak dan sesuai untuk fitur ini.")
     return dst
 
 
@@ -584,7 +634,7 @@ def slideshow(images: list[Path], seconds_each: float = 3.0) -> Path:
         capture_output=True, text=True, timeout=1800)
     if result.returncode != 0 or not dst.exists():
         dst.unlink(missing_ok=True)
-        raise MediaError(f"FFmpeg gagal membuat slideshow: {result.stderr[-300:]}")
+        raise MediaError("Gagal membuat slideshow. Pastikan file tidak rusak dan sesuai untuk fitur ini.")
     return dst
 
 
@@ -600,6 +650,11 @@ def replace_audio(video: Path, audio: Path, mode: str = "replace") -> Path:
         cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(video),
                "-i", str(audio), "-map", "0:v", "-map", "1:a",
                "-c:v", "copy", "-c:a", "aac", "-shortest", str(dst)]
+    elif not _has_audio(video):
+        # Video tanpa suara: musik latar jadi satu-satunya suara.
+        cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(video),
+               "-i", str(audio), "-map", "0:v", "-map", "1:a",
+               "-c:v", "copy", "-c:a", "aac", "-shortest", str(dst)]
     else:
         cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(video),
                "-i", str(audio), "-filter_complex",
@@ -611,7 +666,7 @@ def replace_audio(video: Path, audio: Path, mode: str = "replace") -> Path:
     result = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
     if result.returncode != 0 or not dst.exists():
         dst.unlink(missing_ok=True)
-        raise MediaError(f"FFmpeg gagal mengganti audio: {result.stderr[-300:]}")
+        raise MediaError("Gagal mengganti audio. Pastikan file tidak rusak dan sesuai untuk fitur ini.")
     return dst
 
 
@@ -640,7 +695,7 @@ def picture_in_picture(main: Path, overlay: Path,
         capture_output=True, text=True, timeout=1800)
     if result.returncode != 0 or not dst.exists():
         dst.unlink(missing_ok=True)
-        raise MediaError(f"FFmpeg gagal membuat PiP: {result.stderr[-300:]}")
+        raise MediaError("Gagal membuat PiP. Pastikan file tidak rusak dan sesuai untuk fitur ini.")
     return dst
 
 
@@ -660,7 +715,7 @@ def extract_frames(src: Path, fps: float = 1.0, max_frames: int = 60) -> Path:
         capture_output=True, text=True, timeout=1800)
     frames = sorted(tmpdir.glob("*.jpg"))
     if result.returncode != 0 or not frames:
-        raise MediaError(f"FFmpeg gagal ekstrak frame: {result.stderr[-300:]}")
+        raise MediaError("Gagal ekstrak frame. Pastikan file tidak rusak dan sesuai untuk fitur ini.")
     dst = settings.uploads_dir / f"{uuid.uuid4().hex}.zip"
     with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
         for frame in frames:
@@ -687,7 +742,7 @@ def split_video(src: Path, seconds: int = 60) -> Path:
         capture_output=True, text=True, timeout=1800)
     parts = sorted(tmpdir.glob("*.mp4"))
     if result.returncode != 0 or not parts:
-        raise MediaError(f"FFmpeg gagal memotong video: {result.stderr[-300:]}")
+        raise MediaError("Gagal memotong video. Pastikan file tidak rusak dan sesuai untuk fitur ini.")
     dst = settings.uploads_dir / f"{uuid.uuid4().hex}.zip"
     with zipfile.ZipFile(dst, "w", zipfile.ZIP_STORED) as zf:
         for part in parts:
@@ -708,7 +763,7 @@ def collage(images: list[Path], cols: int = 2, cell: int = 540) -> Path:
     rows = (len(images) + cols - 1) // cols
     canvas = Image.new("RGB", (cols * cell, rows * cell), (18, 18, 24))
     for i, path in enumerate(images):
-        img = Image.open(path).convert("RGB")
+        img = _open_image(path).convert("RGB")
         scale = max(cell / img.width, cell / img.height)
         img = img.resize((round(img.width * scale),
                           round(img.height * scale)), Image.LANCZOS)
@@ -728,7 +783,7 @@ def meme_text(src: Path, top: str = "", bottom: str = "") -> Path:
     top, bottom = top.strip()[:120], bottom.strip()[:120]
     if not top and not bottom:
         raise MediaError("Isi teks atas atau bawah.")
-    img = Image.open(src).convert("RGB")
+    img = _open_image(src).convert("RGB")
     if img.width < 400:
         img = img.resize((800, round(img.height * 800 / img.width)),
                          Image.LANCZOS)
@@ -787,7 +842,7 @@ def side_by_side(first: Path, second: Path,
     canvas = Image.new("RGB", (cell_w * 2, cell_h), (18, 18, 24))
     for i, (path, label) in enumerate(((first, label_first),
                                        (second, label_second))):
-        img = Image.open(path).convert("RGB")
+        img = _open_image(path).convert("RGB")
         scale = max(cell_w / img.width, cell_h / img.height)
         img = img.resize((round(img.width * scale),
                           round(img.height * scale)), Image.LANCZOS)

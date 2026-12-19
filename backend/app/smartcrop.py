@@ -91,7 +91,7 @@ def smart_crop_vertical(path: Path) -> tuple[Path, dict]:
     result = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
     if result.returncode != 0 or not dst.exists():
         dst.unlink(missing_ok=True)
-        raise MediaError(f"FFmpeg gagal smart crop: {result.stderr[-300:]}")
+        raise MediaError("Gagal membuat crop vertikal. Pastikan video tidak rusak, lalu coba lagi.")
     info["crop_x"] = x
     info["crop_width"] = crop_w
     info["fallback_center"] = info["face_count_samples"] == 0

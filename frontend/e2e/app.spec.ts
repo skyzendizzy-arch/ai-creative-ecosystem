@@ -825,3 +825,140 @@ test('series summary imports back after history is cleared', async ({ page }) =>
   await expect(historyPanel.locator('strong',
     { hasText: 'Seri Lama — Episode 1' })).toBeVisible();
 });
+
+test('one-file series backup restores preset, recipe, and episode records', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  const boxes = page.locator('input[type="checkbox"]');
+  await page.getByLabel(/Judul video/).fill('Seri Cadangan');
+  await page.getByLabel(/Nama preset/).fill('Seri Cadangan');
+  await page.getByRole('button', { name: /Simpan Preset/ }).click();
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Episode seri cadangan.\nIsinya sederhana saja.');
+  await page.locator('input[accept="image/*"]').first().setInputFiles({
+    name: 'foto.png', mimeType: 'image/png', buffer: png,
+  });
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByText(/Judul final: “Seri Cadangan”/))
+    .toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button', { name: /Tandai Sudah Diposting/ })
+    .click();
+  await expect(page.getByText(/✅ Sudah diposting \(kamu tandai/))
+    .toBeVisible();
+  // One download carries preset + recipe + episode record, and the
+  // file itself states that media files are not inside.
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Unduh Cadangan Seri/ }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename())
+    .toBe('cadangan-seri-video-pendek.json');
+  const backupPath = await download.path();
+  const backupText = await readFile(backupPath as string, 'utf8');
+  const backup = JSON.parse(backupText) as {
+    kind: string; catatan: string;
+    presets: { name: string }[];
+    resep: { script: string };
+    episode: { judul: string; sudahDiposting: boolean }[];
+  };
+  expect(backup.kind).toBe('ace-cadangan-seri');
+  expect(backup.catatan).toContain('TIDAK ikut cadangan');
+  expect(backup.presets.map((p) => p.name)).toContain('Seri Cadangan');
+  expect(backup.resep.script).toContain('Episode seri cadangan.');
+  expect(backup.episode).toHaveLength(1);
+  expect(backup.episode[0].sudahDiposting).toBe(true);
+  // Wipe presets and history like a fresh browser would look.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    localStorage.clear();
+    const req = indexedDB.deleteDatabase('ace-video-pendek');
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    req.onblocked = () => resolve();
+  }));
+  await page.reload();
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await expect(page.getByText(/Belum ada hasil render/)).toBeVisible();
+  await expect(page.getByLabel(/Preset tersimpan/)
+    .locator('option', { hasText: 'Seri Cadangan' })).toHaveCount(0);
+  // A wrong file is refused and changes nothing.
+  const backupInput = page.getByLabel(/Impor Cadangan Seri/);
+  await backupInput.setInputFiles({
+    name: 'bukan-cadangan.json', mimeType: 'application/json',
+    buffer: Buffer.from('{"bukan":"cadangan"}'),
+  });
+  await expect(page.getByText(/bukan cadangan seri yang terbaca/))
+    .toBeVisible();
+  await expect(page.getByText(/Belum ada hasil render/)).toBeVisible();
+  // The real backup restores preset, recipe, record, posted marker.
+  await backupInput.setInputFiles({
+    name: 'cadangan-seri-video-pendek.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(backupText),
+  });
+  await expect(page.getByText(/Cadangan seri diimpor: 1 preset/))
+    .toBeVisible();
+  await expect(page.getByText(/resep dari cadangan diterapkan/))
+    .toBeVisible();
+  await expect(page.getByText(/1 catatan episode dipulihkan/))
+    .toBeVisible();
+  await expect(page.getByLabel(/Preset tersimpan/)
+    .locator('option', { hasText: 'Seri Cadangan' })).toHaveCount(1);
+  await expect(page.getByPlaceholder(/Halo, ini video pertamaku/))
+    .toHaveValue(/Episode seri cadangan\./);
+  const historyPanel = page.locator('.panel',
+    { hasText: 'Hasil Render Terakhir' });
+  await expect(historyPanel.locator('strong',
+    { hasText: 'Seri Cadangan' })).toBeVisible();
+  await expect(page.getByText(/✅ Sudah diposting \(kamu tandai/))
+    .toBeVisible();
+  await expect(page.getByText(/1 episode sudah diposting/)).toBeVisible();
+  // Importing again: preset kept side by side with a marker, the
+  // episode is skipped instead of duplicated.
+  await backupInput.setInputFiles({
+    name: 'cadangan-seri-video-pendek.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(backupText),
+  });
+  await expect(page.getByText(/diberi penanda “\(impor\)”/))
+    .toBeVisible();
+  await expect(page.getByText(
+    /episode yang sudah ada di riwayat dilewati/)).toBeVisible();
+  await expect(historyPanel.locator('strong',
+    { hasText: 'Seri Cadangan' })).toHaveCount(1);
+});
+
+test('audit: tool page fits a 360px phone without sideways scroll', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('summarizer');
+  await page.getByText('Summarizer').first().click();
+  await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first()).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 740 });
+  const scrollWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(360);
+});
+
+test('audit: empty brief shows an in-app plain message on both buttons', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
+  await page.getByText('Hashtag Generator').first().click();
+  await page.getByRole('button', { name: /Buat \+ Simpan ke Proyek/ }).click();
+  await expect(page.getByText('Isi dulu kolom brief')).toBeVisible();
+});
+
+test('audit: media tool directs to Media Lab instead of inventing results', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Semua Tools/ }).click();
+  await page.getByPlaceholder(/Cari 92 tools/).fill('Automatic Video Clipper');
+  await page.getByText('Automatic Video Clipper').first().click();
+  await page.locator('textarea').first()
+    .fill('Saya punya file podcast.mp4 durasi 45 menit tentang kuliner.');
+  await page.getByRole('button', { name: /Buat Hasilnya/ }).first().click();
+  await expect(page.getByText('Olah file-mu di Media Lab')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Brief-mu tersimpan di Riwayat')).toBeVisible();
+});

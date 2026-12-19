@@ -6,6 +6,7 @@ Docs:         http://localhost:8000/docs
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 import json
 import os
 import platform
@@ -28,7 +29,21 @@ from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.21.0",
+@asynccontextmanager
+async def lifespan(_app):
+    async def loop() -> None:
+        while True:
+            await asyncio.sleep(30)
+            try:
+                await _run_due_schedules()
+            except Exception:
+                pass  # never let the queue kill the app
+    task = asyncio.create_task(loop())
+    yield
+    task.cancel()
+
+
+app = FastAPI(title="AI Creative Ecosystem", version="5.23.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -197,7 +212,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.21.0",
+            {"app": "ai-creative-ecosystem", "version": "5.23.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -278,10 +293,11 @@ def subtitle_shift(body: SubtitleShiftIn):
         total = (int(m.group(1)) * 3600 + int(m.group(2)) * 60
                  + int(m.group(3)) + int(m.group(4)) / 1000
                  + body.shift_seconds)
-        total = max(0.0, total)
-        h, rem = divmod(total, 3600)
-        mi, s = divmod(rem, 60)
-        return f"{int(h):02d}:{int(mi):02d}:{int(s):02d},{int(round((s % 1) * 1000)):03d}"
+        total_ms = max(0, round(total * 1000))
+        h, rem = divmod(total_ms, 3_600_000)
+        mi, rem = divmod(rem, 60_000)
+        sec, ms = divmod(rem, 1000)
+        return f"{h:02d}:{mi:02d}:{sec:02d},{ms:03d}"
 
     shifted = pattern.sub(shift_match, body.srt)
     vtt = "WEBVTT\n\n" + re.sub(
@@ -482,11 +498,59 @@ def import_skill(payload: SkillImport):
     return {"imported": skill_id, "valid": registry.get(skill_id).valid}
 
 
+# Tool media: hasil nyatanya adalah olahan file, bukan teks karangan model.
+# Eksekusi tool ini mengarahkan pengguna ke fungsi Media Lab yang benar-benar
+# mengolah file-nya, supaya tidak ada timestamp/skor karangan.
+MEDIA_TOOL_GUIDE = {
+    "clipper-automatic-video-clipper": ("Usulan Klip Otomatis", "Unggah video panjangmu, aplikasi mengusulkan klip pendek berperingkat dari transkrip dan jeda heningnya, lalu kamu potong klip pilihanmu."),
+    "clipper-viral-moment-detector": ("Usulan Klip Otomatis", "Unggah videomu untuk melihat momen yang diusulkan beserta alasannya. Skornya aturan tetap, bukan ramalan viral."),
+    "clipper-long-video-to-short-video": ("Usulan Klip Otomatis + Potong Klip", "Unggah video panjang, pilih usulan klipnya, lalu potong jadi vertikal 9:16."),
+    "clipper-subtitle-generator": ("Transkripsi & Subtitle", "Unggah video/audio, aplikasi menulis subtitle dari ucapan aslinya (butuh model transkripsi lokal)."),
+    "clipper-automatic-caption-synchronization": ("Transkripsi & Subtitle", "Caption dibuat dari ucapan asli file-mu supaya waktunya selaras, bukan ditebak dari teks."),
+    "clipper-silence-remover": ("Hapus Hening", "Unggah audio/video, bagian heningnya dipotong otomatis di perangkatmu."),
+    "clipper-speaker-detection": ("Deteksi Pembicara", "Unggah audio/video untuk menandai giliran bicara dari jeda ucapannya."),
+    "clipper-scene-detection": ("Analisis Adegan & Hening", "Unggah video untuk melihat titik pergantian adegan yang terdeteksi dari gambarnya."),
+    "clipper-face-tracking": ("Pelacakan Wajah", "Unggah video, aplikasi mengikuti posisi wajah untuk crop vertikal."),
+    "clipper-vertical-video-converter": ("Video Vertikal 9:16", "Unggah video, hasilnya diubah ke ukuran vertikal siap posting."),
+    "clipper-smart-crop": ("Smart Crop Wajah", "Unggah video, crop vertikal mengikuti wajah yang terdeteksi."),
+    "clipper-highlight-extractor": ("Usulan Klip Otomatis", "Unggah video panjang, momen menonjol diusulkan dari transkrip aslinya."),
+    "clipper-video-transcription": ("Transkripsi & Subtitle", "Unggah video, ucapannya ditranskripsi lokal jadi teks/subtitle."),
+    "music-bpm-analyzer": ("Analisis BPM", "Unggah file audio, tempo (BPM) diukur dari ketukan aslinya."),
+    "music-audio-transcription": ("Transkripsi & Subtitle", "Unggah audio, ucapannya ditranskripsi lokal jadi teks."),
+    "music-vocal-separation": ("Kurangi Vokal (karaoke)", "Unggah lagu, vokal dikurangi dengan aturan saluran stereo. Hasilnya perkiraan karaoke, bukan pemisahan studio."),
+    "music-instrument-separation": ("Kurangi Vokal (karaoke)", "Pemisahan instrumen penuh belum tersedia; yang ada pengurangan vokal karaoke. Kami tidak mengarang hasil stem."),
+    "music-audio-converter": ("Konversi Audio", "Unggah audio, ubah formatnya (MP3/WAV/dll) di perangkatmu."),
+    "music-audio-editor": ("Edit Audio", "Potong, rapikan volume, dan olah audio lain di Media Lab."),
+    "design-image-background-remover": ("Hapus Latar Gambar", "Unggah gambar, latarnya dihapus lokal (model sekali unduh)."),
+    "design-image-upscaler": ("Perbesar Gambar", "Unggah gambar, diperbesar 2x/4x dengan aturan tetap (bukan AI)."),
+    "design-image-converter": ("Konversi Gambar", "Unggah gambar, ubah format/ukurannya di perangkatmu."),
+    "design-image-compressor": ("Kompres Gambar", "Unggah gambar, ukuran file dikecilkan di perangkatmu."),
+    "writing-pdf-assistant": ("Baca Teks PDF", "Unggah PDF, teks tertanamnya diekstrak apa adanya. PDF hasil scan tanpa teks akan dilaporkan jujur."),
+}
+
+
+def _validate_tool_inputs(tool_id: str, payload: ExecuteRequest) -> None:
+    language = str(payload.inputs.get("language", "")).strip()
+    if language and language not in ("Bahasa Indonesia", "English"):
+        raise HTTPException(422, "Bahasa output hanya tersedia Bahasa Indonesia dan English.")
+    if payload.provider and payload.provider not in ("ollama", "openai-compatible"):
+        raise HTTPException(422, "Pilihan mesin AI tidak dikenal. Kosongkan saja agar aplikasi memilih otomatis.")
+    tool = get_tool(tool_id) or {}
+    for field in tool.get("inputs", []):
+        if field.get("type") == "select" and field.get("options"):
+            value = str(payload.inputs.get(field["name"], "")).strip()
+            if value and value not in field["options"]:
+                raise HTTPException(
+                    422, f"Pilihan '{field.get('label', field['name'])}' tidak tersedia. "
+                         "Pilih salah satu dari daftar yang ada.")
+
+
 @app.post("/api/skills/{skill_id}/preview")
 def preview_prompt(skill_id: str, payload: ExecuteRequest):
     skill = registry.get(skill_id)
     if not skill:
         raise HTTPException(404, "Skill tidak ditemukan.")
+    _validate_tool_inputs(str(skill.manifest.get("tool_id", "")), payload)
     system, user = render_prompt(skill, payload.inputs)
     return {"system": system, "user": user}
 
@@ -498,25 +562,67 @@ async def execute_skill(skill_id: str, payload: ExecuteRequest) -> dict:
     if not skill.valid:
         raise HTTPException(422, {"detail": "Skill tidak valid.", "errors": skill.errors})
     if not skill_enabled_map().get(skill_id, True):
-        raise HTTPException(403, "Skill sedang dinonaktifkan. Aktifkan di Skill Marketplace.")
+        raise HTTPException(403, "Tool ini sedang dinonaktifkan. Aktifkan lagi di menu Instruksi Tool.")
     tool_id = str(skill.manifest.get("tool_id", ""))
     brief = str(payload.inputs.get("brief", "")).strip()
     if not brief:
-        raise HTTPException(422, "Input 'brief' wajib diisi.")
+        raise HTTPException(422, "Isi dulu kolom brief / topik / bahan utamanya ya.")
     total_input = sum(len(str(v)) for v in payload.inputs.values())
     if total_input > 50_000:
         raise HTTPException(422, "Input terlalu panjang (maksimal 50000 karakter).")
 
-    # 1) Deterministic local utility, when the tool has one.
+    _validate_tool_inputs(tool_id, payload)
+    mode = str(skill.manifest.get("execution_mode", "llm"))
+
+    def finish(output: str, provider: str, model: str, result_mode: str,
+               extra: dict | None = None) -> dict:
+        eid = record_execution(skill_id, tool_id, payload.inputs, output,
+                               "completed", provider, model)
+        result = {"execution_id": eid, "output": output, "provider": provider,
+                  "model": model, "mode": result_mode}
+        if extra:
+            result.update(extra)
+        if payload.save_to_project:
+            tool = get_tool(tool_id) or {}
+            project = create_project(ProjectIn(
+                title=payload.project_title or f"{tool.get('name', skill_id)} — {brief[:48]}",
+                studio=str(skill.manifest.get("studio", "")), tool_id=tool_id,
+                content=output, inputs=payload.inputs))
+            result["project_id"] = project["id"]
+        return result
+
+    # 1) Tool media: arahkan ke olahan file nyata di Media Lab. Model teks
+    #    tidak boleh mengarang timestamp/skor seolah file sudah diproses.
+    if mode == "media" and not payload.provider:
+        feature, guidance = MEDIA_TOOL_GUIDE.get(
+            tool_id, ("Media Lab", "Unggah file-mu di Media Lab untuk diolah langsung."))
+        tool = get_tool(tool_id) or {}
+        en = str(payload.inputs.get("language", "")).strip() == "English"
+        if en:
+            output = (f"## Process your file in Media Lab\n\n"
+                      f"**{tool.get('name', tool_id)}** works on a real file, so the result "
+                      f"comes from processing your file — not from text guesses.\n\n"
+                      f"1. Open **Media Lab** from the menu.\n"
+                      f"2. Choose your file, then use **{feature}**.\n"
+                      f"3. {guidance}\n\n"
+                      f"_Your brief was saved in History. No timestamps or scores were invented._")
+        else:
+            output = (f"## Olah file-mu di Media Lab\n\n"
+                      f"**{tool.get('name', tool_id)}** bekerja dari file nyata, jadi hasilnya "
+                      f"datang dari olahan file-mu — bukan tebakan teks.\n\n"
+                      f"1. Buka menu **Media Lab**.\n"
+                      f"2. Pilih file-mu, lalu pakai fitur **{feature}**.\n"
+                      f"3. {guidance}\n\n"
+                      f"_Brief-mu tersimpan di Riwayat. Tidak ada timestamp atau skor karangan._")
+        return finish(output, "media-lab", "-", "media",
+                      {"media_lab": {"feature": feature, "guidance": guidance}})
+
+    # 2) Deterministic local utility, when the tool has one.
     local_fn = local_tools.LOCAL_EXECUTORS.get(tool_id)
     if local_fn and not payload.provider:
-        output = local_fn(payload.inputs)
-        eid = record_execution(skill_id, tool_id, payload.inputs, output,
-                               "completed", "local-rule-based", "-")
-        return {"execution_id": eid, "output": output, "provider": "local-rule-based",
-                "model": "-", "mode": "local"}
+        return finish(local_fn(payload.inputs), "local-rule-based", "-", "local")
 
-    # 2) LLM via local Ollama (or optional external provider).
+    # 3) LLM via local Ollama (or optional external provider).
     system, user = render_prompt(skill, payload.inputs)
     try:
         output, provider, model = await providers.generate(
@@ -525,20 +631,8 @@ async def execute_skill(skill_id: str, payload: ExecuteRequest) -> dict:
         record_execution(skill_id, tool_id, payload.inputs, "", "no-model")
         raise HTTPException(503, {"detail": exc.message,
                                   "rendered_prompt": {"system": system, "user": user},
-                                  "execution_mode": skill.manifest.get("execution_mode")})
-    eid = record_execution(skill_id, tool_id, payload.inputs, output,
-                           "completed", provider, model)
-    result = {"execution_id": eid, "output": output, "provider": provider,
-              "model": model, "mode": skill.manifest.get("execution_mode", "llm")}
-    if payload.save_to_project:
-        tool = get_tool(tool_id) or {}
-        project = create_project(ProjectIn(
-            title=payload.project_title or f"{tool.get('name', skill_id)} — {brief[:48]}",
-            studio=str(skill.manifest.get("studio", "")), tool_id=tool_id,
-            content=output, inputs=payload.inputs))
-        result["project_id"] = project["id"]
-    return result
-
+                                  "execution_mode": mode})
+    return finish(output, provider, model, mode)
 
 @app.post("/api/skills/{skill_id}/execute")
 async def execute(skill_id: str, payload: ExecuteRequest):
@@ -904,18 +998,6 @@ async def _run_due_schedules() -> int:
     return ran
 
 
-@app.on_event("startup")
-async def _scheduler_loop() -> None:
-    async def loop() -> None:
-        while True:
-            await asyncio.sleep(30)
-            try:
-                await _run_due_schedules()
-            except Exception:
-                pass  # never let the queue kill the app
-    asyncio.create_task(loop())
-
-
 
 # ---------------- media (local FFmpeg / Pillow) ----------------
 @app.post("/api/media/probe")
@@ -949,8 +1031,7 @@ async def media_convert(file: UploadFile = File(...), operation: str = Form(...)
 @app.get("/api/media/operations")
 def media_operations():
     return {"ffmpeg": media.ffmpeg_available(),
-            "operations": sorted(media.OPERATIONS) + ["image-convert-png",
-                                                      "image-convert-jpg", "image-compress"]}
+            "operations": sorted(media.OPERATIONS) + list(media.IMAGE_OPS)}
 
 
 # ---------------- transcription & analysis (Phase 4, local) ----------------
@@ -963,16 +1044,26 @@ def transcription_status():
 async def media_transcribe(file: UploadFile = File(...), language: str = Form(""),
                            format: str = Form("json")):
     """Local speech-to-text. format: json | srt | vtt | txt | words."""
+    if language.strip() not in ("", "id", "en"):
+        raise HTTPException(422, "Bahasa transkripsi hanya tersedia: deteksi otomatis, "
+                                 "Bahasa Indonesia, atau English.")
+    if format not in ("json", "srt", "vtt", "txt", "words"):
+        raise HTTPException(422, "Format hasil tidak dikenal. Pilihan: teks, SRT, atau VTT.")
     path = None
     try:
         path = media.save_upload(file.filename or "", await file.read())
+        if path.suffix.lower() not in media.VIDEO_EXT | media.AUDIO_EXT:
+            raise HTTPException(422, "Transkripsi hanya untuk file video atau audio.")
         result = transcription.transcribe(path, language=language.strip())
     except media.MediaError as exc:
         raise HTTPException(422, str(exc))
     except transcription.TranscriptionUnavailable as exc:
         raise HTTPException(503, str(exc))
-    except Exception as exc:  # model download / decode failures stay actionable
-        raise HTTPException(500, f"Transkripsi gagal: {exc}")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(500, "Transkripsi gagal. Pastikan file video/audio "
+                                 "tidak rusak, lalu coba lagi.")
     finally:
         if path:
             path.unlink(missing_ok=True)
@@ -1022,6 +1113,9 @@ async def media_clip_suggestions(file: UploadFile = File(...),
     Scoring is a transparent rule-based heuristic (see app/clipper.py),
     not an AI virality prediction; every suggestion lists its reasons.
     """
+    if language.strip() not in ("", "id", "en"):
+        raise HTTPException(422, "Bahasa transkripsi hanya tersedia: deteksi otomatis, "
+                                 "Bahasa Indonesia, atau English.")
     if not (3 <= min_seconds <= max_seconds <= 600) or not (1 <= count <= 20):
         raise HTTPException(422, "Parameter klip tidak valid: perlu "
                                  "3 <= min_seconds <= max_seconds <= 600 dan 1 <= count <= 20.")
@@ -1046,8 +1140,9 @@ async def media_clip_suggestions(file: UploadFile = File(...),
         raise HTTPException(422, str(exc))
     except transcription.TranscriptionUnavailable as exc:
         raise HTTPException(503, str(exc))
-    except Exception as exc:
-        raise HTTPException(500, f"Auto-clipper gagal: {exc}")
+    except Exception:
+        raise HTTPException(500, "Usulan klip gagal dibuat. Pastikan file video "
+                                 "tidak rusak, lalu coba lagi.")
     finally:
         if path:
             path.unlink(missing_ok=True)
@@ -1092,8 +1187,9 @@ async def media_remove_background(file: UploadFile = File(...)):
         raise HTTPException(503, str(exc))
     except HTTPException:
         raise
-    except Exception as exc:
-        raise HTTPException(500, f"Hapus latar gagal: {exc}")
+    except Exception:
+        raise HTTPException(500, "Hapus latar gagal. Pastikan gambar tidak rusak, "
+                                 "lalu coba lagi.")
     finally:
         if src:
             src.unlink(missing_ok=True)
@@ -1119,15 +1215,18 @@ async def media_pdf_text(file: UploadFile = File(...), summarize: bool = Form(Fa
             raise HTTPException(422, "PDF melebihi 500 halaman.")
         pages = [(page.extract_text() or "").strip()[:200_000]
                  for page in reader.pages]
-    except Exception as exc:
-        raise HTTPException(422, f"PDF tidak bisa dibaca: {exc}")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(422, "PDF ini tidak bisa dibaca. Pastikan file-nya "
+                                 "PDF yang tidak rusak, lalu coba lagi.")
     full = "\n\n".join(pages).strip()
     result = {"filename": file.filename, "page_count": len(pages),
               "pages": pages, "text": full,
               "has_embedded_text": bool(full)}
     if not full:
         result["note"] = ("PDF ini tidak punya teks tertanam (kemungkinan hasil scan). "
-                          "OCR lokal masuk antrean pengembangan berikutnya.")
+                          "Coba fitur Baca Teks Gambar (OCR) di Media Lab untuk halaman hasil scan.")
     if summarize and full:
         result["summary"] = local_tools.summarize({"brief": full})
     return result
@@ -1593,6 +1692,7 @@ async def media_ocr(file: UploadFile = File(...)):
         path = media.save_upload(file.filename or "", await file.read())
         if path.suffix.lower() not in media.IMAGE_EXT:
             raise HTTPException(422, "Hanya file gambar yang didukung.")
+        media._open_image(path).close()  # gambar rusak -> 422 awam, bukan 500
         return {"filename": file.filename, **ocr.ocr_image(path)}
     except media.MediaError as exc:
         raise HTTPException(422, str(exc))
@@ -1600,8 +1700,9 @@ async def media_ocr(file: UploadFile = File(...)):
         raise HTTPException(503, str(exc))
     except HTTPException:
         raise
-    except Exception as exc:
-        raise HTTPException(500, f"OCR gagal: {exc}")
+    except Exception:
+        raise HTTPException(500, "Baca teks gambar gagal. Pastikan gambar tidak "
+                                 "rusak, lalu coba lagi.")
     finally:
         if path:
             path.unlink(missing_ok=True)
