@@ -5,6 +5,36 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.28.0] - 2026-12-19
+
+### Added
+- Tool paham bahasa pengguna, tahap ketiga — menutup batas jujur
+  v5.27.0. Kalimat berisi dua kebutuhan di panel saran Beranda kini
+  dipisah per kebutuhan: kalimat dipecah pada kata penghubung yang
+  jelas (sekalian, sekaligus, terus, lalu, dan juga, plus, and
+  also, ...), tiap potongan disarankan sendiri dengan label
+  potongan kalimat pengguna ("Untuk kebutuhan: \"mau jualan di
+  tiktok\"" dan "\"bikin lagu ultah\""), tool yang sama tidak
+  diulang antar kelompok, dan bila pecahan tidak terbaca kalimat
+  utuh tetap dipakai. Contoh English juga jalan ("I want to sell
+  on TikTok and also make a birthday song").
+- Saran operasi Media Lab dari kalimat bebas: panel "🧭 Ceritakan
+  file-mu mau diapakan" — pengguna menulis apa adanya ("vidio ku
+  kegedean mau dikecilin" → kompres video, "suara rekamanku
+  berisik banget" → kurangi noise, "foto ini mau dibikin tegak
+  buat story" → vertikal 9:16 / story, "my video is too big,
+  shrink it" → compress) dan saran bisa diklik untuk langsung
+  memilih operasinya. Aturan tetap di `frontend/src/awam.ts`
+  (`suggestMediaOps`, 30+ kelompok niat operasi), dilabeli bukan
+  AI; kalimat belum terbaca diberi contoh, bukan jalan buntu.
+- Kamus sinonim pencarian diperluas dengan kata sehari-hari
+  file/media: kegedean, dikecilin, berisik, kresek, sensor,
+  privasi, kebalik, kekecilan, burik, jadul, karaoke, gema,
+  persegi/kotak, melebar, dan lainnya.
+- Tes otomatis: +3 E2E (dua kebutuhan berkelompok, saran operasi
+  Media Lab + klik memilih operasi + kalimat belum terbaca, saran
+  operasi English) di `frontend/e2e/app.spec.ts`.
+
 ## [5.27.0] - 2026-12-19
 
 ### Added

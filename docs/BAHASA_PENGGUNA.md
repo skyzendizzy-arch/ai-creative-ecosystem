@@ -80,14 +80,42 @@ menafsirkan maksud pengguna dengan benar.
   `backend/tests/test_bahasa_pengguna.py` + 5 E2E baru di
   `frontend/e2e/app.spec.ts`.
 
+## Yang sudah berjalan (tahap ketiga, v5.28.0)
+
+- **Dua kebutuhan dalam satu kalimat dipisah per kebutuhan**
+  (`suggestToolGroups` di `frontend/src/awam.ts`): kalimat dipecah
+  pada kata penghubung yang jelas (sekalian, sekaligus, terus,
+  lalu, dan juga, plus, and also, ...), tiap potongan disarankan
+  sendiri dan diberi label potongan kalimat pengguna. Contoh yang
+  diuji E2E: "mau jualan di tiktok sekalian bikin lagu ultah" →
+  kelompok "mau jualan di tiktok" (Affiliate Caption dkk.) dan
+  kelompok "bikin lagu ultah" (Lyrics Generator dkk.); English
+  "I want to sell on TikTok and also make a birthday song" juga
+  terpisah. Tool yang sama tidak diulang antar kelompok; bila
+  pecahan tidak terbaca, kalimat utuh tetap dipakai.
+- **Saran operasi Media Lab dari kalimat bebas**
+  (`suggestMediaOps` + panel "🧭 Ceritakan file-mu mau diapakan"):
+  pengguna menceritakan file-nya mau diapakan, aplikasi
+  menyarankan operasi yang benar dan saran bisa diklik untuk
+  langsung memilih operasinya. Contoh yang diuji E2E: "vidio ku
+  kegedean mau dikecilin" → kompres video, "suara rekamanku
+  berisik banget" → kurangi noise, "my video is too big, shrink
+  it" → compress. Aturan tetap, dilabeli bukan AI; kalimat belum
+  terbaca diberi contoh, bukan jalan buntu.
+- **Kamus sinonim pencarian diperluas** dengan kata sehari-hari
+  file/media (kegedean, dikecilin, berisik, kresek, sensor,
+  privasi, kebalik, kekecilan, burik, jadul, karaoke, gema,
+  persegi/kotak, melebar, dll.).
+- **Tes otomatis**: +3 E2E di `frontend/e2e/app.spec.ts`.
+
 ## Tahap berikutnya (belum dikerjakan)
 
-- Kamus sinonim dan kelompok niat saran tool terus diperluas dari
-  contoh tulisan pengguna nyata yang masuk (belum ada telemetri —
+- Kamus sinonim dan kelompok niat terus diperluas dari contoh
+  tulisan pengguna nyata yang masuk (belum ada telemetri —
   penambahan berdasarkan contoh yang dilaporkan pengguna).
-- Penafsiran kata santai pada masukan Media Lab/guided yang lebih
-  dalam (mis. nama operasi dari kalimat bebas, bukan hanya
-  pencarian operasi).
-- Saran tool dari kalimat bebas belum memahami kalimat majemuk
-  dengan dua kebutuhan sekaligus secara terpisah; ia menyarankan
-  gabungan tool paling relevan dari kedua kebutuhan itu.
+- Pemecahan dua kebutuhan baru mengenali kata penghubung yang
+  jelas; kalimat majemuk tanpa penghubung ("jualan tiktok lagu
+  ultah") masih disarankan sebagai gabungan.
+- Saran operasi Media Lab mencakup operasi konversi utama;
+  operasi khusus (transkripsi, hapus latar, watermark, dll. yang
+  panelnya sendiri) belum disarankan dari kalimat bebas.

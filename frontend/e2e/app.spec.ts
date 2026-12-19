@@ -1076,6 +1076,56 @@ test('home need finder works in English', async ({ page }) => {
   await expect(page.getByText(/fixed rules.*not AI/)).toBeVisible();
 });
 
+test('home need finder splits two needs into labeled groups', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  await box.fill('mau jualan di tiktok sekalian bikin lagu ultah');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:.*mau jualan di tiktok/))
+    .toBeVisible();
+  await expect(page.getByText(/Untuk kebutuhan:.*bikin lagu ultah/))
+    .toBeVisible();
+  await expect(page.getByText('Affiliate Caption Generator').first())
+    .toBeVisible();
+  await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
+});
+
+test('media lab suggests operations from a free-form sentence', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const box = page.getByPlaceholder(/vidio ku kegedean/);
+  await box.fill('vidio ku kegedean mau dikecilin');
+  await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+  await expect(page.getByText(/ukuran file-nya jauh lebih kecil/))
+    .toBeVisible();
+  await expect(page.getByText(/Klik saran untuk langsung memilih/)).toBeVisible();
+  // Klik saran langsung memilih operasinya di daftar bawah.
+  await page.getByRole('button', { name: /Kompres video/ }).first().click();
+  await expect(page.locator('select:has(option[value="compress-video"])'))
+    .toHaveValue('compress-video');
+  // Kalimat santai lain: rekaman berisik -> kurangi noise.
+  await box.fill('suara rekamanku berisik banget');
+  await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+  await page.getByRole('button', { name: /Kurangi noise audio/ }).first().click();
+  await expect(page.locator('select:has(option[value="compress-video"])'))
+    .toHaveValue('denoise-audio-mp3');
+  // Belum terbaca: diberi contoh, bukan jalan buntu.
+  await box.fill('asdf qwer zxcv');
+  await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+  await expect(page.getByText(/Belum terbaca maksudnya/)).toBeVisible();
+});
+
+test('media lab operation finder works in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await page.getByPlaceholder(/my video is too big/)
+    .fill('my video is too big, shrink it');
+  await page.getByRole('button', { name: /Find the operation/ }).click();
+  await expect(page.getByText(/file gets much smaller/)).toBeVisible();
+  await expect(page.getByText(/Tap a suggestion to select/)).toBeVisible();
+});
+
 test('local tools understand casual key and color words', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();

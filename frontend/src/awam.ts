@@ -1,4 +1,4 @@
-// Memahami bahasa pengguna (v5.26.0, diperluas v5.27.0): pengguna paham perintah di
+// Memahami bahasa pengguna (v5.26.0, diperluas v5.27.0–v5.28.0): pengguna paham perintah di
 // aplikasi, tetapi belum tentu menuliskan keinginannya dengan kata
 // baku. Modul ini aturan tetap (bukan AI): pencarian memahami kata
 // santai, singkatan, campuran Indonesia-Inggris, dan salah ketik
@@ -116,6 +116,28 @@ const SYNONYMS: Record<string, string[]> = {
   tempo: ['bpm', 'musik'], ketukan: ['bpm', 'tempo'],
   genre: ['genre', 'musik'], aliran: ['genre', 'musik'],
   artikel: ['artikel', 'article', 'teks', 'blog'],
+  // v5.28.0: kata sehari-hari untuk kebutuhan file/media.
+  kegedean: ['kompres', 'compress', 'kecil'], kebesaran: ['kompres', 'kecil'],
+  dikecilin: ['kompres', 'compress', 'kecil'], ngecilin: ['kompres', 'kecil'],
+  dikecilkan: ['kompres', 'kecil'], shrink: ['kompres', 'compress'],
+  berisik: ['noise', 'denoise'], kresek: ['noise', 'denoise'],
+  dengung: ['noise', 'denoise'], sensor: ['blur'], buramin: ['blur'],
+  privasi: ['metadata'], kebalik: ['putar', 'rotate', 'balik'],
+  terbalik: ['putar', 'rotate'],
+  pelan: ['volume', 'lambat'], kekecilan: ['volume', 'besar'],
+  pecah: ['tajam', 'sharpen'], burik: ['tajam', 'sharpen'],
+  jadul: ['vintage', 'sepia'], lawas: ['vintage', 'sepia'],
+  itemputih: ['hitam', 'putih', 'grayscale'], bw: ['hitam', 'putih'],
+  diulang: ['loop', 'ulang'], muter: ['loop', 'putar'],
+  mundur: ['reverse', 'balik'], dibalik: ['reverse', 'balik'],
+  vokal: ['vocal', 'suara'], minusone: ['instrumental'],
+  karaoke: ['instrumental', 'vokal'], gema: ['reverb'],
+  cempreng: ['nada', 'pitch'], berat: ['nada', 'pitch'],
+  persegi: ['square', '1:1'], kotak: ['square', 'persegi'],
+  melebar: ['landscape', 'horizontal'], tiduran: ['landscape', 'horizontal'],
+  ambil: ['ekstrak', 'extract'], pisahin: ['pisah', 'split', 'ekstrak'],
+  suaranya: ['audio', 'suara'], lagunya: ['audio', 'musik'],
+  fotonya: ['gambar', 'image'], vidionya: ['video'],
 };
 
 export function normalizeWords(text: string): string[] {
@@ -531,4 +553,424 @@ export function suggestTools(sentence: string, validToolIds: Set<string>): ToolS
     });
   }
   return [...byTool.values()].sort((a, b) => b.score - a.score).slice(0, 4);
+}
+
+/* ---------- Dua kebutuhan dalam satu kalimat (v5.28.0) ----------
+ * "mau jualan di tiktok sekalian bikin lagu ultah" berisi dua
+ * kebutuhan. Kalimat dipecah pada kata penghubung yang jelas
+ * (sekalian, terus, lalu, dan juga, plus, and also, ...), tiap
+ * potongan disarankan sendiri dan diberi label potongan kalimat
+ * pengguna. Bila pecahan tidak menghasilkan saran, kalimat utuh
+ * tetap dipakai — tidak ada kebutuhan yang hilang diam-diam. */
+
+export interface ToolSuggestionGroup {
+  label: string; // potongan kalimat pengguna sendiri
+  suggestions: ToolSuggestion[];
+}
+
+const NEED_CONNECTORS = [
+  'sekalian', 'sekaligus', 'dan juga', 'terus juga', 'abis itu',
+  'habis itu', 'setelah itu', 'and also', 'also i want', 'plus',
+  'terus', 'trus', 'lalu', 'kemudian', ';',
+];
+
+export function suggestToolGroups(
+  sentence: string, validToolIds: Set<string>): ToolSuggestionGroup[] {
+  let parts = [sentence];
+  for (const connector of NEED_CONNECTORS) {
+    const next: string[] = [];
+    for (const part of parts) {
+      const pattern = connector === ';'
+        ? /;/
+        : new RegExp(`\\b${connector.replace(/ /g, '\\s+')}\\b`, 'i');
+      next.push(...part.split(pattern));
+    }
+    parts = next;
+  }
+  const cleaned = parts.map((p) => p.trim().replace(/^[,.\s]+|[,.\s]+$/g, ''))
+    .filter((p) => p.length >= 3);
+  if (cleaned.length >= 2) {
+    const groups = cleaned
+      .map((label) => ({ label, suggestions: suggestTools(label, validToolIds) }))
+      .filter((g) => g.suggestions.length > 0);
+    if (groups.length >= 2) {
+      // Tool yang sama tidak diulang di kelompok berikutnya.
+      const seen = new Set<string>();
+      for (const group of groups) {
+        group.suggestions = group.suggestions.filter((s) => {
+          if (seen.has(s.toolId)) return false;
+          seen.add(s.toolId);
+          return true;
+        });
+      }
+      return groups.filter((g) => g.suggestions.length > 0);
+    }
+  }
+  const whole = suggestTools(sentence, validToolIds);
+  return whole.length ? [{ label: sentence.trim(), suggestions: whole }] : [];
+}
+
+/* ---------- Saran operasi Media Lab dari kalimat bebas (v5.28.0) --
+ * Pengguna menceritakan file-nya mau diapakan ("vidio ku kegedean
+ * mau dikecilin", "suara rekamanku berisik banget", "foto ini mau
+ * dibikin tegak buat story") dan aplikasi menyarankan operasi
+ * Media Lab yang benar, bisa diklik untuk langsung memilihnya.
+ * Aturan tetap (bukan AI), sama seperti saran tool. */
+
+export interface MediaOpSuggestion {
+  opId: string;
+  reasonId: string;
+  reasonEn: string;
+  score: number;
+}
+
+interface OpIntent {
+  phrases: string[];
+  words: string[];
+  ops: [string, string, string][]; // opId, alasan id, alasan en
+}
+
+const OP_INTENTS: OpIntent[] = [
+  { phrases: ['kegedean', 'mau dikecilin', 'ukuran file', 'file terlalu besar',
+      'too big', 'shrink my video', 'make it smaller', 'dikecilin dong',
+      'ngecilin vidio', 'ngecilin video'],
+    words: ['kegedean', 'kebesaran', 'dikecilin', 'ngecilin', 'shrink'],
+    ops: [
+      ['compress-video',
+        'Kompres video supaya ukuran file-nya jauh lebih kecil.',
+        'Compress the video so the file gets much smaller.'],
+      ['image-compress',
+        'Kalau file-nya gambar: kompres gambar jadi JPG yang lebih ringan.',
+        'If it is an image: compress it into a lighter JPG.'],
+    ] },
+  { phrases: ['foto kegedean', 'gambar kegedean', 'kecilin foto',
+      'kecilin gambar', 'shrink my photo', 'shrink my image'],
+    words: [],
+    ops: [
+      ['image-compress',
+        'Kompres gambar jadi JPG yang lebih ringan.',
+        'Compress the image into a lighter JPG.'],
+    ] },
+  { phrases: ['dibikin tegak', 'bikin tegak', 'buat story', 'buat reels',
+      'buat tiktok', 'make it vertical', 'for tiktok', 'for reels',
+      'vidio tegak', 'video tegak', 'tegakin vidio'],
+    words: ['tegak', 'tegakin', 'vertikal', 'vertical'],
+    ops: [
+      ['vertical-9-16',
+        'Ubah video jadi vertikal 9:16 untuk TikTok/Reels/Shorts.',
+        'Turn the video vertical 9:16 for TikTok/Reels/Shorts.'],
+      ['image-resize-story',
+        'Kalau file-nya gambar: ukuran story/reels 1080×1920.',
+        'If it is an image: story/reels size 1080×1920.'],
+    ] },
+  { phrases: ['buat feed', 'jadi persegi', 'bikin kotak', 'make it square'],
+    words: ['persegi', 'kotak'],
+    ops: [
+      ['square-1-1',
+        'Ubah video jadi persegi 1:1 untuk feed.',
+        'Turn the video square 1:1 for the feed.'],
+      ['image-resize-1080',
+        'Kalau file-nya gambar: persegi 1080×1080 untuk feed.',
+        'If it is an image: square 1080×1080 for the feed.'],
+    ] },
+  { phrases: ['buat youtube', 'jadi lebar', 'make it landscape', 'layar lebar'],
+    words: ['landscape', 'melebar', 'tiduran'],
+    ops: [
+      ['landscape-16-9',
+        'Ubah video jadi landscape 16:9 untuk YouTube.',
+        'Turn the video landscape 16:9 for YouTube.'],
+      ['image-resize-thumb',
+        'Kalau file-nya gambar: ukuran thumbnail YouTube 1280×720.',
+        'If it is an image: YouTube thumbnail size 1280×720.'],
+    ] },
+  { phrases: ['ambil suaranya', 'ambil audionya', 'jadi mp3', 'extract audio',
+      'pisahin suara', 'suara dari vidio', 'suara dari video'],
+    words: ['ekstrak'],
+    ops: [
+      ['extract-audio-mp3',
+        'Ambil suara dari video jadi file MP3.',
+        'Extract the audio from the video as an MP3 file.'],
+    ] },
+  { phrases: ['jadi gif', 'bikin gif', 'make a gif'],
+    words: ['gif'],
+    ops: [
+      ['gif-from-video',
+        'Ubah potongan video jadi GIF animasi.',
+        'Turn a piece of the video into an animated GIF.'],
+    ] },
+  { phrases: ['dicepetin', 'dipercepat', 'lebih cepat', 'speed up',
+      'kecepetan lambat', 'terlalu lambat'],
+    words: ['cepetin'],
+    ops: [
+      ['speed-2x',
+        'Percepat video 2×, nada suara tetap wajar.',
+        'Speed the video up 2× while keeping the pitch natural.'],
+    ] },
+  { phrases: ['dilambatin', 'diperlambat', 'lebih lambat', 'slow down',
+      'terlalu cepat', 'kecepatan'],
+    words: ['lambatin'],
+    ops: [
+      ['speed-05x',
+        'Perlambat video jadi 0.5×, nada suara tetap wajar.',
+        'Slow the video down to 0.5× while keeping the pitch natural.'],
+    ] },
+  { phrases: ['vidio miring', 'video miring', 'kebalik', 'terbalik',
+      'rotate my video', 'diputar', 'putar vidio', 'putar video'],
+    words: ['miring', 'kebalik', 'terbalik'],
+    ops: [
+      ['rotate-90',
+        'Putar video 90° — memperbaiki video HP yang miring.',
+        'Rotate the video 90° — fixes sideways phone videos.'],
+      ['rotate-270',
+        'Atau putar 270° bila arah miringnya sebaliknya.',
+        'Or rotate 270° if it leans the other way.'],
+      ['image-rotate-90',
+        'Kalau file-nya gambar: putar gambar 90°.',
+        'If it is an image: rotate the image 90°.'],
+    ] },
+  { phrases: ['flip selfie', 'cerminkan', 'mirror my', 'kebalik kanan kiri'],
+    words: ['cermin', 'mirror'],
+    ops: [
+      ['mirror-video',
+        'Cerminkan video horizontal (flip selfie).',
+        'Mirror the video horizontally (selfie flip).'],
+      ['image-flip-horizontal',
+        'Kalau file-nya gambar: cerminkan gambar horizontal.',
+        'If it is an image: mirror the image horizontally.'],
+    ] },
+  { phrases: ['suara kecil', 'suaranya kecil', 'kekecilan', 'terlalu pelan',
+      'gedein suara', 'naikin volume', 'volume kecil', 'too quiet',
+      'make it louder'],
+    words: ['kekecilan'],
+    ops: [
+      ['normalize-loudness-video',
+        'Rapikan volume video ke standar platform (-14 LUFS).',
+        'Bring the video volume to the platform standard (-14 LUFS).'],
+      ['normalize-loudness-mp3',
+        'Kalau file-nya audio: rapikan volume ke -14 LUFS.',
+        'If it is audio: bring the volume to -14 LUFS.'],
+    ] },
+  { phrases: ['jeda hening', 'banyak diamnya', 'heningnya dibuang',
+      'remove silence', 'buang hening'],
+    words: ['hening', 'bisu'],
+    ops: [
+      ['silence-remove-audio',
+        'Buang jeda hening dari audio.',
+        'Remove the silent gaps from the audio.'],
+    ] },
+  { phrases: ['berisik banget', 'suara berisik', 'banyak noise', 'kresek',
+      'remove noise', 'dengung', 'noise-nya'],
+    words: ['berisik', 'kresek', 'dengung', 'noise'],
+    ops: [
+      ['denoise-audio-mp3',
+        'Kurangi noise audio (saringan klasik, bukan AI).',
+        'Reduce audio noise (classic filtering, not AI).'],
+      ['denoise-video',
+        'Kalau file-nya video: kurangi noise suaranya.',
+        'If it is a video: reduce its audio noise.'],
+      ['voice-clarity-mp3',
+        'Atau jernihkan suara bicara sekalian.',
+        'Or clarify the speaking voice as well.'],
+    ] },
+  { phrases: ['suara kurang jelas', 'jernihin suara', 'biar jelas suaranya',
+      'make voice clearer'],
+    words: ['jernihin'],
+    ops: [
+      ['voice-clarity-mp3',
+        'Jernihkan suara bicara (EQ + kompresi + normalisasi).',
+        'Clarify the speaking voice (EQ + compression + normalization).'],
+    ] },
+  { phrases: ['ambil thumbnail', 'gambar sampul', 'frame pertama',
+      'get a thumbnail'],
+    words: ['thumbnail'],
+    ops: [
+      ['thumbnail-jpg',
+        'Ambil frame pertama video jadi gambar JPG.',
+        'Grab the first video frame as a JPG image.'],
+    ] },
+  { phrases: ['sensor latar', 'buramin latar', 'blur latar', 'blur background',
+      'sensor wajah'],
+    words: ['sensor', 'buramin'],
+    ops: [
+      ['video-blur',
+        'Blur video untuk menyensor latar/wajah.',
+        'Blur the video to censor background/faces.'],
+      ['image-blur-bg-square',
+        'Kalau file-nya gambar: persegi dengan latar blur.',
+        'If it is an image: square with a blurred background.'],
+    ] },
+  { phrases: ['hitam putih', 'black and white', 'item putih'],
+    words: ['bw', 'itemputih'],
+    ops: [
+      ['grade-bw',
+        'Video jadi hitam-putih sinematik.',
+        'Make the video cinematic black-and-white.'],
+      ['image-grayscale',
+        'Kalau file-nya gambar: gambar hitam-putih.',
+        'If it is an image: black-and-white image.'],
+    ] },
+  { phrases: ['warna menyala', 'lebih hidup warnanya', 'warna pucat',
+      'more vivid'],
+    words: ['vivid'],
+    ops: [
+      ['grade-vivid',
+        'Warna video lebih menyala (vivid).',
+        'Make the video colors pop (vivid).'],
+      ['image-vivid',
+        'Kalau file-nya gambar: warna + kontras + tajam.',
+        'If it is an image: color + contrast + sharpness.'],
+    ] },
+  { phrases: ['gaya jadul', 'kesan lawas', 'vintage look', 'film lama'],
+    words: ['jadul', 'lawas', 'vintage', 'sepia'],
+    ops: [
+      ['grade-vintage',
+        'Video berkesan film vintage.',
+        'Give the video a vintage film look.'],
+      ['image-sepia',
+        'Kalau file-nya gambar: sepia vintage.',
+        'If it is an image: vintage sepia.'],
+    ] },
+  { phrases: ['hapus metadata', 'buang lokasi', 'privasi file',
+      'remove metadata', 'ada gps'],
+    words: ['metadata', 'privasi', 'exif'],
+    ops: [
+      ['strip-metadata',
+        'Hapus metadata video (GPS/perangkat) demi privasi.',
+        'Strip video metadata (GPS/device) for privacy.'],
+      ['image-strip-metadata',
+        'Kalau file-nya gambar: hapus metadata/EXIF gambar.',
+        'If it is an image: strip image metadata/EXIF.'],
+      ['strip-metadata-audio',
+        'Kalau file-nya audio: hapus metadata audio.',
+        'If it is audio: strip audio metadata.'],
+    ] },
+  { phrases: ['gambar pecah', 'vidio burik', 'video burik', 'kurang tajam',
+      'pertajam', 'sharpen'],
+    words: ['burik', 'pecah'],
+    ops: [
+      ['video-sharpen',
+        'Pertajam video dengan saringan klasik.',
+        'Sharpen the video with a classic filter.'],
+      ['image-upscale-2x',
+        'Kalau file-nya gambar: perbesar 2× (Lanczos, bukan AI).',
+        'If it is an image: enlarge 2× (Lanczos, not AI).'],
+    ] },
+  { phrases: ['perbesar gambar', 'gedein gambar', 'upscale'],
+    words: ['upscale'],
+    ops: [
+      ['image-upscale-2x',
+        'Perbesar gambar 2× (Lanczos, bukan AI).',
+        'Enlarge the image 2× (Lanczos, not AI).'],
+      ['image-upscale-4x',
+        'Atau perbesar 4×.',
+        'Or enlarge it 4×.'],
+    ] },
+  { phrases: ['diulang ulang', 'diulang-ulang', 'bikin loop', 'muter terus'],
+    words: ['loop', 'diulang'],
+    ops: [
+      ['loop-3x',
+        'Ulangi klip 3× untuk loop pendek sosmed.',
+        'Repeat the clip 3× for a short social loop.'],
+      ['boomerang',
+        'Atau boomerang maju-mundur.',
+        'Or a forward-backward boomerang.'],
+    ] },
+  { phrases: ['jalan mundur', 'dibalik urutannya', 'reverse video'],
+    words: ['mundur'],
+    ops: [
+      ['video-reverse',
+        'Balik urutan video + audio (reverse).',
+        'Reverse the video + audio.'],
+    ] },
+  { phrases: ['hilangin vokal', 'buang vokal', 'jadi karaoke', 'minus one',
+      'remove vocals'],
+    words: ['karaoke', 'minusone'],
+    ops: [
+      ['instrumental-side-mp3',
+        'Kurangi vokal tengah jadi instrumental (klasik, bukan AI).',
+        'Reduce the center vocal into an instrumental (classic, not AI).'],
+    ] },
+  { phrases: ['ambil vokalnya', 'vokalnya saja', 'isolate vocals'],
+    words: [],
+    ops: [
+      ['vocal-center-mp3',
+        'Ambil vokal tengah stereo (klasik, bukan AI).',
+        'Extract the stereo center vocal (classic, not AI).'],
+    ] },
+  { phrases: ['kasih gema', 'tambah reverb', 'suara bergema'],
+    words: ['gema', 'reverb'],
+    ops: [
+      ['audio-reverb',
+        'Tambah reverb vokal.',
+        'Add vocal reverb.'],
+    ] },
+  { phrases: ['nada cempreng', 'turunin nada', 'naikin nada', 'pitch'],
+    words: ['cempreng'],
+    ops: [
+      ['pitch-down',
+        'Turunkan nada audio −3 semitone.',
+        'Lower the audio pitch by 3 semitones.'],
+      ['pitch-up',
+        'Atau naikkan nada +3 semitone.',
+        'Or raise the pitch by 3 semitones.'],
+    ] },
+  { phrases: ['gambar gelombang', 'waveform buat', 'buat podcast'],
+    words: ['waveform'],
+    ops: [
+      ['waveform-png',
+        'Gambar waveform audio untuk posting podcast/musik.',
+        'An audio waveform image for podcast/music posts.'],
+    ] },
+  { phrases: ['jadi png', 'ke png', 'convert to png'],
+    words: [],
+    ops: [
+      ['image-convert-png',
+        'Ubah gambar jadi PNG.',
+        'Convert the image to PNG.'],
+    ] },
+  { phrases: ['jadi jpg', 'ke jpg', 'convert to jpg'],
+    words: [],
+    ops: [
+      ['image-convert-jpg',
+        'Ubah gambar jadi JPG.',
+        'Convert the image to JPG.'],
+    ] },
+  { phrases: ['jadi wav', 'ke wav'],
+    words: ['wav'],
+    ops: [
+      ['audio-to-wav',
+        'Ubah audio jadi WAV.',
+        'Convert the audio to WAV.'],
+    ] },
+];
+
+/**
+ * Sarankan operasi Media Lab dari kalimat bebas pengguna. Skor
+ * sama seperti saran tool; maksimal 3, kosong bila tidak terbaca.
+ */
+export function suggestMediaOps(
+  sentence: string, validOpIds: Set<string>): MediaOpSuggestion[] {
+  const tokens = casualTokens(sentence);
+  if (tokens.length === 0) return [];
+  const joined = ` ${tokens.join(' ')} `;
+  const byOp = new Map<string, MediaOpSuggestion>();
+  for (const intent of OP_INTENTS) {
+    let score = 0;
+    for (const phrase of intent.phrases) {
+      if (joined.includes(` ${phrase} `) || joined.includes(phrase)) score += 3;
+    }
+    for (const word of intent.words) {
+      if (wordHit(word, tokens)) score += 1;
+    }
+    if (score === 0) continue;
+    intent.ops.forEach(([opId, reasonId, reasonEn], i) => {
+      if (!validOpIds.has(opId)) return;
+      const s = score * 10 - i;
+      const prev = byOp.get(opId);
+      if (!prev || s > prev.score) {
+        byOp.set(opId, { opId, reasonId, reasonEn, score: s });
+      }
+    });
+  }
+  return [...byOp.values()].sort((a, b) => b.score - a.score).slice(0, 3);
 }

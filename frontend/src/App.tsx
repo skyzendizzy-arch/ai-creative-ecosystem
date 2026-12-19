@@ -7,7 +7,8 @@ import {
 import { Markdown } from './markdown';
 import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
-import { analyzeBrief, matchesAwam, suggestTools, type ToolSuggestion } from './awam';
+import { analyzeBrief, matchesAwam, suggestMediaOps, suggestToolGroups,
+  type MediaOpSuggestion, type ToolSuggestionGroup } from './awam';
 
 const studios = catalogData.studios as Studio[];
 const tools = catalogData.tools as unknown as Tool[];
@@ -296,25 +297,26 @@ function QuickUtilities() {
   );
 }
 
-// Saran tool dari kalimat kebutuhan bebas (v5.27.0): pengguna
-// menulis apa adanya, aturan tetap (bukan AI) menyarankan tool.
+// Saran tool dari kalimat kebutuhan bebas (v5.27.0; dua kebutuhan
+// dipisah per kelompok sejak v5.28.0): pengguna menulis apa adanya,
+// aturan tetap (bukan AI) menyarankan tool.
 function NeedFinder({ go }: { go: Go }) {
   const [sentence, setSentence] = useState('');
-  const [results, setResults] = useState<ToolSuggestion[] | null>(null);
+  const [groups, setGroups] = useState<ToolSuggestionGroup[] | null>(null);
   const examples = [
     'aku mau jualan di tiktok',
     'pengen bikin lagu buat ultah pacar',
     'vidio panjangku mau dipotong jadi klip',
-    'bingung mau bikin konten apa',
+    'mau jualan di tiktok sekalian bikin lagu ultah',
   ];
   const run = (text: string) => {
     setSentence(text);
-    setResults(suggestTools(text, new Set(tools.map((tool) => tool.id))));
+    setGroups(suggestToolGroups(text, new Set(tools.map((tool) => tool.id))));
   };
   return (
     <div className="panel need-finder">
       <h3>🧭 {L('Ceritakan kebutuhanmu, kami carikan tool-nya')}</h3>
-      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh.')}</p>
+      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua kebutuhan sekaligus juga boleh, mis. "mau jualan di tiktok sekalian bikin lagu ultah".')}</p>
       <div className="actions wrap">
         <input className="grow" value={sentence}
                placeholder={L('Mis. aku mau jualan di tiktok…')}
@@ -328,29 +330,34 @@ function NeedFinder({ go }: { go: Go }) {
           <button key={ex} className="chip" onClick={() => run(L(ex))}>
             “{L(ex)}”</button>))}
       </div>
-      {results !== null && results.length > 0 && (
+      {groups !== null && groups.length > 0 && (
         <>
-          <div className="tool-grid">
-            {results.map((s) => {
-              const tool = toolOf(s.toolId);
-              if (!tool) return null;
-              const studio = studioOf(tool.studio);
-              return (
-                <button key={s.toolId} className="tool-card"
-                        onClick={() => go({ kind: 'tool', id: tool.id })}
-                        style={{ '--accent': studio?.color } as React.CSSProperties}>
-                  <div className="tool-card-top">
-                    <span className="studio-chip">{studio?.icon} {studio?.name}</span>
-                    <span className={`mode-badge ${tool.execution_mode}`}>{MODE_LABEL[tool.execution_mode]}</span>
-                  </div>
-                  <h3>{tool.name}</h3>
-                  <p>{currentLang() === 'en' ? s.reasonEn : s.reasonId}</p>
-                </button>);
-            })}
-          </div>
+          {groups.map((group) => (
+            <div key={group.label}>
+              {groups.length > 1 && (
+                <h4>{L('Untuk kebutuhan:')} “{group.label}”</h4>)}
+              <div className="tool-grid">
+                {group.suggestions.map((s) => {
+                  const tool = toolOf(s.toolId);
+                  if (!tool) return null;
+                  const studio = studioOf(tool.studio);
+                  return (
+                    <button key={s.toolId} className="tool-card"
+                            onClick={() => go({ kind: 'tool', id: tool.id })}
+                            style={{ '--accent': studio?.color } as React.CSSProperties}>
+                      <div className="tool-card-top">
+                        <span className="studio-chip">{studio?.icon} {studio?.name}</span>
+                        <span className={`mode-badge ${tool.execution_mode}`}>{MODE_LABEL[tool.execution_mode]}</span>
+                      </div>
+                      <h3>{tool.name}</h3>
+                      <p>{currentLang() === 'en' ? s.reasonEn : s.reasonId}</p>
+                    </button>);
+                })}
+              </div>
+            </div>))}
           <p className="muted small">{L('Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI, dan tidak ada yang dikarang.')}</p>
         </>)}
-      {results !== null && results.length === 0 && (
+      {groups !== null && groups.length === 0 && (
         <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan mau membuat apa, atau klik salah satu contoh ini:')}</p>)}
     </div>
   );
@@ -1422,6 +1429,9 @@ function MediaPage() {
   const [file, setFile] = useState<File | null>(null);
   const [operation, setOperation] = useState('vertical-9-16');
   const [opSearch, setOpSearch] = useState('');
+  const [opSentence, setOpSentence] = useState('');
+  const [opSuggestions, setOpSuggestions] =
+    useState<MediaOpSuggestion[] | null>(null);
   const [probe, setProbe] = useState('');
   const [transcript, setTranscript] = useState('');
   type ClipSuggestion = { rank: number; start: number; end: number;
@@ -2003,6 +2013,34 @@ function MediaPage() {
         <label className="field"><span>{L('File video / audio / gambar / PDF')}</span>
           <input type="file" accept="video/*,audio/*,image/*,application/pdf,.pdf"
                  onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+        <label className="field"><span>{L('🧭 Ceritakan file-mu mau diapakan (mis. "vidio ku kegedean mau dikecilin")')}</span>
+          <span className="actions wrap">
+            <input className="grow" value={opSentence}
+                   placeholder={L('Mis. vidio ku kegedean mau dikecilin…')}
+                   onChange={(e) => setOpSentence(e.target.value)}
+                   onKeyDown={(e) => { if (e.key === 'Enter') setOpSuggestions(
+                     suggestMediaOps(opSentence,
+                       new Set(operations.map(([v]) => v)))); }} />
+            <button className="btn" onClick={() => setOpSuggestions(
+              suggestMediaOps(opSentence,
+                new Set(operations.map(([v]) => v))))}>
+              {L('Carikan operasinya')}</button>
+          </span></label>
+        {opSuggestions !== null && opSuggestions.length > 0 && (
+          <>
+            <div className="filters">
+              {opSuggestions.map((s) => (
+                <button key={s.opId} className="chip"
+                        onClick={() => { setOperation(s.opId); setOpSearch(''); }}>
+                  {opLabel(s.opId,
+                    operations.find(([v]) => v === s.opId)?.[1] ?? s.opId)}
+                  {' — '}{currentLang() === 'en' ? s.reasonEn : s.reasonId}
+                </button>))}
+            </div>
+            <p className="muted small">{L('Klik saran untuk langsung memilih operasinya di bawah. Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI.')}</p>
+          </>)}
+        {opSuggestions !== null && opSuggestions.length === 0 && (
+          <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan file-mu mau diapakan, mis. "suara rekamanku berisik" atau "foto ini mau dibikin tegak buat story", atau cari operasinya di bawah.')}</p>)}
         <label className="field"><span>{L('Cari kebutuhan (mis. "vertikal", "noise", "kompres")')}</span>
           <input type="search" value={opSearch} placeholder={L('Ketik kata kunci…')}
                  onChange={(e) => setOpSearch(e.target.value)} /></label>

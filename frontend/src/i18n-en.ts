@@ -1238,6 +1238,15 @@ export const EN_TEXT: Record<string, string> = {
   'pengen bikin lagu buat ultah pacar': 'make a song for my girlfriend’s birthday',
   'vidio panjangku mau dipotong jadi klip': 'cut my long video into clips',
   'bingung mau bikin konten apa': 'I need content ideas',
+  // Dua kebutuhan + saran operasi Media Lab (v5.28.0).
+  'Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua kebutuhan sekaligus juga boleh, mis. "mau jualan di tiktok sekalian bikin lagu ultah".': 'Just write it as it comes — casual, abbreviations, small typos, mixed Indonesian are all fine. Two needs at once work too, e.g. "I want to sell on TikTok and also make a birthday song".',
+  'mau jualan di tiktok sekalian bikin lagu ultah': 'I want to sell on TikTok and also make a birthday song',
+  'Untuk kebutuhan:': 'For this need:',
+  '🧭 Ceritakan file-mu mau diapakan (mis. "vidio ku kegedean mau dikecilin")': '🧭 Tell us what should happen to your file (e.g. "my video is too big, shrink it")',
+  'Mis. vidio ku kegedean mau dikecilin…': 'E.g. my video is too big, shrink it…',
+  'Carikan operasinya': 'Find the operation',
+  'Klik saran untuk langsung memilih operasinya di bawah. Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI.': 'Tap a suggestion to select that operation below right away. These suggestions come from fixed rules that spot need keywords — not AI.',
+  'Belum terbaca maksudnya — coba ceritakan file-mu mau diapakan, mis. "suara rekamanku berisik" atau "foto ini mau dibikin tegak buat story", atau cari operasinya di bawah.': 'We could not read that yet — try saying what should happen to your file, e.g. "my recording is noisy" or "make this photo vertical for a story", or search the operations below.',
 };
 
 // Engine messages with embedded values: [pattern, English replacement].
