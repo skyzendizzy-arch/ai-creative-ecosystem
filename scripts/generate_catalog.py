@@ -204,10 +204,7 @@ def inputs_for(studio_id: str) -> list[dict]:
         {"name": "tone", "label": "Gaya bahasa / suasana", "type": "text", "required": False,
          "placeholder": "Mis. santai dan lucu, profesional, emosional"},
         {"name": "language", "label": "Bahasa output", "type": "select", "required": False,
-         "options": ["Bahasa Indonesia", "English", "Bahasa Melayu", "Español",
-                     "日本語", "中文（简体）", "Filipino", "ไทย", "Tiếng Việt",
-                     "한국어", "हिन्दी", "العربية", "اردو", "বাংলা",
-                     "မြန်မာ", "ខ្មែរ", "ລາວ"]},
+         "options": ["Bahasa Indonesia", "English"]},
         {"name": "extra", "label": "Instruksi tambahan", "type": "textarea", "required": False,
          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."},
     ]

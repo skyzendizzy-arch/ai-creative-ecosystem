@@ -5,6 +5,28 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.19.0] - 2026-12-19
+
+### Removed
+- Semua bahasa selain Bahasa Indonesia dan English dihapus atas
+  keputusan pemilik: antarmuka dan pemilih bahasa, label Media Lab,
+  tagline studio, chip dan pintasan Beranda, bahasa output AI di
+  92 tools, dan pilihan bahasa transkripsi/subtitle. Kamus 15 bahasa
+  lain dibuang dari kode. Pilihan bahasa lama yang tersimpan di
+  browser otomatis kembali ke Bahasa Indonesia.
+
+## [5.18.0] - 2026-12-19
+
+### Added
+- Ringkasan seri satu layar di halaman Video Pendek: berapa episode
+  sudah diposting, berapa yang belum, episode berikutnya nomor
+  berapa (bila penanda episode aktif), dan pengingat jadwal preset
+  aktif. Angka dihitung dari riwayat render + tanda posting pengguna
+  sendiri di browser ini; bila preset aktif, hanya render seri itu
+  yang dihitung. Riwayat kosong menampilkan langkah berikutnya,
+  bukan angka karangan, dan batas riwayat (render terakhir saja)
+  dinyatakan apa adanya.
+
 ## [5.17.0] - 2026-12-19
 
 ### Added

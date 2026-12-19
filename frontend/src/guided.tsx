@@ -1174,6 +1174,20 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     }
   };
 
+  // One-screen series summary, counted only from what is really
+  // stored in this browser: the render history (last renders) and
+  // the user's own posted markers. When a preset is active, only
+  // renders whose title matches that series are counted; otherwise
+  // every render in the history is counted and labelled as such.
+  const activePreset = presets.find((p) => p.name === activePresetName);
+  const summaryItems = activePreset
+    ? history.filter((h) => (activePreset.titlePattern
+        && h.title.includes(activePreset.titlePattern))
+        || h.title.includes(activePreset.name))
+    : history;
+  const summaryPosted = summaryItems.filter((h) => h.postedAt).length;
+  const summaryUnposted = summaryItems.length - summaryPosted;
+
   const checkLabels = [
     'Saya sudah membaca naskahnya — tidak ada harga, spesifikasi, atau janji yang saya karang.',
     'Gambar dan suara yang saya pakai adalah milik saya atau saya berizin memakainya (musik latar dibuat di perangkat ini, jadi aman dipakai).',
@@ -1272,6 +1286,48 @@ export function ShortVideoPage({ goToTool, initialScript = '',
             notifikasi yang berbunyi di luar aplikasi.</p>
         )}
         {presetNote && <p className="muted small">{presetNote}</p>}
+      </div>
+
+      <div className="panel">
+        <h3>Ringkasan Seri — posisi serimu sekilas</h3>
+        {summaryItems.length === 0 ? (
+          <p className="muted small">
+            {activePreset
+              ? `Belum ada episode seri “${activePreset.name}” di `
+                + 'riwayat render browser ini. Buat episode pertamamu '
+                + 'di Langkah 1–3 di bawah — setelah render, '
+                + 'ringkasannya terisi sendiri dari riwayat itu.'
+              : 'Belum ada render di riwayat browser ini. Buat video '
+                + 'pertamamu di Langkah 1–3 di bawah — setelah render, '
+                + 'ringkasannya terisi sendiri dari riwayat itu. '
+                + 'Punya seri harian? Simpan preset di panel di atas '
+                + 'supaya ringkasan ini khusus menghitung serimu.'}
+          </p>
+        ) : (
+          <>
+            <p className="small">
+              {activePreset
+                ? `Seri “${activePreset.name}”: `
+                : 'Semua render di riwayat browser ini: '}
+              <strong>{summaryPosted} episode sudah diposting</strong>
+              {' '}· <strong>{summaryUnposted} belum diposting</strong>
+              {' '}dari {summaryItems.length} render tercatat.
+              {episodeEnabled
+                ? ` Episode berikutnya: Episode ${episodeNext}.`
+                : ' Nomor episode otomatis sedang mati — nyalakan di '
+                  + 'Langkah 1 bila mau judulmu ber-episode.'}
+              {activePreset && scheduleNote.trim()
+                ? ` Pengingat jadwal: ${scheduleNote.trim()}.`
+                : ''}
+            </p>
+            <p className="muted small">Angka ini dihitung dari riwayat
+              render dan tanda postingmu sendiri di browser ini —
+              riwayat hanya menyimpan render terakhir, jadi ringkasan
+              ini hanya sejauh data itu. Episode yang lebih lama dari
+              riwayat tidak ikut terhitung, dan aplikasi tidak
+              memeriksa platform mana pun.</p>
+          </>
+        )}
       </div>
 
       <div className="panel">

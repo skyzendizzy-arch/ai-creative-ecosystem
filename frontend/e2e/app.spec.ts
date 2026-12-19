@@ -32,11 +32,23 @@ test('settings shows web mode engine URL', async ({ page }) => {
   await expect(page.getByText('Mode web — alamat mesin aplikasi')).toBeVisible();
 });
 
-test('language switch to Japanese', async ({ page }) => {
+test('only Indonesian and English languages remain', async ({ page }) => {
+  await page.goto('/');
+  const options = page.locator('.sidebar-foot select option');
+  await expect(options).toHaveCount(2);
+  await expect(options.nth(0)).toHaveText('Bahasa Indonesia');
+  await expect(options.nth(1)).toHaveText('English');
+  await page.locator('.sidebar-foot select').selectOption('en');
+  await expect(page.getByText('What do you want to create today?')).toBeVisible();
+  await expect(page.getByRole('button', { name: /All Tools/ })).toBeVisible();
+});
+
+test('saved old language falls back to Indonesian', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('ace-lang', 'ja'));
   await page.reload();
-  await expect(page.getByText('今日は何を作りますか？')).toBeVisible();
+  await expect(page.getByText('Mau buat apa hari ini?')).toBeVisible();
+  await expect(page.locator('.sidebar-foot select')).toHaveValue('id');
 });
 
 test('media lab opens with search', async ({ page }) => {
@@ -603,4 +615,55 @@ test('short video posting checklist copies title and captions', async ({ page })
   await page.getByRole('button', { name: /Batalkan Tanda Posting/ })
     .click();
   await expect(page.getByText(/⏳ Belum diposting/)).toBeVisible();
+});
+
+test('series summary counts posted and unposted episodes', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  // Empty state first: no invented numbers, a next step instead.
+  await expect(page.getByText(/Ringkasan Seri — posisi serimu/))
+    .toBeVisible();
+  await expect(page.getByText(/Belum ada render di riwayat browser ini/))
+    .toBeVisible();
+  await page.getByLabel(/Judul video/).fill('Seri Ringkasan');
+  await page.getByLabel(/Pengingat jadwal seri/)
+    .fill('tiap hari, besok pagi');
+  await page.getByLabel(/Nomor episode otomatis/)
+    .selectOption('nyala');
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Episode pertama seri ringkasan.\nIsinya sederhana saja.');
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  await page.locator('input[accept="image/*"]').first().setInputFiles({
+    name: 'foto.png', mimeType: 'image/png', buffer: png,
+  });
+  const boxes = page.locator('input[type="checkbox"]');
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByText(
+    /Judul final: “Seri Ringkasan — Episode 1”/))
+    .toBeVisible({ timeout: 45_000 });
+  // Second episode with the same settings.
+  await page.getByRole('button',
+    { name: /Buat Video Berikutnya dengan Pengaturan Sama/ }).click();
+  await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
+    'Episode kedua seri ringkasan.\nMasih sederhana saja.');
+  for (let i = 0; i < 3; i += 1) await boxes.nth(i).check();
+  await page.getByRole('button', { name: /Buat Videonya/ }).click();
+  await expect(page.getByText(
+    /Judul final: “Seri Ringkasan — Episode 2”/))
+    .toBeVisible({ timeout: 45_000 });
+  // Summary counts from the real history: nothing posted yet, and
+  // the next episode number has advanced past both renders.
+  await expect(page.getByText(/0 episode sudah diposting/)).toBeVisible();
+  await expect(page.getByText(/2 belum diposting/)).toBeVisible();
+  await expect(page.getByText(/Episode berikutnya: Episode 3/))
+    .toBeVisible();
+  await expect(page.getByText(/hanya sejauh data itu/)).toBeVisible();
+  // Marking one episode posted moves exactly one count.
+  await page.getByRole('button', { name: /Tandai Sudah Diposting/ })
+    .first().click();
+  await expect(page.getByText(/1 episode sudah diposting/)).toBeVisible();
+  await expect(page.getByText(/1 belum diposting/)).toBeVisible();
 });

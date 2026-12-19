@@ -8,12 +8,12 @@ Alamat web: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
 (bisa dipasang seperti aplikasi/PWA dan dibuka offline; fungsi AI dan
 pemrosesan media tetap lewat backend di perangkat pengguna).
 
-## Bahasa (17)
-Antarmuka, bahasa output AI, dan transkripsi: Indonesia, English, Español,
-日本語, 中文, Filipino, ไทย, Tiếng Việt, 한국어, Melayu, हिन्दी, العربية,
-اردو, বাংলা, မြန်မာ, ខ្មែរ, ລາວ. RTL untuk Arab/Urdu. Bahasa mengikuti
-browser pada kunjungan pertama. Label Media Lab dan tagline 6 studio:
-16 bahasa (semua kecuali Indonesia sebagai bawaan).
+## Bahasa (2)
+Antarmuka, bahasa output AI, dan transkripsi: Bahasa Indonesia dan
+English saja (keputusan pemilik 2026-12-19, v5.19.0). Bahasa mengikuti
+browser pada kunjungan pertama; pilihan bahasa lama yang tersimpan
+otomatis kembali ke Bahasa Indonesia. Label Media Lab dan tagline
+6 studio: English, dengan Indonesia sebagai bawaan.
 
 ## Kemudahan pakai
 Beranda mulai dari kebutuhan, pintasan tools tersering, lanjutkan
