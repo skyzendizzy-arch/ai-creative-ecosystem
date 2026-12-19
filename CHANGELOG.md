@@ -5,6 +5,39 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.37.0] - 2026-12-20
+
+### Added
+- Enam kebutuhan dalam satu kalimat di Beranda kini dipisah per
+  kelompok (lanjutan pola dua–lima kebutuhan): "jualan tiktok lagu
+  ultah caption ig logo toko email kantor artikel blog" → enam
+  kelompok, campuran satu penghubung + lima kebutuhan tanpa
+  penghubung juga bisa, English "sell on tiktok birthday song make
+  a logo write an email hashtag ig color palette" → enam kelompok.
+  Pengaman anti salah-pecah yang sama tetap berlaku: semua
+  potongan skor teratasnya ≥ 20, keluarga kebutuhan berbeda semua,
+  keluarga terkait hanya menghalangi potongan bersebelahan kecuali
+  kata kerja pembuat diulang, batas kata tujuan dijaga ("jualan
+  di tiktok buat ultah pacar" dan "bikin caption jualan di tiktok"
+  tetap satu kelompok — diuji E2E). Teks panel diperbarui "Dua
+  sampai enam kebutuhan" (id/en; sebelumnya teksnya tertinggal di
+  "empat"). Aturan tetap, dilabeli bukan AI.
+- Hitungan per studio di Riwayat akurat melebihi 1.000 riwayat
+  terbaru: backend kini menghitung agregat nyata dari seluruh
+  riwayat (studio tercatat → studio tool yang masih dikenal →
+  "Studio tidak tercatat", tidak ditebak), saringan studio dan
+  pencarian dikerjakan server atas seluruh riwayat (yang tampil
+  maks. 1.000 terbaru yang cocok, dan aplikasi mengatakannya bila
+  yang cocok lebih banyak), dan tombol "Hapus semua yang cocok
+  (n)" menghapus semua yang cocok saringan/pencarian dengan
+  jumlah konfirmasi = jumlah sebenarnya — bukan hanya baris yang
+  tampil. Hapus semua riwayat tetap memakai total sebenarnya.
+- Tes: +1 tes backend (1.010 riwayat: hitungan studio, saringan
+  dan pencarian menjangkau di luar 1.000 terbaru, hapus yang cocok
+  menghapus 1.005, mode hapus campur ditolak) + 3 E2E (enam
+  kebutuhan id/en + pengaman, hitungan studio 1.010/1.005 dari
+  server dan hapus yang cocok dengan Batal/konfirmasi).
+
 ## [5.36.0] - 2026-12-20
 
 ### Added

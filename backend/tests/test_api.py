@@ -1342,6 +1342,72 @@ def test_history_records_studio_and_bulk_delete():
     assert after["total"] == 0 and after["executions"] == []
 
 
+def test_history_counts_accurate_beyond_1000():
+    # v5.37.0: hitungan per studio, saringan, dan pencarian akurat
+    # untuk SELURUH riwayat, bukan hanya 1.000 terbaru yang tampil;
+    # hapus yang cocok menghapus semuanya, bukan hanya yang tampil.
+    from app import db
+    assert client.post("/api/executions/delete",
+                       json={"all": True}).status_code == 200
+    rows = []
+    # 1.005 musik (studio tercatat), 3 desain lama tanpa studio
+    # tercatat (mengikuti tool-nya), 2 tool lama tidak dikenal.
+    for i in range(1005):
+        rows.append((f"bulk-musik-{i}", "skill-music-lyrics-generator",
+                     "music-lyrics-generator", "music",
+                     f"lirik nomor {i}", "2026-12-01T00:00:00Z"))
+    for i in range(3):
+        rows.append((f"bulk-desain-{i}",
+                     "skill-design-color-palette-generator",
+                     "design-color-palette-generator", "",
+                     "palet lama", "2026-11-01T00:00:00Z"))
+    for i in range(2):
+        rows.append((f"bulk-asing-{i}", "skill-lama-xyz",
+                     "tool-lama-xyz", "", "hasil lama",
+                     "2026-10-01T00:00:00Z"))
+    with db.connect() as conn:
+        conn.executemany(
+            "INSERT INTO executions (id, skill_id, tool_id, studio, "
+            "output, status, created_at) VALUES (?,?,?,?,?,"
+            "'completed',?)", rows)
+
+    listing = client.get("/api/executions?limit=1000").json()
+    assert listing["total"] == 1010
+    assert listing["matched"] == 1010
+    assert len(listing["executions"]) == 1000
+    assert listing["studio_counts"] == {
+        "music": 1005, "design": 3, "unknown": 2}
+
+    # Saringan studio menjangkau yang lebih lama dari 1.000 terbaru.
+    design = client.get(
+        "/api/executions?limit=1000&studio=design").json()
+    assert design["matched"] == 3
+    assert {e["id"] for e in design["executions"]} == {
+        "bulk-desain-0", "bulk-desain-1", "bulk-desain-2"}
+    assert design["studio_counts"]["music"] == 1005
+
+    # Pencarian kata di output + nama tool, juga di luar 1.000 terbaru.
+    found = client.get("/api/executions?q=palet lama").json()
+    assert found["matched"] == 3
+    by_name = client.get("/api/executions?q=lyrics").json()
+    assert by_name["matched"] == 1005
+
+    # Mode hapus campur ditolak; hapus yang cocok menghapus semua
+    # 1.005 musik walau yang tampil hanya 1.000.
+    mixed = client.post("/api/executions/delete",
+                        json={"studio": "music", "all": True})
+    assert mixed.status_code == 422
+    wiped = client.post("/api/executions/delete",
+                        json={"studio": "music"}).json()
+    assert wiped["deleted"] == 1005
+    after = client.get("/api/executions").json()
+    assert after["total"] == 5
+    assert after["studio_counts"] == {"design": 3, "unknown": 2}
+    # Bersihkan agar tes berikutnya mulai dari riwayat kosong.
+    assert client.post("/api/executions/delete",
+                       json={"all": True}).json()["deleted"] == 5
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

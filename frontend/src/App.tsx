@@ -385,7 +385,7 @@ function NeedFinder({ go }: { go: Go }) {
   return (
     <div className="panel need-finder">
       <h3>🧭 {L('Ceritakan kebutuhanmu, kami carikan tool-nya')}</h3>
-      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua sampai empat kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig logo toko".')}</p>
+      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua sampai enam kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig logo toko email kantor artikel blog".')}</p>
       <div className="actions wrap">
         <input className="grow" value={sentence}
                placeholder={L('Mis. aku mau jualan di tiktok…')}
@@ -1418,30 +1418,51 @@ function HistoryPage({ go }: { go: Go }) {
   // dikenal katalog — ditampilkan apa adanya, tidak ditebak.
   const [studioFilter, setStudioFilter] = useState('all');
   const [selected, setSelected] = useState<string[]>([]);
+  // Hitungan per studio + jumlah yang cocok dari server (v5.37.0):
+  // akurat untuk SELURUH riwayat, bukan hanya 1.000 terbaru yang
+  // tampil. null = server lama/mock belum mengirimnya, hitung dari
+  // baris yang tampil seperti sebelumnya.
+  const [studioCounts, setStudioCounts] =
+    useState<Record<string, number> | null>(null);
+  const [matched, setMatched] = useState<number | null>(null);
   const [confirm, setConfirm] = useState<{
     ids: string[]; all: boolean; count: number; label: string;
+    studio?: string; q?: string;
   } | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const { focusedSection, openSection } = useSectionFocus({
     'hist-hapus': 'hist-daftar' });
+  // Saringan studio + pencarian dikerjakan server atas seluruh
+  // riwayat; yang tampil maks. 1.000 terbaru yang cocok. Pencarian
+  // ditunda sebentar agar tidak meminta server tiap ketikan.
   const load = useCallback(() => {
-    api<{ executions: Execution[]; total?: number }>(
-      '/api/executions?limit=1000')
+    const params = new URLSearchParams({ limit: '1000' });
+    if (studioFilter !== 'all') params.set('studio', studioFilter);
+    if (query.trim()) params.set('q', query.trim());
+    api<{ executions: Execution[]; total?: number; matched?: number;
+          studio_counts?: Record<string, number> }>(
+      `/api/executions?${params.toString()}`)
       .then((d) => {
         setItems(d.executions);
         setTotal(d.total ?? d.executions.length);
+        setMatched(typeof d.matched === 'number' ? d.matched : null);
+        setStudioCounts(d.studio_counts ?? null);
         setSelected((prev) => prev.filter(
           (id) => d.executions.some((item) => item.id === id)));
       }).catch(() => {});
-  }, []);
-  useEffect(load, [load]);
+  }, [studioFilter, query]);
+  useEffect(() => {
+    const timer = setTimeout(load, query ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [load, query]);
   const studioOfItem = (item: Execution): string => {
     if (item.studio && studioOf(item.studio)) return item.studio;
     return toolOf(item.tool_id)?.studio ?? 'unknown';
   };
-  const countOf = (studioId: string) =>
-    items.filter((item) => studioOfItem(item) === studioId).length;
+  const countOf = (studioId: string) => studioCounts
+    ? (studioCounts[studioId] ?? 0)
+    : items.filter((item) => studioOfItem(item) === studioId).length;
   const unknownCount = countOf('unknown');
   const filtered = studioFilter !== 'all' || query.trim() !== '';
   const visible = items.filter((item) =>
@@ -1450,6 +1471,9 @@ function HistoryPage({ go }: { go: Go }) {
      `${studioOf(studioOfItem(item))?.name ?? ''} ${item.output ?? ''}`)
       .toLowerCase().includes(query.toLowerCase()));
   const visibleIds = visible.map((item) => item.id);
+  // Jumlah yang benar-benar cocok saringan/pencarian (bisa melebihi
+  // baris yang tampil); server lama/mock: hitung dari yang tampil.
+  const matchedCount = matched ?? visible.length;
   const allVisibleSelected = visible.length > 0 &&
     visibleIds.every((id) => selected.includes(id));
   const toggleSelected = (id: string) => setSelected((prev) =>
@@ -1461,7 +1485,10 @@ function HistoryPage({ go }: { go: Go }) {
       const r = await api<{ deleted: number }>('/api/executions/delete', {
         method: 'POST',
         body: JSON.stringify(confirm.all
-          ? { all: true } : { ids: confirm.ids }),
+          ? { all: true }
+          : confirm.studio !== undefined || confirm.q !== undefined
+            ? { studio: confirm.studio ?? '', q: confirm.q ?? '' }
+            : { ids: confirm.ids }),
       });
       setNotice(Lf('{0} riwayat terhapus.', r.deleted));
       setSelected([]);
@@ -1552,14 +1579,16 @@ function HistoryPage({ go }: { go: Go }) {
                   label: L('yang dipilih') })}>
           {Lf('Hapus yang dipilih ({0})', selected.length)}</button>
         <button className="btn small ghost"
-                disabled={filtered ? visible.length === 0 : total === 0}
+                disabled={filtered ? matchedCount === 0 : total === 0}
                 onClick={() => setConfirm(filtered
-                  ? { ids: visibleIds, all: false, count: visible.length,
-                      label: L('yang sedang tampil') }
+                  ? { ids: [], all: false, count: matchedCount,
+                      studio: studioFilter === 'all' ? '' : studioFilter,
+                      q: query.trim(),
+                      label: L('yang cocok dengan saringan/pencarianmu') }
                   : { ids: [], all: true, count: total,
                       label: L('semua riwayatmu') })}>
           {filtered
-            ? Lf('Hapus semua yang tampil ({0})', visible.length)
+            ? Lf('Hapus semua yang cocok ({0})', matchedCount)
             : Lf('Hapus semua riwayat ({0})', total)}</button>
       </div>
       {confirm && (
@@ -1575,6 +1604,8 @@ function HistoryPage({ go }: { go: Go }) {
               {Lf('Ya, hapus {0} riwayat', confirm.count)}</button>
           </span>
         </div>)}
+      {matchedCount > visible.length && (
+        <p className="muted small">{Lf('Ada {0} riwayat yang cocok; yang tampil {1} terbaru. Persempit saringan atau pencarian untuk melihat yang lebih lama.', matchedCount, visible.length)}</p>)}
       {notice && <div className="banner ok">{notice}</div>}
       {error && <div className="banner warn">{error}</div>}
       <div className={`list${['hist-daftar', 'hist-hapus']
@@ -1605,12 +1636,12 @@ function HistoryPage({ go }: { go: Go }) {
               await api(`/api/executions/${item.id}`, { method: 'DELETE' }); load();
             }}>{L('Hapus')}</button>
           </div>); })}
-        {items.length === 0 && (
+        {total === 0 && (
           <div className="empty">
             <p>{L('Belum ada riwayat. Setiap tool yang kamu jalankan akan tercatat di sini, jadi mudah dibuka lagi.')}</p>
             <button className="btn small" onClick={() => go({ kind: 'explore' })}>{L('Coba tool pertamamu')}</button>
           </div>)}
-        {items.length > 0 && visible.length === 0 && (
+        {total > 0 && visible.length === 0 && (
           <div className="empty">
             <p>{L('Tidak ada riwayat yang cocok dengan saringan atau pencarianmu. Coba tampilkan semuanya lagi.')}</p>
             <button className="btn small" onClick={() => {

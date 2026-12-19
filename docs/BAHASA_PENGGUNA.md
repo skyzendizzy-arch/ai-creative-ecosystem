@@ -329,13 +329,47 @@ menafsirkan maksud pengguna dengan benar.
 - **Tes otomatis**: +2 E2E di `frontend/e2e/app.spec.ts`; E2E
   panel Proyek Saya tahap kedelapan diperbarui.
 
+## Yang sudah berjalan (tahap kesebelas, v5.37.0)
+
+- **Enam kebutuhan dalam satu kalimat dipisah per kelompok**
+  (lanjutan pola dua–lima kebutuhan, `splitManyWithoutConnector`
+  kini dicoba untuk enam dulu dan potongan penghubung boleh
+  berisi sampai lima kebutuhan): "jualan tiktok lagu ultah
+  caption ig logo toko email kantor artikel blog" → enam
+  kelompok; "jualan tiktok sekalian lagu ultah caption ig logo
+  toko email kantor artikel blog" → enam kelompok; English "sell
+  on tiktok birthday song make a logo write an email hashtag ig
+  color palette" → enam kelompok. Pengaman anti salah-pecah yang
+  sama: semua potongan skor teratasnya ≥ 20, keluarga kebutuhan
+  berbeda semua, keluarga terkait hanya menghalangi potongan
+  bersebelahan kecuali kata kerja pembuat diulang, batas kata
+  tujuan dijaga ("jualan di tiktok buat ultah pacar" dan "bikin
+  caption jualan di tiktok" tetap satu kelompok — diuji E2E).
+  Teks panel Beranda diperbarui menjadi "Dua sampai enam
+  kebutuhan" (id/en).
+- **Hitungan per studio Riwayat akurat melebihi 1.000 riwayat**
+  (menuntaskan batas jujur tahap kesembilan): agregat studio
+  dihitung backend dari seluruh riwayat dengan aturan yang sama
+  seperti antarmuka (studio tercatat → studio tool yang masih
+  dikenal → "Studio tidak tercatat", tidak ditebak); saringan
+  studio dan pencarian dikerjakan server atas seluruh riwayat,
+  yang tampil maks. 1.000 terbaru yang cocok dan aplikasi
+  mengatakannya apa adanya bila yang cocok lebih banyak; tombol
+  "Hapus semua yang cocok (n)" menghapus semua yang cocok
+  saringan/pencarian (jumlah konfirmasi = jumlah sebenarnya,
+  Batal tidak menghapus apa pun), hapus semua riwayat tetap total
+  sebenarnya. Contoh teruji: 1.010 riwayat (1.005 Musik, 3
+  Desain lama, 2 tidak tercatat) di tes backend + E2E.
+- **Tes otomatis**: +1 tes backend di `backend/tests/test_api.py`
+  + 3 E2E baru di `frontend/e2e/app.spec.ts`.
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
   tulisan pengguna nyata yang masuk (belum ada telemetri —
   penambahan berdasarkan contoh yang dilaporkan pengguna).
 - Pemecahan kebutuhan hanya bila tiap potongan kuat dan jelas
-  berbeda (dua sampai lima kebutuhan); kalimat samar, enam
+  berbeda (dua sampai enam kebutuhan); kalimat samar, tujuh
   kebutuhan atau lebih, atau kebutuhan lanjutan yang hanya
   disebut samar masih bisa tersaji sebagai gabungan (saran
   tetap tampil, tidak hilang).

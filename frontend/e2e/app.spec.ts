@@ -1990,3 +1990,119 @@ test('home need finder splits five needs in English', async ({ page }) => {
   await page.getByRole('button', { name: /Find my tool/ }).click();
   await expect(page.getByText(/For this need:/)).toHaveCount(5);
 });
+
+test('home need finder splits six needs with guards', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  // Enam kebutuhan tanpa kata penghubung, semuanya kuat.
+  await box.fill('jualan tiktok lagu ultah caption ig logo toko ' +
+    'email kantor artikel blog');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(6);
+  await expect(page.getByText(/Untuk kebutuhan:.*artikel blog/))
+    .toBeVisible();
+  // Campuran: satu penghubung + lima kebutuhan tanpa penghubung.
+  await box.fill('jualan tiktok sekalian lagu ultah caption ig logo ' +
+    'toko email kantor artikel blog');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(6);
+  // Pengaman anti salah-pecah tetap berlaku.
+  await box.fill('jualan di tiktok buat ultah pacar');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await box.fill('bikin caption jualan di tiktok');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+});
+
+test('home need finder splits six needs in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  await page.getByPlaceholder(/I want to sell on TikTok/)
+    .fill('sell on tiktok birthday song make a logo write an email ' +
+      'hashtag ig color palette');
+  await page.getByRole('button', { name: /Find my tool/ }).click();
+  await expect(page.getByText(/For this need:/)).toHaveCount(6);
+  await expect(page.getByText(/For this need:.*color palette/))
+    .toBeVisible();
+});
+
+test('history studio counts stay accurate beyond loaded rows',
+  async ({ page }) => {
+    // Server melaporkan hitungan seluruh riwayat (1.010) walau baris
+    // yang tampil hanya sebagian; tombol studio dan hapus yang cocok
+    // memakai angka sebenarnya itu.
+    let counts: Record<string, number> =
+      { music: 1005, design: 3, unknown: 2 };
+    const entries = [
+      { id: 'h-musik', skill_id: 'skill-music-lyrics-generator',
+        tool_id: 'music-lyrics-generator', studio: 'music',
+        output: 'lirik lagu ultah', status: 'completed',
+        provider: 'local-rule-based', model: '-',
+        created_at: '2026-12-19T10:00:00Z', inputs: {} },
+      { id: 'h-desain', skill_id: 'skill-design-color-palette-generator',
+        tool_id: 'design-color-palette-generator', studio: 'design',
+        output: 'palet biru pastel', status: 'completed',
+        provider: 'local-rule-based', model: '-',
+        created_at: '2026-12-19T11:00:00Z', inputs: {} },
+    ];
+    const deleteCalls: unknown[] = [];
+    await page.route('**/api/executions**', async (route) => {
+      const req = route.request();
+      if (req.method() === 'POST' && req.url().includes('/delete')) {
+        const body = req.postDataJSON() as
+          { studio?: string; q?: string; all?: boolean };
+        deleteCalls.push(body);
+        const deleted = body.studio ? (counts[body.studio] ?? 0) : 0;
+        if (body.studio) delete counts[body.studio];
+        await route.fulfill({ json: { deleted } });
+        return;
+      }
+      const url = new URL(req.url());
+      const studio = url.searchParams.get('studio') ?? '';
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      const shown = studio
+        ? entries.filter((e) => e.studio === studio &&
+            (counts[studio] ?? 0) > 0)
+        : entries.filter((e) => (counts[e.studio] ?? 0) > 0);
+      await route.fulfill({ json: {
+        executions: shown, total,
+        matched: studio ? (counts[studio] ?? 0) : total,
+        studio_counts: counts } });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: /Riwayat/ }).click();
+    await expect(page.getByRole('button', { name: /Semua \(1010\)/ }))
+      .toBeVisible();
+    await expect(page.getByRole('button', { name: /Musik \(1005\)/ }))
+      .toBeVisible();
+    await expect(page.getByRole('button', { name: /Desain \(3\)/ }))
+      .toBeVisible();
+    await expect(page.getByRole('button',
+      { name: /Studio tidak tercatat \(2\)/ })).toBeVisible();
+    await expect(page.getByText(/Ada 1010 riwayat yang cocok/))
+      .toBeVisible();
+
+    // Saring Musik: hapus yang cocok menyebut 1.005 sebenarnya,
+    // bukan hanya baris yang tampil; Batal tidak menghapus apa pun.
+    await page.getByRole('button', { name: /Musik \(1005\)/ }).click();
+    await expect(page.getByText('Lyrics Generator')).toBeVisible();
+    await page.getByRole('button',
+      { name: /Hapus semua yang cocok \(1005\)/ }).click();
+    await expect(page.getByText(
+      /Hapus 1005 riwayat yang cocok dengan saringan\/pencarianmu\?/))
+      .toBeVisible();
+    await page.getByRole('button', { name: 'Batal', exact: true })
+      .click();
+    expect(deleteCalls).toEqual([]);
+    await page.getByRole('button',
+      { name: /Hapus semua yang cocok \(1005\)/ }).click();
+    await page.getByRole('button', { name: /Ya, hapus 1005 riwayat/ })
+      .click();
+    await expect(page.getByText('1005 riwayat terhapus.')).toBeVisible();
+    expect(deleteCalls).toEqual([{ studio: 'music', q: '' }]);
+    await expect(page.getByRole('button', { name: /Musik \(0\)/ }))
+      .toBeVisible();
+    await expect(page.getByRole('button', { name: /Semua \(5\)/ }))
+      .toBeVisible();
+  });

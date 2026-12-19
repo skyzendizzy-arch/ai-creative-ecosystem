@@ -43,7 +43,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.36.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.37.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -219,7 +219,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.36.0",
+            {"app": "ai-creative-ecosystem", "version": "5.37.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -773,19 +773,93 @@ def export_project(project_id: str, format: str = "md"):
 
 
 # ---------------- history ----------------
+def _execution_studio(row, studio_ids: set, tool_studios: dict) -> str:
+    """Studio nyata satu riwayat: yang tercatat bila dikenal katalog,
+    kalau tidak studio tool-nya bila tool masih dikenal, selain itu
+    "unknown" (tidak ditebak) — sama seperti antarmuka."""
+    if row["studio"] in studio_ids:
+        return row["studio"]
+    return tool_studios.get(row["tool_id"], "unknown")
+
+
+def _history_index(conn):
+    """Indeks ringan SELURUH riwayat (bukan hanya 1.000 terbaru):
+    hitungan per studio dan saringan/pencarian harus tetap akurat
+    berapa pun banyaknya riwayat. Output tidak ikut dimuat kecuali
+    untuk pencarian kata."""
+    catalog = load_catalog()
+    studio_ids = {s["id"] for s in catalog["studios"]}
+    tool_studios = {t["id"]: t["studio"] for t in catalog["tools"]}
+    tool_names = {t["id"]: t["name"].lower() for t in catalog["tools"]}
+    studio_names = {s["id"]: s["name"].lower()
+                    for s in catalog["studios"]}
+    rows = conn.execute(
+        "SELECT id, skill_id, tool_id, studio FROM executions "
+        "ORDER BY created_at DESC, rowid DESC").fetchall()
+    counts: dict[str, int] = {}
+    entries = []
+    for row in rows:
+        studio = _execution_studio(row, studio_ids, tool_studios)
+        counts[studio] = counts.get(studio, 0) + 1
+        entries.append((row["id"], studio, row["tool_id"] or "",
+                        row["skill_id"] or ""))
+    return entries, counts, tool_names, studio_names
+
+
+def _history_matching_ids(conn, studio: str, q: str) -> tuple[list, dict]:
+    entries, counts, tool_names, studio_names = _history_index(conn)
+    needle = q.strip().lower()
+    output_ids = None
+    if needle:
+        like = "%" + needle.replace("\\", "\\\\").replace(
+            "%", "\\%").replace("_", "\\_") + "%"
+        output_ids = {r[0] for r in conn.execute(
+            "SELECT id FROM executions WHERE lower(output) LIKE ? "
+            "ESCAPE '\\'", (like,))}
+    matched = []
+    for eid, entry_studio, tool_id, skill_id in entries:
+        if studio and studio != "all" and entry_studio != studio:
+            continue
+        if needle and not (
+                needle in tool_names.get(tool_id, "")
+                or needle in tool_id.lower()
+                or needle in skill_id.lower()
+                or needle in studio_names.get(entry_studio, "")
+                or eid in (output_ids or ())):
+            continue
+        matched.append(eid)
+    return matched, counts
+
+
 @app.get("/api/executions")
-def list_executions(limit: int = 50):
+def list_executions(limit: int = 50, studio: str = "", q: str = ""):
+    """Daftar riwayat terbaru yang cocok dengan saringan studio dan
+    pencarian (maks. 1.000 baris tampil), plus total sebenarnya,
+    jumlah yang cocok (matched), dan hitungan per studio dari
+    SELURUH riwayat — akurat melebihi 1.000 riwayat terbaru."""
     with db.connect() as conn:
-        rows = conn.execute("SELECT * FROM executions ORDER BY created_at DESC LIMIT ?",
-                            (max(1, min(limit, 1000)),)).fetchall()
-        total = conn.execute("SELECT COUNT(*) FROM executions").fetchone()[0]
+        matched_ids, counts = _history_matching_ids(conn, studio, q)
+        total = sum(counts.values())
+        page_ids = matched_ids[:max(1, min(limit, 1000))]
+        rows_by_id = {}
+        if page_ids:
+            marks = ",".join("?" for _ in page_ids)
+            rows_by_id = {r["id"]: r for r in conn.execute(
+                f"SELECT * FROM executions WHERE id IN ({marks})",
+                page_ids)}
+        rows = [rows_by_id[i] for i in page_ids if i in rows_by_id]
     return {"executions": db.rows_to_dicts(rows, ("inputs_json",)),
-            "total": total}
+            "total": total, "matched": len(matched_ids),
+            "studio_counts": counts}
 
 
 class ExecutionsDeleteIn(BaseModel):
     ids: list[str] = Field(default_factory=list, max_length=1000)
     all: bool = False
+    # Hapus semua yang cocok saringan/pencarian (v5.37.0): jumlahnya
+    # bisa melebihi 1.000 baris yang tampil, jadi tidak cukup ids.
+    studio: str = Field(default="", max_length=60)
+    q: str = Field(default="", max_length=200)
 
 
 @app.post("/api/executions/delete")
@@ -797,22 +871,35 @@ def delete_executions(payload: ExecutionsDeleteIn):
     persis yang diminta dan melaporkan berapa yang benar terhapus.
     """
     ids = list(dict.fromkeys(i for i in payload.ids if i))
-    if payload.all and ids:
+    filtered = bool(payload.studio.strip() or payload.q.strip())
+    modes = sum([bool(ids), payload.all, filtered])
+    if modes > 1:
         raise HTTPException(
-            422, "Pilih salah satu: hapus riwayat terpilih atau hapus "
-                 "semua riwayat, bukan keduanya sekaligus.")
-    if not payload.all and not ids:
+            422, "Pilih salah satu: hapus riwayat terpilih, hapus "
+                 "semua yang cocok saringan/pencarian, atau hapus "
+                 "semua riwayat — bukan beberapa sekaligus.")
+    if modes == 0:
         raise HTTPException(
             422, "Belum ada riwayat yang dipilih untuk dihapus. "
                  "Centang dulu riwayatnya, ya.")
     with db.connect() as conn:
         if payload.all:
             cur = conn.execute("DELETE FROM executions")
+            deleted = cur.rowcount
         else:
-            marks = ",".join("?" for _ in ids)
-            cur = conn.execute(
-                f"DELETE FROM executions WHERE id IN ({marks})", ids)
-        deleted = cur.rowcount
+            if filtered:
+                ids, _ = _history_matching_ids(
+                    conn, payload.studio.strip(), payload.q)
+            deleted = 0
+            # Hapus per kelompok agar jumlahnya tidak dibatasi
+            # batas parameter SQLite.
+            for start in range(0, len(ids), 500):
+                chunk = ids[start:start + 500]
+                marks = ",".join("?" for _ in chunk)
+                cur = conn.execute(
+                    f"DELETE FROM executions WHERE id IN ({marks})",
+                    chunk)
+                deleted += cur.rowcount
     return {"deleted": deleted}
 
 

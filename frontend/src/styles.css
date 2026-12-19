@@ -225,6 +225,9 @@ summary { cursor: pointer; font-weight: 600; color: var(--muted); }
      di HP — tombol turun ke baris berikutnya (v5.36.0). */
   .list-row { flex-wrap: wrap; }
   .list-row > .grow { flex: 1 1 100%; }
+  /* Kotak kalimat bebas Beranda tidak terjepit tombol di HP —
+     tombol turun ke baris berikutnya (v5.37.0). */
+  .need-finder .actions input.grow { flex: 1 1 100%; }
 }
 
 /* Penyegaran visual berani (permintaan Sky) */

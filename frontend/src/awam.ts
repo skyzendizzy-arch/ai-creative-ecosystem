@@ -706,10 +706,11 @@ function splitWithoutConnector(
   return groups.length >= 2 ? groups : null;
 }
 
-/* Tiga/empat/lima kebutuhan (v5.30.0/v5.31.0/v5.35.0): "jualan
- * tiktok lagu ultah caption ig" dipisah tiga kelompok, "jualan
- * tiktok lagu ultah caption ig logo toko" empat kelompok, dan
- * "... email kantor" lima kelompok, hanya bila semua
+/* Tiga/empat/lima/enam kebutuhan (v5.30.0/v5.31.0/v5.35.0/
+ * v5.37.0): "jualan tiktok lagu ultah caption ig" dipisah tiga
+ * kelompok, "jualan tiktok lagu ultah caption ig logo toko"
+ * empat kelompok, "... email kantor" lima kelompok, dan
+ * "... artikel blog" enam kelompok, hanya bila semua
  * potongan sama-sama kuat (skor teratas tiap potongan >= 20),
  * keluarga kebutuhannya berbeda semua, dan batasnya lolos
  * pengaman yang sama seperti pemecahan dua kebutuhan. Keluarga
@@ -800,12 +801,13 @@ export function suggestToolGroups(
   if (cleaned.length >= 2) {
     // Tiap potongan penghubung masih boleh berisi beberapa
     // kebutuhan tanpa penghubung ("jualan tiktok sekalian lagu
-    // ultah caption ig" -> tiga kelompok; potongan berisi empat
-    // kebutuhan + satu kebutuhan lain -> lima kelompok), dengan
+    // ultah caption ig" -> tiga kelompok; potongan berisi lima
+    // kebutuhan + satu kebutuhan lain -> enam kelompok), dengan
     // pengaman yang sama.
     const groups: ToolSuggestionGroup[] = [];
     for (const label of cleaned) {
-      const sub = splitManyWithoutConnector(label, validToolIds, 4)
+      const sub = splitManyWithoutConnector(label, validToolIds, 5)
+        ?? splitManyWithoutConnector(label, validToolIds, 4)
         ?? splitManyWithoutConnector(label, validToolIds, 3)
         ?? splitWithoutConnector(label, validToolIds);
       if (sub) groups.push(...sub);
@@ -819,6 +821,8 @@ export function suggestToolGroups(
       return dedupeGroups(groups);
     }
   }
+  const six = splitManyWithoutConnector(sentence, validToolIds, 6);
+  if (six) return six;
   const five = splitManyWithoutConnector(sentence, validToolIds, 5);
   if (five) return five;
   const four = splitManyWithoutConnector(sentence, validToolIds, 4);
