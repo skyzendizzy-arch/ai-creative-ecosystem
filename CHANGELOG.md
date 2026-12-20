@@ -5,6 +5,88 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.56.0] - 2026-12-21
+
+### Changed
+- **Redesain fokus Paket Konten Produk (lokal, belum live)**:
+  menanggapi kritik Sky bahwa UI v5.55.0 kurang menarik dan kurang
+  to the point. Alur menjadi wizard tiga layar Produk → Hook →
+  Paket siap posting; sidebar/pencarian global disembunyikan selama
+  alur dengan jalan kembali jelas. Layar awal menampilkan janji
+  hasil, contoh paket siap posting berlabel contoh tampilan, satu
+  komposer produk+fakta, dan satu CTA dominan. Detail opsional,
+  data tersimpan, dan persetujuan pengukuran memakai progressive
+  disclosure. Tiga hook menjadi kartu radio besar tanpa input
+  duplikat. Hasil menjadi pratinjau skrip/caption siap posting
+  dengan sunting kontekstual, status klaim di atas hasil, dan
+  hierarki Salin paket > Simpan/Sudah kuposting. Seluruh fungsi,
+  backend, isolasi pemilik, gateway, jalur manual tanpa model,
+  pemeriksaan klaim, variasi/status posting, pengukuran opt-in,
+  dan id/en dipertahankan.
+
+## [5.55.0] - 2026-12-21
+
+### Added
+- **Paket Konten Produk sebagai alur inti yang diuji (lokal, belum
+  live)**: Beranda dan navigasi menonjolkan alur id/en untuk
+  affiliate/penjual kecil, bukan tool katalog ke-98. Fakta produk,
+  pengalaman pribadi terpisah, harga/tautan opsional dari pengguna
+  dengan waktu harga dicatat, audiens, platform, dan gaya bicara
+  tersimpan untuk pemakaian ulang. Model lokal/gateway publik
+  menghasilkan tepat tiga hook berbeda lalu paket skrip 30–45 detik
+  per adegan, teks layar, visual, caption, CTA, hashtag, dan
+  disclosure yang dapat disunting/disalin per bagian/seluruhnya.
+  Tanpa model tidak ada hasil karangan: prompt siap salin dan
+  kerangka manual tersedia. Pemeriksaan klaim aturan tetap berlabel
+  bukan AI menandai harga, angka, stok, diskon, spesifikasi, dan
+  manfaat yang tidak tertelusur ke masukan pengguna. Paket, variasi
+  sudut lain, dan status sudah diposting tersimpan; data edisi
+  publik terisolasi per pemilik. Pengukuran validasi opt-in hanya
+  mencatat kejadian/durasi tanpa isi pribadi/telemetri eksternal.
+  Kit validasi manusia ada di `docs/VALIDASI_PAKET_KONTEN_PRODUK.md`;
+  problem–solution fit belum terbukti.
+
+## [5.54.0] - 2026-12-21
+
+### Added
+- **Katalog publik jujur + 7 tool browser (lokal, belum live)**:
+  inventaris terprogram 97 tool di `docs/KESIAPAN_PUBLIK.md`
+  menyatakan 73 siap katalog publik (66 AI terpusat lewat
+  gateway/kuota + 7 browser) dan 24 media belum tersedia menunggu
+  worker media beta. Beranda, katalog, pencarian, saran
+  chat/kebutuhan, favorit, terakhir dipakai, pola kebiasaan,
+  workflow, dan halaman tool publik tidak menawarkan media sebagai
+  siap; media dikelompokkan terpisah tanpa tombol jalankan palsu.
+  Hashtag, palet warna, progresi akor, ringkasan ekstraktif, logo
+  SVG, ikon SVG, dan pola SVG diport ke TypeScript/browser dengan
+  label aturan tetap bukan AI, tanpa API eksekusi/jatah AI, dan
+  fixture bersama 16 kasus setara executor Python lokal. Backend
+  menganotasi kesiapan katalog serta menolak eksekusi/workflow
+  media dan pratinjau prompt internal di publik. Media Lab khusus
+  belum diinventarisasi satu per satu (56 konversi terhitung dari
+  kode) dan tetap hanya lokal; edisi lokal tetap 97 tool.
+
+## [5.53.0] - 2026-12-21
+
+### Added
+- **Fondasi edisi publik tinggal pakai (lokal, belum live)**:
+  `ACE_EDITION=local|public` dengan default lokal dan validasi
+  fail-closed untuk mode publik (CORS HTTPS eksplisit, secret
+  sesi/operator, operator eksplisit, provider hanya environment
+  server, batas unggah dan kuota). Pendaftar pertama publik bukan
+  admin. Proyek, riwayat, workflow, dan jadwal mempunyai
+  `owner_id`; route inti menyaring pemilik dari sesi dan data lama
+  tanpa pemilik tidak terlihat pengguna publik. Route global
+  berbahaya (backup/restore, skill global, provider/kunci, info
+  mesin, media sinkron, Tanya Dokumenku) ditutup di mode publik.
+  Chat Beranda, tool LLM, dan langkah workflow LLM melewati AI
+  gateway dengan kuota harian, batas masukan/keluaran, buku besar
+  metadata tanpa brief/kunci, dan pemutus anggaran global; pesan
+  kuota bahasa awam Indonesia/English. UI menampilkan edisi publik
+  dan sisa jatah. Belum termasuk PostgreSQL, object storage, email
+  magic link, worker media, observability, deploy, atau akun
+  layanan; tidak ada janji gratis tanpa batas.
+
 ## [5.52.0] - 2026-12-20
 
 ### Added

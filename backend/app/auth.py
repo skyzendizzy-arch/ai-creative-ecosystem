@@ -1,9 +1,12 @@
-"""Optional multi-user authentication (local accounts, no external service).
+"""Account authentication for the local and public editions.
 
-Auth is OFF until the first account is registered; from then on every
-/api route except health + auth requires a session token. Passwords are
-stored as PBKDF2-HMAC-SHA256 hashes with per-user salts; session tokens
-are random, stored hashed, and expire after 30 days.
+Local edition: auth is off until the first account is registered, and
+that first local account is the machine owner's admin account.
+Public edition: auth is always required by the API guard and the first
+registrant is an ordinary user.  An operator account can only be
+created for a username configured server-side and only with the
+separate operator secret.  Passwords use PBKDF2-HMAC-SHA256; random
+session tokens are stored as hashes (HMAC hashes in public mode).
 """
 from __future__ import annotations
 
@@ -14,6 +17,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from . import db
+from .config import settings
 
 USERNAME_RE = re.compile(r"^[a-zA-Z0-9_.-]{3,40}$")
 SESSION_DAYS = 30
@@ -46,13 +50,30 @@ def user_count() -> int:
         return conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
 
 
-def register(username: str, password: str) -> dict:
+def _token_digest(token: str) -> str:
+    if settings.session_secret:
+        return hmac.new(
+            settings.session_secret.encode(), token.encode(),
+            hashlib.sha256).hexdigest()
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def register(username: str, password: str, operator_secret: str = "") -> dict:
     if not USERNAME_RE.match(username):
         raise ValueError("Username 3-40 karakter: huruf, angka, _ . -")
     if len(password) < 8:
         raise ValueError("Kata sandi minimal 8 karakter.")
     salt = secrets.token_hex(16)
-    role = "admin" if user_count() == 0 else "user"
+    if settings.is_public:
+        is_operator_name = username in settings.operator_usernames
+        if is_operator_name and not hmac.compare_digest(
+                operator_secret or "", settings.operator_secret):
+            # Refuse the registration entirely so a stranger cannot
+            # squat an operator username and later be mistaken for one.
+            raise ValueError("Username itu dicadangkan untuk operator layanan.")
+        role = "admin" if is_operator_name else "user"
+    else:
+        role = "admin" if user_count() == 0 else "user"
     user_id = db.new_id()
     try:
         with db.connect() as conn:
@@ -76,7 +97,7 @@ def login(username: str, password: str) -> str | None:
                + timedelta(days=SESSION_DAYS)).isoformat()
     with db.connect() as conn:
         conn.execute("INSERT INTO sessions VALUES (?,?,?)",
-                     (hashlib.sha256(token.encode()).hexdigest(),
+                     (_token_digest(token),
                       row["id"], expires))
     return token
 
@@ -84,7 +105,7 @@ def login(username: str, password: str) -> str | None:
 def user_for_token(token: str) -> dict | None:
     if not token:
         return None
-    digest = hashlib.sha256(token.encode()).hexdigest()
+    digest = _token_digest(token)
     with db.connect() as conn:
         row = conn.execute(
             "SELECT u.id, u.username, u.role, s.expires_at FROM sessions s "
@@ -96,6 +117,6 @@ def user_for_token(token: str) -> dict | None:
 
 
 def logout(token: str) -> None:
-    digest = hashlib.sha256(token.encode()).hexdigest()
+    digest = _token_digest(token)
     with db.connect() as conn:
         conn.execute("DELETE FROM sessions WHERE token_hash=?", (digest,))

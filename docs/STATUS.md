@@ -1,4 +1,4 @@
-# Status Proyek — v5.52.0 (2026-12-20)
+# Status Proyek — v5.56.0 lokal (2026-12-21)
 
 AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
 97 tools · 6 studio · 97 AI Skills (92 dengan persona + metrik sukses) · Media Lab 87 operasi lokal ·
@@ -6,9 +6,92 @@ Konteksku tersimpan lokal · Tanya Dokumenku (bawaan dokumen tidak
 disimpan; bisa disimpan opt-in di browser ini, maks 3) ·
 workflow + 4 runbook tim + antrean terjadwal · autentikasi opsional · installer desktop ·
 mode web statis · cadangan data · QR affiliate.
-Alamat web: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
-(bisa dipasang seperti aplikasi/PWA dan dibuka offline; fungsi AI dan
-pemrosesan media tetap lewat backend di perangkat pengguna).
+Alamat web live terakhir: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
+(v5.52.0; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
+fungsi AI dan pemrosesan media tetap lewat backend di perangkat
+pengguna). v5.53.0–v5.56.0 di bawah ini masih lokal, belum diunggah/deploy.
+
+## Redesain fokus Paket Konten Produk (v5.56.0 lokal, belum live)
+
+Menanggapi kritik Sky bahwa UI v5.55.0 kurang menarik dan kurang
+to the point, alur kini menjadi wizard fokus tiga layar:
+**Produk → Hook → Paket siap posting**. Sidebar dan pencarian
+97 tools disembunyikan selama alur, dengan jalan kembali ke Beranda
+yang jelas. Layar awal hanya menonjolkan janji hasil, contoh paket
+siap posting yang dilabeli contoh tampilan, satu komposer
+produk+fakta, dan satu CTA dominan; pengalaman, harga, tautan,
+audiens, platform, gaya, data tersimpan, dan persetujuan pengukuran
+masuk progressive disclosure. Hook tampil sebagai tiga kartu radio
+besar tanpa input sudut/hook duplikat; sunting manual hanya dibuka
+bila dibutuhkan. Hasil tampil sebagai pratinjau skrip dan caption
+siap posting, bukan tumpukan textarea; sunting per adegan/caption
+dibuka kontekstual, status klaim berada di atas hasil, dan hierarki
+aksi utama adalah Salin paket, lalu Simpan/Sudah kuposting.
+Fungsi, backend, isolasi pemilik, gateway, keadaan tanpa model,
+pemeriksaan klaim, simpan/variasi/status posting, pengukuran opt-in,
+dan Bahasa Indonesia+English dipertahankan. Screenshot
+sebelum/sesudah desktop dan HP 360px ada di folder screenshots
+goal dengan awalan `v5.56-`. Selera Sky tetap penentu berikutnya;
+problem–solution fit tetap belum terbukti.
+
+## Paket Konten Produk sebagai alur inti yang diuji (v5.55.0 lokal, belum live)
+
+Sky menyetujui menguji satu problem–solution sebelum monetisasi:
+affiliate/penjual kecil Indonesia mengubah fakta produk menjadi
+konten siap posting. Beranda dan navigasi menonjolkan **Paket Konten
+Produk** id/en, bukan tool katalog ke-98. Pengguna mengisi fakta,
+pengalaman pribadi terpisah, harga/tautan opsional dari pengguna
+dengan waktu harga dicatat, audiens, platform, dan gaya bicara;
+memilih satu dari tepat tiga hook berbeda; lalu menyunting/menyalin
+skrip 30–45 detik per adegan, teks layar, visual, caption, CTA,
+hashtag, dan disclosure. Model memakai jalur lokal/gateway publik
+yang sudah ada. Tanpa model tidak ada hasil karangan: prompt siap
+salin dan kerangka manual tersedia. Pemeriksaan klaim aturan tetap
+berlabel bukan AI menandai harga, angka, stok, diskon, spesifikasi,
+dan manfaat yang tidak tertelusur ke masukan pengguna. Produk,
+paket, variasi sudut lain, dan status sudah diposting tersimpan;
+edisi publik terisolasi per pemilik. Pengukuran validasi opt-in
+hanya mencatat mulai/selesai/durasi/salin/posting/variasi tanpa isi
+pribadi atau telemetri eksternal. Kit wawancara/uji tugas/lembar
+skor/ambang/pivot ada di `docs/VALIDASI_PAKET_KONTEN_PRODUK.md`.
+**Problem–solution fit belum terbukti** sampai wawancara dan uji
+pemakaian manusia selesai.
+
+## Katalog publik jujur + 7 tool browser (v5.54.0 lokal, belum live)
+
+Inventaris terprogram `docs/KESIAPAN_PUBLIK.md`: dari 97 tool,
+**73 siap katalog publik** (66 AI terpusat lewat gateway/kuota +
+7 browser) dan **24 media belum tersedia** menunggu worker media
+beta. Beranda, katalog, pencarian, saran chat/kebutuhan, favorit,
+terakhir dipakai, pola kebiasaan, workflow, dan halaman tool publik
+tidak menawarkan media sebagai siap; kelompok media tampil terpisah
+tanpa tombol jalankan palsu. Tujuh tool aturan tetap (hashtag,
+palet warna, progresi akor, ringkasan ekstraktif, logo SVG, ikon
+SVG, pola SVG) berjalan langsung di browser publik, berlabel bukan
+AI, tanpa request API eksekusi dan tanpa memotong jatah AI.
+Fixture bersama 16 kasus menjaga hasil TypeScript setara executor
+Python edisi lokal. Backend menolak eksekusi/workflow media dan
+pratinjau prompt internal di publik. Media Lab: 56 operasi konversi
+terhitung langsung dari kode; kemampuan khusus/panel lain belum
+diinventarisasi satu per satu dan tetap hanya lokal. Edisi lokal
+tetap 97 tool. Layanan publik belum live/deploy.
+
+## Fondasi aplikasi publik (v5.53.0 lokal, belum live)
+
+`ACE_EDITION=local|public` (default lokal). Mode publik fail-closed:
+CORS HTTPS eksplisit, secret sesi/operator berbeda, operator
+eksplisit, provider hanya environment server, batas unggah maks
+25 MB, kuota AI harian + buku besar tanpa isi pribadi + pemutus
+anggaran global. Pendaftar pertama bukan admin. Proyek, riwayat,
+workflow, dan jadwal terpisah per pemilik; data lama tanpa pemilik
+tidak bocor. Backup/restore global, ubah skill/provider, info
+mesin, media sinkron, dan Tanya Dokumenku ditutup di mode publik.
+UI menampilkan edisi publik dan sisa jatah id/en. Ini fondasi
+internal, bukan layanan tinggal pakai yang sudah bisa dipakai
+publik: PostgreSQL, object storage, email magic link/pemulihan/
+hapus akun, sesi cookie aman, worker media, observability, backup
+terjadwal + restore drill, domain, akun layanan, dan pagu biaya
+belum ada.
 
 ## Bahasa (2)
 Antarmuka, bahasa output AI, dan transkripsi: Bahasa Indonesia dan
@@ -152,9 +235,11 @@ rilis mikro tidak wajib delta. Cara pakai: `openspec/README.md`.
 Dokumen internal Bahasa Indonesia; antarmuka tetap id/en.
 
 ## Kualitas
-141 tes backend + 105 tes E2E Playwright (termasuk audit 97 halaman
-tool; 104 lulus dalam satu jalan penuh, 1 tes proyek lulus saat
-rerun terpisah setelah mesin lokal sesaat tak terjangkau di jalan penuh) + build frontend bersih. Rilis v0.1.0–v5.52.0,
+150 tes backend lulus satu jalan penuh pada v5.55.0 lokal + build
+frontend bersih + 8 E2E relevan lulus (3 Paket Konten Produk
+model mock/tanpa model/English HP 360px, 4 katalog publik, dan
+1 fixture 7 tool browser); suite E2E penuh 105 tes
+terakhir diverifikasi pada v5.52.0. Rilis v0.1.0–v5.52.0,
 zip tiap rilis, repo publik github.com/skyzendizzy-arch/ai-creative-ecosystem.
 
 ## Yang sengaja tidak dikerjakan (pilihan pemilik)

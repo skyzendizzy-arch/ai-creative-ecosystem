@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import auth, background, bpm as bpm_module, clipper, db, docqa, exporters, external_provider, guided, local_tools, media, musicgen, ocr, providers, smartcrop, speakers, transcription
+from . import ai_gateway, auth, background, bpm as bpm_module, clipper, db, docqa, exporters, external_provider, guided, local_tools, media, musicgen, ocr, product_content, providers, smartcrop, speakers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -44,7 +44,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.52.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.56.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -70,9 +70,36 @@ async def guard(request: Request, call_next):
     if request.url.path.startswith("/api/"):
         bucket.append(now)
     path = request.url.path
-    if (path.startswith("/api/") and path not in ("/api/health",)
+    if settings.is_public and path.startswith("/api/"):
+        # Fondasi publik fail-closed: tindakan global, info mesin,
+        # provider yang bisa diubah pengguna, dan media sinkron belum
+        # dibuka. Media menunggu worker antrean; Tanya Dokumenku
+        # menunggu jalur browser/privasi publik yang disetujui.
+        blocked = (
+            path.startswith("/api/backup")
+            or path.startswith("/api/media/")
+            or path.startswith("/api/doc-qa/")
+            or path in ("/api/system", "/api/readiness", "/api/models",
+                        "/api/models/benchmark", "/api/skills/export",
+                        "/api/skills/import")
+            or (path.startswith("/api/skills/") and (
+                path.endswith("/toggle") or path.endswith("/instructions")
+                or "/versions" in path))
+            or (path.startswith("/api/settings/external-provider")
+                and request.method != "GET"))
+        if blocked:
+            return JSONResponse(
+                {"detail": "Bagian ini belum dibuka di edisi publik. "
+                           "Data dan jatahmu tetap aman; pakai tool yang "
+                           "sudah dinyatakan siap ya."},
+                status_code=403)
+    # Katalog hanya terbuka tanpa masuk di edisi publik; edisi lokal
+    # mempertahankan perilaku lama (katalog ikut terkunci setelah
+    # akun lokal pertama dibuat).
+    open_paths = ("/api/health", "/api/catalog") if settings.is_public else ("/api/health",)
+    if (path.startswith("/api/") and path not in open_paths
             and not path.startswith("/api/auth/")
-            and auth.user_count() > 0):
+            and (settings.is_public or auth.user_count() > 0)):
         token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
         if not auth.user_for_token(token):
             return JSONResponse(
@@ -84,6 +111,29 @@ async def guard(request: Request, call_next):
     if request.url.path.startswith("/api/"):
         response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
     return response
+
+
+def current_user(request: Request | None) -> dict | None:
+    if request is None:
+        return None
+    token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    return auth.user_for_token(token)
+
+
+def owner_scope(user: dict | None) -> tuple[str, list]:
+    """SQL fragment for public ownership filtering.
+
+    Local edition keeps its single-machine behavior.  In public mode
+    legacy rows with owner_id NULL match nobody.
+    """
+    if not settings.is_public:
+        return "", []
+    return " AND owner_id=?", [str((user or {}).get("id", ""))]
+
+
+def owner_where(user: dict | None) -> tuple[str, list]:
+    clause, params = owner_scope(user)
+    return ((" WHERE" + clause[4:]) if clause else ""), params
 
 
 # ---------------- schemas ----------------
@@ -141,16 +191,16 @@ def skill_enabled_map() -> dict[str, bool]:
 
 def record_execution(skill_id: str, tool_id: str, inputs: dict, output: str,
                      status: str, provider: str = "", model: str = "",
-                     studio: str = "") -> str:
+                     studio: str = "", owner_id: str | None = None) -> str:
     eid = db.new_id()
     with db.connect() as conn:
         conn.execute(
             "INSERT INTO executions (id, skill_id, tool_id, studio,"
-            " inputs_json, output, status, provider, model, created_at)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            " inputs_json, output, status, provider, model, created_at, owner_id)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (eid, skill_id, tool_id, studio,
              json.dumps(inputs, ensure_ascii=False),
-             output, status, provider, model, db.now()))
+             output, status, provider, model, db.now(), owner_id))
     return eid
 
 
@@ -188,19 +238,34 @@ def model_recommendations(ram_gb: float | None) -> list[dict]:
 class AuthIn(BaseModel):
     username: str = Field(max_length=40)
     password: str = Field(max_length=200)
+    operator_secret: str = Field(default="", max_length=500)
 
 
 @app.get("/api/auth/status")
 def auth_status(request: Request):
-    token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-    return {"auth_enabled": auth.user_count() > 0,
-            "user": auth.user_for_token(token)}
+    user = current_user(request)
+    return {"auth_enabled": settings.is_public or auth.user_count() > 0,
+            "edition": settings.edition,
+            "user": user,
+            "usage": (ai_gateway.usage_status(user["id"])
+                      if settings.is_public and user else None)}
+
+
+@app.get("/api/usage")
+def usage_status(request: Request):
+    user = current_user(request)
+    if not settings.is_public:
+        return {"edition": "local", "usage": None}
+    if not user:
+        raise HTTPException(401, "Silakan masuk terlebih dahulu.")
+    return {"edition": "public", "usage": ai_gateway.usage_status(user["id"])}
 
 
 @app.post("/api/auth/register")
 def auth_register(body: AuthIn):
     try:
-        user = auth.register(body.username.strip(), body.password)
+        user = auth.register(body.username.strip(), body.password,
+                             operator_secret=body.operator_secret)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     return {"user": user, "token": auth.login(body.username.strip(), body.password)}
@@ -248,8 +313,8 @@ def _require_provider_admin(request: Request) -> None:
 @app.get("/api/settings/external-provider")
 def external_provider_status(request: Request):
     status = external_provider.public_status()
-    can_edit = True
-    if auth.user_count() > 0:
+    can_edit = not settings.is_public
+    if not settings.is_public and auth.user_count() > 0:
         token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
         user = auth.user_for_token(token)
         can_edit = bool(user and user.get("role") == "admin")
@@ -309,7 +374,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.52.0",
+            {"app": "ai-creative-ecosystem", "version": "5.56.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -407,6 +472,7 @@ def subtitle_shift(body: SubtitleShiftIn):
 @app.get("/api/health")
 def health():
     return {"status": "ok", "version": app.version,
+            "edition": settings.edition,
             "tools": len(load_catalog()["tools"]), "skills": len(registry.all())}
 
 
@@ -504,11 +570,30 @@ async def readiness():
 
 @app.get("/api/catalog")
 def catalog():
-    return load_catalog()
+    data = load_catalog()
+    counts = {"central_ai": 0, "browser": 0, "media_unavailable": 0}
+    annotated = []
+    for tool in data.get("tools", []):
+        mode = tool.get("execution_mode")
+        readiness = (
+            "media_unavailable" if mode == "media"
+            else "browser" if mode == "local"
+            else "central_ai")
+        counts[readiness] += 1
+        annotated.append({**tool, "public_readiness": readiness})
+    return {
+        **data,
+        "tools": annotated,
+        "public_readiness_counts": {
+            **counts,
+            "public_ready": counts["central_ai"] + counts["browser"],
+            "total": len(annotated),
+        },
+    }
 
 
 @app.post("/api/chat")
-async def home_chat(payload: ChatIn):
+async def home_chat(payload: ChatIn, request: Request):
     """Percakapan Beranda lewat model yang sudah dipilih pengguna.
 
     Konteks dibatasi 12 pesan terakhir oleh skema. Isi percakapan
@@ -537,9 +622,13 @@ async def home_chat(payload: ChatIn):
         raise HTTPException(
             422, "Bahasa percakapan hanya tersedia Bahasa Indonesia dan English.")
 
-    ollama = await providers.ollama_status()
-    external = providers.external_status()
-    ollama_ready = bool(ollama.get("available") and ollama.get("models"))
+    if settings.is_public:
+        ollama_ready = False
+        external = providers.external_status()
+    else:
+        ollama = await providers.ollama_status()
+        external = providers.external_status()
+        ollama_ready = bool(ollama.get("available") and ollama.get("models"))
     if not ollama_ready and not external.get("available"):
         return {
             "ok": False, "code": "no_model", "reply": "",
@@ -577,23 +666,34 @@ async def home_chat(payload: ChatIn):
         f"<transkrip>\n{transcript}\n</transkrip>"
     )
     try:
-        reply, provider, model = await providers.generate(system, user)
+        if settings.is_public:
+            reply, provider, model = await ai_gateway.generate(
+                current_user(request), "home-chat", system, user,
+                language=language)
+        else:
+            reply, provider, model = await providers.generate(system, user)
     except providers.ProviderUnavailable as exc:
         return {
             "ok": False, "code": exc.code or "provider_error", "reply": "",
             "provider": "", "model": "", "service_label": "",
             "external": bool(external.get("available")),
             "message": exc.message,
+            "usage": (ai_gateway.usage_status(current_user(request)["id"])
+                      if settings.is_public and current_user(request) else None),
         }
     is_external = provider == "openai-compatible"
     service_label = (
+        "AI terpusat" if settings.is_public else
         external.get("service_label") or "Layanan internet"
         if is_external else "Ollama lokal")
     return {
         "ok": True, "code": "ok", "reply": reply.strip(),
-        "provider": provider, "model": model,
+        "provider": provider,
+        "model": "" if settings.is_public else model,
         "service_label": service_label, "external": is_external,
         "message": "",
+        "usage": (ai_gateway.usage_status(current_user(request)["id"])
+                  if settings.is_public and current_user(request) else None),
     }
 
 
@@ -757,6 +857,8 @@ def _validate_tool_inputs(tool_id: str, payload: ExecuteRequest) -> None:
         raise HTTPException(422, "Bahasa output hanya tersedia Bahasa Indonesia dan English.")
     if payload.provider and payload.provider not in ("ollama", "openai-compatible"):
         raise HTTPException(422, "Pilihan mesin AI tidak dikenal. Kosongkan saja agar aplikasi memilih otomatis.")
+    if settings.is_public and payload.provider:
+        raise HTTPException(422, "Di edisi publik, AI terpusat dipilih otomatis untukmu.")
     tool = get_tool(tool_id) or {}
     for field in tool.get("inputs", []):
         if field.get("type") == "select" and field.get("options"):
@@ -772,12 +874,16 @@ def preview_prompt(skill_id: str, payload: ExecuteRequest):
     skill = registry.get(skill_id)
     if not skill:
         raise HTTPException(404, "Skill tidak ditemukan.")
+    if settings.is_public:
+        raise HTTPException(
+            403, "Pratinjau prompt internal tidak dibuka di edisi publik.")
     _validate_tool_inputs(str(skill.manifest.get("tool_id", "")), payload)
     system, user = render_prompt(skill, payload.inputs)
     return {"system": system, "user": user}
 
 
-async def execute_skill(skill_id: str, payload: ExecuteRequest) -> dict:
+async def execute_skill(skill_id: str, payload: ExecuteRequest,
+                        user: dict | None = None) -> dict:
     skill = registry.get(skill_id)
     if not skill:
         raise HTTPException(404, "Skill tidak ditemukan.")
@@ -795,22 +901,30 @@ async def execute_skill(skill_id: str, payload: ExecuteRequest) -> dict:
 
     _validate_tool_inputs(tool_id, payload)
     mode = str(skill.manifest.get("execution_mode", "llm"))
+    if settings.is_public and mode == "media":
+        raise HTTPException(
+            409,
+            "Tool media ini belum tersedia di edisi publik; "
+            "worker media publik belum siap.")
 
     def finish(output: str, provider: str, model: str, result_mode: str,
                extra: dict | None = None) -> dict:
-        eid = record_execution(skill_id, tool_id, payload.inputs, output,
-                               "completed", provider, model,
-                               studio=str(skill.manifest.get("studio", "")))
+        eid = record_execution(
+            skill_id, tool_id, payload.inputs, output,
+            "completed", provider, model,
+            studio=str(skill.manifest.get("studio", "")),
+            owner_id=(user or {}).get("id"))
         result = {"execution_id": eid, "output": output, "provider": provider,
                   "model": model, "mode": result_mode}
         if extra:
             result.update(extra)
         if payload.save_to_project:
             tool = get_tool(tool_id) or {}
-            project = create_project(ProjectIn(
+            project = _create_project(ProjectIn(
                 title=payload.project_title or f"{tool.get('name', skill_id)} — {brief[:48]}",
                 studio=str(skill.manifest.get("studio", "")), tool_id=tool_id,
-                content=output, inputs=payload.inputs))
+                content=output, inputs=payload.inputs),
+                owner_id=(user or {}).get("id"))
             result["project_id"] = project["id"]
         return result
 
@@ -850,21 +964,505 @@ async def execute_skill(skill_id: str, payload: ExecuteRequest) -> dict:
         return finish(local_fn(payload.inputs), "local-rule-based", "-", "local")
 
     # 3) LLM via local Ollama (or optional external provider).
-    system, user = render_prompt(skill, payload.inputs)
+    system, user_text = render_prompt(skill, payload.inputs)
+    language = str(payload.inputs.get("language", "Bahasa Indonesia"))
     try:
-        output, provider, model = await providers.generate(
-            system, user, model=payload.model, provider=payload.provider)
+        if settings.is_public:
+            output, provider, model = await ai_gateway.generate(
+                user, f"tool:{tool_id}", system, user_text,
+                language=language)
+            model = ""  # operator model name is not user-facing
+        else:
+            output, provider, model = await providers.generate(
+                system, user_text, model=payload.model,
+                provider=payload.provider)
+    except ai_gateway.QuotaExceeded as exc:
+        record_execution(
+            skill_id, tool_id, payload.inputs, "", "quota-exceeded",
+            studio=str(skill.manifest.get("studio", "")),
+            owner_id=(user or {}).get("id"))
+        raise HTTPException(429, {
+            "detail": exc.message, "code": exc.code,
+            "usage": ai_gateway.usage_status(user["id"]) if user else None,
+            "execution_mode": mode})
     except providers.ProviderUnavailable as exc:
-        record_execution(skill_id, tool_id, payload.inputs, "", "no-model",
-                         studio=str(skill.manifest.get("studio", "")))
-        raise HTTPException(503, {"detail": exc.message,
-                                  "rendered_prompt": {"system": system, "user": user},
-                                  "execution_mode": mode})
+        record_execution(
+            skill_id, tool_id, payload.inputs, "", "no-model",
+            studio=str(skill.manifest.get("studio", "")),
+            owner_id=(user or {}).get("id"))
+        detail = {
+            "detail": exc.message,
+            "execution_mode": mode,
+        }
+        if not settings.is_public:
+            detail["rendered_prompt"] = {"system": system, "user": user_text}
+        raise HTTPException(503, detail)
     return finish(output, provider, model, mode)
 
 @app.post("/api/skills/{skill_id}/execute")
-async def execute(skill_id: str, payload: ExecuteRequest):
-    return await execute_skill(skill_id, payload)
+async def execute(skill_id: str, payload: ExecuteRequest, request: Request):
+    return await execute_skill(skill_id, payload, user=current_user(request))
+
+
+
+# ---------------- Paket Konten Produk (alur inti yang diuji) ----------------
+class ProductProfileIn(BaseModel):
+    name: str = Field(max_length=200)
+    facts: str = Field(default="", max_length=6000)
+    experience: str = Field(default="", max_length=3000)
+    price: str = Field(default="", max_length=120)
+    link: str = Field(default="", max_length=1000)
+    audience: str = Field(default="", max_length=500)
+    platform: str = Field(default="TikTok", max_length=60)
+    tone: str = Field(default="", max_length=300)
+    language: str = Field(default="Bahasa Indonesia", max_length=40)
+
+
+class ProductHooksIn(BaseModel):
+    product_id: str = Field(max_length=80)
+    language: str = Field(default="Bahasa Indonesia", max_length=40)
+    exclude_angles: list[str] = Field(default_factory=list, max_length=20)
+
+
+class ProductPackageGenerateIn(BaseModel):
+    product_id: str = Field(max_length=80)
+    angle: str = Field(max_length=300)
+    hook: str = Field(max_length=500)
+    language: str = Field(default="Bahasa Indonesia", max_length=40)
+
+
+class ProductPackageIn(BaseModel):
+    product_id: str = Field(max_length=80)
+    angle: str = Field(default="", max_length=300)
+    hook: str = Field(default="", max_length=500)
+    package: dict = Field(default_factory=dict)
+    status: str = Field(default="draft", max_length=30)
+    source: str = Field(default="manual", max_length=30)
+    provider: str = Field(default="", max_length=80)
+    model: str = Field(default="", max_length=160)
+    language: str = Field(default="Bahasa Indonesia", max_length=40)
+
+
+class ProductPackageUpdateIn(BaseModel):
+    angle: str | None = Field(default=None, max_length=300)
+    hook: str | None = Field(default=None, max_length=500)
+    package: dict | None = None
+    status: str | None = Field(default=None, max_length=30)
+    language: str = Field(default="Bahasa Indonesia", max_length=40)
+
+
+class ProductClaimCheckIn(BaseModel):
+    product_id: str = Field(max_length=80)
+    package: dict = Field(default_factory=dict)
+    language: str = Field(default="Bahasa Indonesia", max_length=40)
+
+
+class ValidationEventIn(BaseModel):
+    event_type: str = Field(max_length=40)
+    package_id: str | None = Field(default=None, max_length=80)
+    duration_seconds: int | None = Field(default=None, ge=0, le=86400)
+    consent: bool = False
+
+
+def _product_language(language: str) -> str:
+    language = language.strip()
+    if language not in product_content.LANGUAGES:
+        raise HTTPException(
+            422, "Bahasa hanya tersedia Bahasa Indonesia dan English.")
+    return language
+
+
+def _product_row(row) -> dict:
+    data = dict(row)
+    data.pop("owner_id", None)
+    return data
+
+
+def _package_row(row) -> dict:
+    data = dict(row)
+    data.pop("owner_id", None)
+    for source, target in (("package_json", "package"),
+                           ("claim_report_json", "claim_report")):
+        try:
+            data[target] = json.loads(data.pop(source) or "{}")
+        except json.JSONDecodeError:
+            data[target] = {}
+    if settings.is_public:
+        data["model"] = ""
+    return data
+
+
+def _get_product(product_id: str, user: dict | None) -> dict:
+    clause, params = owner_scope(user)
+    with db.connect() as conn:
+        row = conn.execute(
+            f"SELECT * FROM product_profiles WHERE id=?{clause}",
+            [product_id, *params]).fetchone()
+    if not row:
+        raise HTTPException(404, "Produk tidak ditemukan.")
+    return _product_row(row)
+
+
+def _get_package(package_id: str, user: dict | None) -> dict:
+    clause, params = owner_scope(user)
+    with db.connect() as conn:
+        row = conn.execute(
+            f"SELECT * FROM product_packages WHERE id=?{clause}",
+            [package_id, *params]).fetchone()
+    if not row:
+        raise HTTPException(404, "Paket konten tidak ditemukan.")
+    return _package_row(row)
+
+
+async def _product_model_ready() -> bool:
+    if settings.is_public:
+        return bool(providers.external_status().get("available"))
+    ollama = await providers.ollama_status()
+    return bool((ollama.get("available") and ollama.get("models"))
+                or providers.external_status().get("available"))
+
+
+async def _generate_product_text(user: dict | None, feature: str,
+                                 system: str, user_text: str,
+                                 language: str) -> tuple[str, str, str]:
+    if settings.is_public:
+        output, provider, _model = await ai_gateway.generate(
+            user, feature, system, user_text, language=language)
+        return output, provider, ""
+    return await providers.generate(system, user_text)
+
+
+def _no_model_product_response(system: str, user_text: str,
+                               language: str) -> dict:
+    english = language == "English"
+    return {
+        "ok": False,
+        "code": "no_model",
+        "message": (
+            "No AI model is ready yet, so no AI result was invented. "
+            "You can copy the prompt below or continue manually."
+            if english else
+            "Belum ada model AI yang siap, jadi tidak ada hasil AI "
+            "karangan. Kamu bisa menyalin prompt di bawah atau "
+            "melanjutkan secara manual."),
+        "prompt": f"{system}\n\n{user_text}",
+        "provider": "",
+        "model": "",
+    }
+
+
+@app.get("/api/product-content")
+def product_content_home(request: Request):
+    user = current_user(request)
+    clause, params = owner_scope(user)
+    where = (" WHERE" + clause[4:]) if clause else ""
+    with db.connect() as conn:
+        products = conn.execute(
+            f"SELECT * FROM product_profiles{where} "
+            "ORDER BY updated_at DESC", params).fetchall()
+        packages = conn.execute(
+            f"SELECT * FROM product_packages{where} "
+            "ORDER BY updated_at DESC", params).fetchall()
+        events = conn.execute(
+            "SELECT event_type, COUNT(*) AS total, "
+            "AVG(duration_seconds) AS avg_duration "
+            f"FROM validation_events{where} GROUP BY event_type",
+            params).fetchall()
+    return {
+        "products": [_product_row(row) for row in products],
+        "packages": [_package_row(row) for row in packages],
+        "validation_summary": {
+            row["event_type"]: {
+                "total": int(row["total"] or 0),
+                "avg_duration_seconds": (
+                    round(float(row["avg_duration"]), 1)
+                    if row["avg_duration"] is not None else None),
+            } for row in events},
+        "validation_note": (
+            "Pengukuran hanya dicatat bila pengguna menyetujuinya. "
+            "Yang disimpan hanya jenis kejadian dan durasi; isi produk/"
+            "paket tidak masuk analitik dan tidak ada telemetri eksternal."),
+    }
+
+
+@app.post("/api/product-content/products")
+def create_product_profile(payload: ProductProfileIn, request: Request):
+    language = _product_language(payload.language)
+    if not payload.name.strip() or not payload.facts.strip():
+        raise HTTPException(
+            422, "Isi nama produk dan fakta yang kamu ketahui dulu ya.")
+    if payload.platform not in product_content.PLATFORMS:
+        raise HTTPException(422, "Pilih platform dari daftar yang ada.")
+    user = current_user(request)
+    product_id = db.new_id()
+    now = db.now()
+    price = payload.price.strip()
+    with db.connect() as conn:
+        conn.execute(
+            "INSERT INTO product_profiles (id, owner_id, name, facts, "
+            "experience, price, price_recorded_at, link, audience, "
+            "platform, tone, language, created_at, updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (product_id, (user or {}).get("id"), payload.name.strip(),
+             payload.facts.strip(), payload.experience.strip(), price,
+             now if price else "", payload.link.strip(),
+             payload.audience.strip(), payload.platform,
+             payload.tone.strip(), language, now, now))
+    return _get_product(product_id, user)
+
+
+@app.put("/api/product-content/products/{product_id}")
+def update_product_profile(product_id: str, payload: ProductProfileIn,
+                           request: Request):
+    language = _product_language(payload.language)
+    if not payload.name.strip() or not payload.facts.strip():
+        raise HTTPException(
+            422, "Isi nama produk dan fakta yang kamu ketahui dulu ya.")
+    if payload.platform not in product_content.PLATFORMS:
+        raise HTTPException(422, "Pilih platform dari daftar yang ada.")
+    user = current_user(request)
+    existing = _get_product(product_id, user)
+    price = payload.price.strip()
+    recorded = existing.get("price_recorded_at", "")
+    if price and price != existing.get("price", ""):
+        recorded = db.now()
+    if not price:
+        recorded = ""
+    clause, params = owner_scope(user)
+    with db.connect() as conn:
+        conn.execute(
+            "UPDATE product_profiles SET name=?, facts=?, experience=?, "
+            "price=?, price_recorded_at=?, link=?, audience=?, platform=?, "
+            f"tone=?, language=?, updated_at=? WHERE id=?{clause}",
+            (payload.name.strip(), payload.facts.strip(),
+             payload.experience.strip(), price, recorded,
+             payload.link.strip(), payload.audience.strip(),
+             payload.platform, payload.tone.strip(), language, db.now(),
+             product_id, *params))
+    return _get_product(product_id, user)
+
+
+@app.delete("/api/product-content/products/{product_id}")
+def delete_product_profile(product_id: str, request: Request):
+    user = current_user(request)
+    _get_product(product_id, user)
+    clause, params = owner_scope(user)
+    with db.connect() as conn:
+        conn.execute(
+            f"DELETE FROM product_packages WHERE product_id=?{clause}",
+            [product_id, *params])
+        conn.execute(
+            f"DELETE FROM product_profiles WHERE id=?{clause}",
+            [product_id, *params])
+    return {"ok": True}
+
+
+@app.post("/api/product-content/hooks")
+async def product_hooks(payload: ProductHooksIn, request: Request):
+    language = _product_language(payload.language)
+    user = current_user(request)
+    product = _get_product(payload.product_id, user)
+    exclude = [item.strip()[:160] for item in payload.exclude_angles
+               if item.strip()][:20]
+    system, user_text = product_content.hooks_prompt(
+        product, language, exclude)
+    if not await _product_model_ready():
+        return {**_no_model_product_response(system, user_text, language),
+                "options": []}
+    try:
+        output, provider, model = await _generate_product_text(
+            user, "product-content-hooks", system, user_text, language)
+    except ai_gateway.QuotaExceeded as exc:
+        raise HTTPException(429, {
+            "detail": exc.message, "code": exc.code,
+            "usage": ai_gateway.usage_status(user["id"]) if user else None})
+    except providers.ProviderUnavailable as exc:
+        return {**_no_model_product_response(system, user_text, language),
+                "code": exc.code or "provider_unavailable",
+                "message": exc.message, "options": []}
+    try:
+        options = product_content.parse_hooks(output)
+    except (ValueError, json.JSONDecodeError):
+        return {
+            "ok": False, "code": "invalid_model_output", "options": [],
+            "message": (
+                "The model did not return exactly three usable options, "
+                "so nothing was invented. Try again or write your hook manually."
+                if language == "English" else
+                "Model tidak mengembalikan tepat tiga pilihan yang bisa "
+                "dipakai, jadi tidak ada hasil karangan. Coba lagi atau "
+                "tulis hook-mu sendiri."),
+            "prompt": f"{system}\n\n{user_text}",
+            "provider": provider, "model": model,
+        }
+    return {"ok": True, "code": "ok", "options": options,
+            "provider": provider, "model": model, "message": ""}
+
+
+@app.post("/api/product-content/packages/generate")
+async def generate_product_package(payload: ProductPackageGenerateIn,
+                                   request: Request):
+    language = _product_language(payload.language)
+    user = current_user(request)
+    product = _get_product(payload.product_id, user)
+    if not payload.angle.strip() or not payload.hook.strip():
+        raise HTTPException(422, "Pilih atau tulis hook dulu ya.")
+    system, user_text = product_content.package_prompt(
+        product, payload.angle.strip(), payload.hook.strip(), language)
+    manual = product_content.empty_manual_package(language)
+    if not await _product_model_ready():
+        return {**_no_model_product_response(system, user_text, language),
+                "package": manual,
+                "claim_report": product_content.check_claims(
+                    product, manual, language)}
+    try:
+        output, provider, model = await _generate_product_text(
+            user, "product-content-package", system, user_text, language)
+    except ai_gateway.QuotaExceeded as exc:
+        raise HTTPException(429, {
+            "detail": exc.message, "code": exc.code,
+            "usage": ai_gateway.usage_status(user["id"]) if user else None})
+    except providers.ProviderUnavailable as exc:
+        return {**_no_model_product_response(system, user_text, language),
+                "code": exc.code or "provider_unavailable",
+                "message": exc.message, "package": manual,
+                "claim_report": product_content.check_claims(
+                    product, manual, language)}
+    try:
+        package = product_content.parse_package(output)
+    except (ValueError, json.JSONDecodeError):
+        return {
+            "ok": False, "code": "invalid_model_output",
+            "message": (
+                "The model did not return a complete package, so nothing "
+                "was invented. Try again or continue manually."
+                if language == "English" else
+                "Model tidak mengembalikan paket yang lengkap, jadi tidak "
+                "ada hasil karangan. Coba lagi atau lanjutkan manual."),
+            "prompt": f"{system}\n\n{user_text}", "package": manual,
+            "claim_report": product_content.check_claims(
+                product, manual, language),
+            "provider": provider, "model": model,
+        }
+    return {
+        "ok": True, "code": "ok", "package": package,
+        "claim_report": product_content.check_claims(
+            product, package, language),
+        "provider": provider, "model": model, "message": "",
+    }
+
+
+@app.post("/api/product-content/claim-check")
+def product_claim_check(payload: ProductClaimCheckIn, request: Request):
+    language = _product_language(payload.language)
+    product = _get_product(payload.product_id, current_user(request))
+    try:
+        package = product_content.clean_package(payload.package)
+    except ValueError:
+        raise HTTPException(422, "Bentuk paket konten belum benar.")
+    return product_content.check_claims(product, package, language)
+
+
+@app.post("/api/product-content/packages")
+def save_product_package(payload: ProductPackageIn, request: Request):
+    language = _product_language(payload.language)
+    user = current_user(request)
+    product = _get_product(payload.product_id, user)
+    if payload.status not in ("draft", "ready", "posted"):
+        raise HTTPException(422, "Status paket tidak dikenal.")
+    try:
+        package = product_content.clean_package(payload.package)
+    except ValueError:
+        raise HTTPException(422, "Bentuk paket konten belum benar.")
+    report = product_content.check_claims(product, package, language)
+    package_id = db.new_id()
+    now = db.now()
+    with db.connect() as conn:
+        conn.execute(
+            "INSERT INTO product_packages (id, owner_id, product_id, "
+            "angle, hook, package_json, claim_report_json, status, "
+            "posted_at, source, provider, model, created_at, updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (package_id, (user or {}).get("id"), payload.product_id,
+             payload.angle.strip(), payload.hook.strip(),
+             json.dumps(package, ensure_ascii=False),
+             json.dumps(report, ensure_ascii=False), payload.status,
+             now if payload.status == "posted" else "",
+             payload.source.strip()[:30] or "manual",
+             payload.provider.strip()[:80],
+             "" if settings.is_public else payload.model.strip()[:160],
+             now, now))
+    return _get_package(package_id, user)
+
+
+@app.put("/api/product-content/packages/{package_id}")
+def update_product_package(package_id: str,
+                           payload: ProductPackageUpdateIn,
+                           request: Request):
+    language = _product_language(payload.language)
+    user = current_user(request)
+    existing = _get_package(package_id, user)
+    product = _get_product(existing["product_id"], user)
+    package = existing["package"]
+    if payload.package is not None:
+        try:
+            package = product_content.clean_package(payload.package)
+        except ValueError:
+            raise HTTPException(422, "Bentuk paket konten belum benar.")
+    status = payload.status or existing["status"]
+    if status not in ("draft", "ready", "posted"):
+        raise HTTPException(422, "Status paket tidak dikenal.")
+    posted_at = existing.get("posted_at", "")
+    if status == "posted" and not posted_at:
+        posted_at = db.now()
+    if status != "posted":
+        posted_at = ""
+    report = product_content.check_claims(product, package, language)
+    clause, params = owner_scope(user)
+    with db.connect() as conn:
+        conn.execute(
+            "UPDATE product_packages SET angle=?, hook=?, package_json=?, "
+            "claim_report_json=?, status=?, posted_at=?, updated_at=? "
+            f"WHERE id=?{clause}",
+            ((payload.angle if payload.angle is not None
+              else existing["angle"]).strip(),
+             (payload.hook if payload.hook is not None
+              else existing["hook"]).strip(),
+             json.dumps(package, ensure_ascii=False),
+             json.dumps(report, ensure_ascii=False), status, posted_at,
+             db.now(), package_id, *params))
+    return _get_package(package_id, user)
+
+
+@app.delete("/api/product-content/packages/{package_id}")
+def delete_product_package(package_id: str, request: Request):
+    user = current_user(request)
+    _get_package(package_id, user)
+    clause, params = owner_scope(user)
+    with db.connect() as conn:
+        conn.execute(
+            f"DELETE FROM product_packages WHERE id=?{clause}",
+            [package_id, *params])
+    return {"ok": True}
+
+
+@app.post("/api/product-content/validation-events")
+def record_validation_event(payload: ValidationEventIn, request: Request):
+    if not payload.consent:
+        return {"ok": True, "recorded": False,
+                "message": "Tidak dicatat karena pengukuran belum disetujui."}
+    if payload.event_type not in product_content.EVENT_TYPES:
+        raise HTTPException(422, "Jenis kejadian validasi tidak dikenal.")
+    user = current_user(request)
+    if payload.package_id:
+        _get_package(payload.package_id, user)
+    with db.connect() as conn:
+        conn.execute(
+            "INSERT INTO validation_events (id, owner_id, package_id, "
+            "event_type, duration_seconds, created_at) VALUES (?,?,?,?,?,?)",
+            (db.new_id(), (user or {}).get("id"), payload.package_id,
+             payload.event_type, payload.duration_seconds, db.now()))
+    return {"ok": True, "recorded": True}
 
 
 # ---------------- projects ----------------
@@ -878,9 +1476,12 @@ def _clean_tags(tags: list[str]) -> list[str]:
 
 
 @app.get("/api/projects")
-def list_projects(tag: str = ""):
+def list_projects(request: Request, tag: str = ""):
+    where, params = owner_where(current_user(request))
     with db.connect() as conn:
-        rows = conn.execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
+        rows = conn.execute(
+            f"SELECT * FROM projects{where} ORDER BY updated_at DESC",
+            params).fetchall()
     projects = db.rows_to_dicts(rows, ("inputs_json", "tags_json"))
     if tag:
         projects = [p for p in projects if tag.lower() in (p.get("tags") or [])]
@@ -888,55 +1489,71 @@ def list_projects(tag: str = ""):
     return {"projects": projects, "tags": all_tags}
 
 
-@app.post("/api/projects")
-def create_project(payload: ProjectIn):
+def _create_project(payload: ProjectIn, owner_id: str | None = None):
     pid, ts = db.new_id(), db.now()
     with db.connect() as conn:
         conn.execute(
             "INSERT INTO projects (id, title, studio, tool_id, content, inputs_json,"
-            " created_at, updated_at, tags_json) VALUES (?,?,?,?,?,?,?,?,?)",
+            " created_at, updated_at, tags_json, owner_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
             (pid, payload.title, payload.studio, payload.tool_id, payload.content,
              json.dumps(payload.inputs, ensure_ascii=False), ts, ts,
-             json.dumps(_clean_tags(payload.tags), ensure_ascii=False)))
+             json.dumps(_clean_tags(payload.tags), ensure_ascii=False), owner_id))
     return {"id": pid, "title": payload.title, "created_at": ts}
 
 
-@app.get("/api/projects/{project_id}")
-def get_project(project_id: str):
+@app.post("/api/projects")
+def create_project(payload: ProjectIn, request: Request):
+    user = current_user(request)
+    return _create_project(payload, owner_id=(user or {}).get("id"))
+
+
+def _get_project(project_id: str, user: dict | None):
+    clause, params = owner_scope(user)
     with db.connect() as conn:
-        row = conn.execute("SELECT * FROM projects WHERE id=?", (project_id,)).fetchone()
+        row = conn.execute(
+            f"SELECT * FROM projects WHERE id=?{clause}",
+            [project_id, *params]).fetchone()
     if not row:
         raise HTTPException(404, "Proyek tidak ditemukan.")
     return db.rows_to_dicts([row], ("inputs_json", "tags_json"))[0]
 
 
+@app.get("/api/projects/{project_id}")
+def get_project(project_id: str, request: Request):
+    return _get_project(project_id, current_user(request))
+
+
 @app.put("/api/projects/{project_id}")
-def update_project(project_id: str, payload: ProjectIn):
+def update_project(project_id: str, payload: ProjectIn, request: Request):
+    clause, params = owner_scope(current_user(request))
     with db.connect() as conn:
         cur = conn.execute(
             "UPDATE projects SET title=?, studio=?, tool_id=?, content=?, inputs_json=?, "
-            "tags_json=?, updated_at=? WHERE id=?",
+            f"tags_json=?, updated_at=? WHERE id=?{clause}",
             (payload.title, payload.studio, payload.tool_id, payload.content,
              json.dumps(payload.inputs, ensure_ascii=False),
              json.dumps(_clean_tags(payload.tags), ensure_ascii=False),
-             db.now(), project_id))
+             db.now(), project_id, *params))
     if cur.rowcount == 0:
         raise HTTPException(404, "Proyek tidak ditemukan.")
     return {"id": project_id, "updated": True}
 
 
 @app.delete("/api/projects/{project_id}")
-def delete_project(project_id: str):
+def delete_project(project_id: str, request: Request):
+    clause, params = owner_scope(current_user(request))
     with db.connect() as conn:
-        cur = conn.execute("DELETE FROM projects WHERE id=?", (project_id,))
+        cur = conn.execute(
+            f"DELETE FROM projects WHERE id=?{clause}",
+            [project_id, *params])
     if cur.rowcount == 0:
         raise HTTPException(404, "Proyek tidak ditemukan.")
     return {"deleted": project_id}
 
 
 @app.get("/api/projects/{project_id}/export")
-def export_project(project_id: str, format: str = "md"):
-    project = get_project(project_id)
+def export_project(project_id: str, request: Request, format: str = "md"):
+    project = _get_project(project_id, current_user(request))
     safe = re.sub(r"[^A-Za-z0-9_-]+", "-", project["title"])[:60] or "project"
     if format == "json":
         return JSONResponse(project, headers={
@@ -968,7 +1585,7 @@ def _execution_studio(row, studio_ids: set, tool_studios: dict) -> str:
     return tool_studios.get(row["tool_id"], "unknown")
 
 
-def _history_index(conn):
+def _history_index(conn, user: dict | None = None):
     """Indeks ringan SELURUH riwayat (bukan hanya 1.000 terbaru):
     hitungan per studio dan saringan/pencarian harus tetap akurat
     berapa pun banyaknya riwayat. Output tidak ikut dimuat kecuali
@@ -979,9 +1596,10 @@ def _history_index(conn):
     tool_names = {t["id"]: t["name"].lower() for t in catalog["tools"]}
     studio_names = {s["id"]: s["name"].lower()
                     for s in catalog["studios"]}
+    where, params = owner_where(user)
     rows = conn.execute(
-        "SELECT id, skill_id, tool_id, studio FROM executions "
-        "ORDER BY created_at DESC, rowid DESC").fetchall()
+        "SELECT id, skill_id, tool_id, studio FROM executions"
+        f"{where} ORDER BY created_at DESC, rowid DESC", params).fetchall()
     counts: dict[str, int] = {}
     entries = []
     for row in rows:
@@ -992,16 +1610,18 @@ def _history_index(conn):
     return entries, counts, tool_names, studio_names
 
 
-def _history_matching_ids(conn, studio: str, q: str) -> tuple[list, dict]:
-    entries, counts, tool_names, studio_names = _history_index(conn)
+def _history_matching_ids(conn, studio: str, q: str,
+                          user: dict | None = None) -> tuple[list, dict]:
+    entries, counts, tool_names, studio_names = _history_index(conn, user)
     needle = q.strip().lower()
     output_ids = None
     if needle:
         like = "%" + needle.replace("\\", "\\\\").replace(
             "%", "\\%").replace("_", "\\_") + "%"
+        clause, owner_params = owner_scope(user)
         output_ids = {r[0] for r in conn.execute(
             "SELECT id FROM executions WHERE lower(output) LIKE ? "
-            "ESCAPE '\\'", (like,))}
+            f"ESCAPE '\\'{clause}", (like, *owner_params))}
     matched = []
     for eid, entry_studio, tool_id, skill_id in entries:
         if studio and studio != "all" and entry_studio != studio:
@@ -1018,7 +1638,7 @@ def _history_matching_ids(conn, studio: str, q: str) -> tuple[list, dict]:
 
 
 @app.get("/api/executions")
-def list_executions(limit: int = 50, offset: int = 0,
+def list_executions(request: Request, limit: int = 50, offset: int = 0,
                     studio: str = "", q: str = ""):
     """Daftar riwayat terbaru yang cocok dengan saringan studio dan
     pencarian (maks. 1.000 baris per permintaan; offset untuk memuat
@@ -1027,16 +1647,18 @@ def list_executions(limit: int = 50, offset: int = 0,
     studio dari SELURUH riwayat — akurat melebihi 1.000 riwayat
     terbaru, dan semua riwayat terjangkau bertahap."""
     with db.connect() as conn:
-        matched_ids, counts = _history_matching_ids(conn, studio, q)
+        matched_ids, counts = _history_matching_ids(
+            conn, studio, q, current_user(request))
         total = sum(counts.values())
         start = max(0, offset)
         page_ids = matched_ids[start:start + max(1, min(limit, 1000))]
         rows_by_id = {}
         if page_ids:
             marks = ",".join("?" for _ in page_ids)
+            clause, owner_params = owner_scope(current_user(request))
             rows_by_id = {r["id"]: r for r in conn.execute(
-                f"SELECT * FROM executions WHERE id IN ({marks})",
-                page_ids)}
+                f"SELECT * FROM executions WHERE id IN ({marks}){clause}",
+                [*page_ids, *owner_params])}
         rows = [rows_by_id[i] for i in page_ids if i in rows_by_id]
     return {"executions": db.rows_to_dicts(rows, ("inputs_json",)),
             "total": total, "matched": len(matched_ids),
@@ -1057,7 +1679,7 @@ PATTERN_SKIPPED_TOOL_IDS = {
 
 
 @app.get("/api/executions/patterns")
-def execution_patterns():
+def execution_patterns(request: Request):
     """Pola urutan tool dari riwayat sendiri (v5.43.0, "Belajar dari
     caramu"): transisi A→B yang berulang di hari berbeda, dihitung
     aturan tetap (bukan AI) hanya dari nama tool + urutannya.
@@ -1080,10 +1702,12 @@ def execution_patterns():
     catalog_ids = {t["id"] for t in load_catalog()["tools"]}
     cutoff = datetime.now(timezone.utc) - timedelta(days=90)
     with db.connect() as conn:
+        clause, owner_params = owner_scope(current_user(request))
         rows = conn.execute(
             "SELECT tool_id, status, provider, created_at FROM executions "
-            "WHERE status='completed' "
-            "ORDER BY created_at DESC, rowid DESC LIMIT 200").fetchall()
+            f"WHERE status='completed'{clause} "
+            "ORDER BY created_at DESC, rowid DESC LIMIT 200",
+            owner_params).fetchall()
     sequence: list[tuple[str, datetime]] = []
     for row in reversed(rows):  # kronologis: lama → baru
         tool_id = row["tool_id"] or ""
@@ -1138,7 +1762,7 @@ class ExecutionsDeleteIn(BaseModel):
 
 
 @app.post("/api/executions/delete")
-def delete_executions(payload: ExecutionsDeleteIn):
+def delete_executions(payload: ExecutionsDeleteIn, request: Request):
     """Hapus riwayat terpilih (ids) atau semuanya (all) sekaligus.
 
     Antarmuka wajib meminta konfirmasi berbahasa awam yang menyebut
@@ -1157,14 +1781,17 @@ def delete_executions(payload: ExecutionsDeleteIn):
         raise HTTPException(
             422, "Belum ada riwayat yang dipilih untuk dihapus. "
                  "Centang dulu riwayatnya, ya.")
+    user = current_user(request)
+    clause, owner_params = owner_scope(user)
     with db.connect() as conn:
         if payload.all:
-            cur = conn.execute("DELETE FROM executions")
+            where, where_params = owner_where(user)
+            cur = conn.execute(f"DELETE FROM executions{where}", where_params)
             deleted = cur.rowcount
         else:
             if filtered:
                 ids, _ = _history_matching_ids(
-                    conn, payload.studio.strip(), payload.q)
+                    conn, payload.studio.strip(), payload.q, user)
             deleted = 0
             # Hapus per kelompok agar jumlahnya tidak dibatasi
             # batas parameter SQLite.
@@ -1172,16 +1799,21 @@ def delete_executions(payload: ExecutionsDeleteIn):
                 chunk = ids[start:start + 500]
                 marks = ",".join("?" for _ in chunk)
                 cur = conn.execute(
-                    f"DELETE FROM executions WHERE id IN ({marks})",
-                    chunk)
+                    f"DELETE FROM executions WHERE id IN ({marks}){clause}",
+                    [*chunk, *owner_params])
                 deleted += cur.rowcount
     return {"deleted": deleted}
 
 
 @app.delete("/api/executions/{execution_id}")
-def delete_execution(execution_id: str):
+def delete_execution(execution_id: str, request: Request):
+    clause, params = owner_scope(current_user(request))
     with db.connect() as conn:
-        conn.execute("DELETE FROM executions WHERE id=?", (execution_id,))
+        cur = conn.execute(
+            f"DELETE FROM executions WHERE id=?{clause}",
+            [execution_id, *params])
+    if settings.is_public and cur.rowcount == 0:
+        raise HTTPException(404, "Riwayat tidak ditemukan.")
     return {"deleted": execution_id}
 
 
@@ -1248,30 +1880,55 @@ def workflow_templates():
 
 
 @app.get("/api/workflows")
-def list_workflows():
+def list_workflows(request: Request):
+    where, params = owner_where(current_user(request))
     with db.connect() as conn:
-        rows = conn.execute("SELECT * FROM workflows ORDER BY updated_at DESC").fetchall()
+        rows = conn.execute(
+            f"SELECT * FROM workflows{where} ORDER BY updated_at DESC",
+            params).fetchall()
     return {"workflows": db.rows_to_dicts(rows, ("steps_json",))}
 
 
 @app.post("/api/workflows")
-def create_workflow(payload: WorkflowIn):
+def create_workflow(payload: WorkflowIn, request: Request):
     if not payload.steps:
         raise HTTPException(422, "Workflow butuh minimal satu langkah.")
     for step in payload.steps:
-        if not registry.get(str(step.get("skill_id", ""))):
+        step_skill = registry.get(str(step.get("skill_id", "")))
+        if not step_skill:
             raise HTTPException(422, f"Skill tidak dikenal: {step.get('skill_id')}")
+        if settings.is_public and str(
+                step_skill.manifest.get("execution_mode", "llm")) == "media":
+            raise HTTPException(
+                409,
+                "Workflow publik belum bisa memakai tool media; "
+                "worker media publik belum siap.")
     wid, ts = db.new_id(), db.now()
     with db.connect() as conn:
-        conn.execute("INSERT INTO workflows VALUES (?,?,?,?,?)",
-                     (wid, payload.name, json.dumps(payload.steps, ensure_ascii=False), ts, ts))
+        user = current_user(request)
+        conn.execute(
+            "INSERT INTO workflows (id, name, steps_json, created_at, "
+            "updated_at, owner_id) VALUES (?,?,?,?,?,?)",
+            (wid, payload.name, json.dumps(payload.steps, ensure_ascii=False),
+             ts, ts, (user or {}).get("id")))
     return {"id": wid, "name": payload.name}
 
 
 @app.delete("/api/workflows/{workflow_id}")
-def delete_workflow(workflow_id: str):
+def delete_workflow(workflow_id: str, request: Request):
+    clause, params = owner_scope(current_user(request))
     with db.connect() as conn:
-        conn.execute("DELETE FROM workflows WHERE id=?", (workflow_id,))
+        cur = conn.execute(
+            f"DELETE FROM workflows WHERE id=?{clause}",
+            [workflow_id, *params])
+        if cur.rowcount:
+            # Jadwal milik workflow yang sama tidak boleh tertinggal
+            # dan berjalan untuk pemilik lain.
+            conn.execute(
+                f"DELETE FROM schedules WHERE workflow_id=?{clause}",
+                [workflow_id, *params])
+    if settings.is_public and cur.rowcount == 0:
+        raise HTTPException(404, "Workflow tidak ditemukan.")
     return {"deleted": workflow_id}
 
 
@@ -1281,54 +1938,70 @@ class WorkflowRunRequest(ExecuteRequest):
 
 
 async def _run_step(step: dict, inputs: dict, payload: ExecuteRequest,
-                    index: int, retries: int) -> dict:
+                    index: int, retries: int,
+                    user: dict | None = None) -> dict:
     """Run one workflow step with bounded retries on transient failures.
     Validation/permission errors (403/422) are never retried."""
     attempt = 0
     while True:
         attempt += 1
         try:
-            result = await execute_skill(step["skill_id"], ExecuteRequest(
-                inputs=inputs, provider=payload.provider, model=payload.model))
+            result = await execute_skill(
+                step["skill_id"], ExecuteRequest(
+                    inputs=inputs, provider=payload.provider,
+                    model=payload.model), user=user)
             return {"step": index + 1, "skill_id": step["skill_id"],
                     "status": "completed", "output": result["output"],
                     "provider": result["provider"], "model": result["model"],
                     "attempts": attempt}
         except HTTPException as exc:
-            if exc.status_code in (403, 404, 422) or attempt > retries:
+            if exc.status_code in (403, 404, 422, 429) or attempt > retries:
                 return {"step": index + 1, "skill_id": step["skill_id"],
                         "status": "failed", "error": exc.detail, "attempts": attempt}
             await asyncio.sleep(min(2 ** attempt, 8))
 
 
-@app.post("/api/workflows/{workflow_id}/run")
-async def run_workflow(workflow_id: str, payload: WorkflowRunRequest):
+async def _run_workflow(workflow_id: str, payload: WorkflowRunRequest,
+                        user: dict | None = None):
     """Multi-agent run. Sequential: each step's output becomes the next
     step's brief. Parallel: every step receives the same brief and runs
     concurrently (independent agents, e.g. hook + caption + hashtag)."""
     if payload.mode not in ("sequential", "parallel"):
         raise HTTPException(422, "mode harus 'sequential' atau 'parallel'.")
     retries = max(0, min(payload.retries, 3))
+    effective_user = user
+    clause, params = owner_scope(effective_user)
     with db.connect() as conn:
-        row = conn.execute("SELECT * FROM workflows WHERE id=?", (workflow_id,)).fetchone()
+        row = conn.execute(
+            f"SELECT * FROM workflows WHERE id=?{clause}",
+            [workflow_id, *params]).fetchone()
     if not row:
         raise HTTPException(404, "Workflow tidak ditemukan.")
     steps = json.loads(row["steps_json"])
     if payload.mode == "parallel":
         results = list(await asyncio.gather(*[
-            _run_step(step, dict(payload.inputs), payload, i, retries)
+            _run_step(step, dict(payload.inputs), payload, i, retries,
+                      user=effective_user)
             for i, step in enumerate(steps)]))
         return {"workflow_id": workflow_id, "name": row["name"],
                 "mode": "parallel", "results": results}
     inputs, results = dict(payload.inputs), []
     for index, step in enumerate(steps):
-        result = await _run_step(step, inputs, payload, index, retries)
+        result = await _run_step(
+            step, inputs, payload, index, retries, user=effective_user)
         results.append(result)
         if result["status"] == "failed":
             break
         inputs = {**inputs, "brief": result["output"][:8000]}
     return {"workflow_id": workflow_id, "name": row["name"],
             "mode": "sequential", "results": results}
+
+@app.post("/api/workflows/{workflow_id}/run")
+async def run_workflow(workflow_id: str, payload: WorkflowRunRequest,
+                       request: Request):
+    return await _run_workflow(
+        workflow_id, payload, user=current_user(request))
+
 
 # ---------------- scheduled workflow queue ----------------
 with db.connect() as _conn:
@@ -1350,56 +2023,70 @@ class ScheduleIn(BaseModel):
 
 def _schedule_dict(row) -> dict:
     d = dict(row)
+    d.pop("owner_id", None)
     d["inputs"] = json.loads(d.pop("inputs_json") or "{}")
     d["enabled"] = bool(d["enabled"])
     return d
 
 
 @app.get("/api/schedules")
-def list_schedules():
+def list_schedules(request: Request):
+    where, params = owner_where(current_user(request))
     with db.connect() as conn:
         rows = conn.execute(
-            "SELECT * FROM schedules ORDER BY created_at").fetchall()
+            f"SELECT * FROM schedules{where} ORDER BY created_at",
+            params).fetchall()
     return {"schedules": [_schedule_dict(r) for r in rows]}
 
 
 @app.post("/api/schedules")
-def create_schedule(body: ScheduleIn):
+def create_schedule(body: ScheduleIn, request: Request):
     from datetime import datetime, timedelta, timezone
+    user = current_user(request)
+    clause, params = owner_scope(user)
     with db.connect() as conn:
-        wf = conn.execute("SELECT id FROM workflows WHERE id=?",
-                          (body.workflow_id,)).fetchone()
+        wf = conn.execute(
+            f"SELECT id FROM workflows WHERE id=?{clause}",
+            [body.workflow_id, *params]).fetchone()
         if not wf:
             raise HTTPException(404, "Workflow tidak ditemukan.")
         sid = db.new_id()
         next_run = (datetime.now(timezone.utc)
                     + timedelta(minutes=body.interval_minutes)).isoformat()
         conn.execute(
-            "INSERT INTO schedules VALUES (?,?,?,?,1,?,'','',?)",
+            "INSERT INTO schedules (id, workflow_id, interval_minutes, "
+            "inputs_json, enabled, next_run_at, last_run_at, last_status, "
+            "created_at, owner_id) VALUES (?,?,?,?,1,?,'','',?,?)",
             (sid, body.workflow_id, body.interval_minutes,
-             json.dumps(body.inputs), next_run, db.now()))
+             json.dumps(body.inputs), next_run, db.now(),
+             (user or {}).get("id")))
         row = conn.execute("SELECT * FROM schedules WHERE id=?",
                            (sid,)).fetchone()
     return _schedule_dict(row)
 
 
 @app.post("/api/schedules/{schedule_id}/toggle")
-def toggle_schedule(schedule_id: str):
+def toggle_schedule(schedule_id: str, request: Request):
+    clause, params = owner_scope(current_user(request))
     with db.connect() as conn:
         cur = conn.execute(
-            "UPDATE schedules SET enabled=1-enabled WHERE id=?",
-            (schedule_id,))
+            f"UPDATE schedules SET enabled=1-enabled WHERE id=?{clause}",
+            [schedule_id, *params])
         if cur.rowcount == 0:
             raise HTTPException(404, "Jadwal tidak ditemukan.")
-        row = conn.execute("SELECT * FROM schedules WHERE id=?",
-                           (schedule_id,)).fetchone()
+        row = conn.execute(
+            f"SELECT * FROM schedules WHERE id=?{clause}",
+            [schedule_id, *params]).fetchone()
     return _schedule_dict(row)
 
 
 @app.delete("/api/schedules/{schedule_id}")
-def delete_schedule(schedule_id: str):
+def delete_schedule(schedule_id: str, request: Request):
+    clause, params = owner_scope(current_user(request))
     with db.connect() as conn:
-        cur = conn.execute("DELETE FROM schedules WHERE id=?", (schedule_id,))
+        cur = conn.execute(
+            f"DELETE FROM schedules WHERE id=?{clause}",
+            [schedule_id, *params])
     if cur.rowcount == 0:
         raise HTTPException(404, "Jadwal tidak ditemukan.")
     return {"ok": True}
@@ -1418,10 +2105,14 @@ async def _run_due_schedules() -> int:
     for row in due:
         status = "ok"
         try:
-            result = await run_workflow(
+            schedule_user = None
+            if row["owner_id"]:
+                schedule_user = {"id": row["owner_id"], "role": "user"}
+            result = await _run_workflow(
                 row["workflow_id"],
                 WorkflowRunRequest(
-                    inputs=json.loads(row["inputs_json"] or "{}")))
+                    inputs=json.loads(row["inputs_json"] or "{}")),
+                user=schedule_user)
             if any(r["status"] == "failed" for r in result["results"]):
                 status = "failed"
         except Exception as exc:  # keep the queue alive on any failure

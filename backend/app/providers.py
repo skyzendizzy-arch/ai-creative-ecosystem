@@ -255,17 +255,34 @@ async def _chat_external(cfg: dict, system: str, user: str,
 
 
 async def _generate_external(system: str, user: str,
-                             model: str) -> tuple[str, str, str] | None:
+                             model: str,
+                             max_output_tokens: int | None = None) -> tuple[str, str, str] | None:
     cfg = external_provider.effective_config()
     if cfg is None:
         return None
-    text = await _chat_external(cfg, system, user, model=model)
-    return text, "openai-compatible", model or cfg["model"]
+    # Public users cannot choose the operator's model.
+    chosen_model = cfg["model"] if settings.is_public else model
+    text = await _chat_external(
+        cfg, system, user, model=chosen_model,
+        max_tokens=max_output_tokens)
+    return text, "openai-compatible", chosen_model or cfg["model"]
 
 
 async def generate(system: str, user: str, model: str = "",
-                   provider: str = "") -> tuple[str, str, str]:
+                   provider: str = "",
+                   max_output_tokens: int | None = None) -> tuple[str, str, str]:
     """Return (text, provider, model) or raise ProviderUnavailable."""
+    if settings.is_public:
+        # The public gateway is the only caller allowed to reach this
+        # branch in normal routes; even here, never fall back to a
+        # user's Ollama or a Settings-page key.
+        result = await _generate_external(
+            system, user, "", max_output_tokens=max_output_tokens)
+        if result:
+            return result
+        raise ProviderUnavailable(
+            "AI terpusat belum siap. Coba lagi nanti ya.",
+            code="not_configured")
     if provider == "ollama":
         result = await _generate_ollama(system, user, model)
         if result:
@@ -275,7 +292,8 @@ async def generate(system: str, user: str, model: str = "",
             ". Pasang dari https://ollama.com lalu jalankan misalnya: "
             "ollama pull llama3.1:8b (atau model yang lebih kecil untuk RAM terbatas).")
     if provider == "openai-compatible":
-        result = await _generate_external(system, user, model)
+        result = await _generate_external(
+            system, user, model, max_output_tokens=max_output_tokens)
         if result:
             return result
         raise ProviderUnavailable(
@@ -286,7 +304,9 @@ async def generate(system: str, user: str, model: str = "",
     order = ("external", "ollama") if cfg and cfg["prefer_external"] \
         else ("ollama", "external")
     for which in order:
-        result = await (_generate_external(system, user, model)
+        result = await (_generate_external(
+                            system, user, model,
+                            max_output_tokens=max_output_tokens)
                         if which == "external"
                         else _generate_ollama(system, user, model))
         if result:

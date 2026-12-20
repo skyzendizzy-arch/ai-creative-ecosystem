@@ -52,10 +52,11 @@ function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-export function HomeChat({ go, tools, studios }: {
+export function HomeChat({ go, tools, studios, edition = 'local' }: {
   go: (target: ChatTarget) => void;
   tools: Tool[];
   studios: Studio[];
+  edition?: 'local' | 'public';
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(loadMessages);
   const [draft, setDraft] = useState('');
@@ -79,6 +80,10 @@ export function HomeChat({ go, tools, studios }: {
   }, [messages, sending]);
 
   useEffect(() => {
+    if (edition === 'public') {
+      setStatus(L('Siap membantu dengan AI terpusat dan tool browser. Tool media belum tersedia di edisi publik.'));
+      return;
+    }
     api<{
       ollama: { available?: boolean; models?: string[] };
       external: { available?: boolean; service_label?: string; models?: string[] };
@@ -97,13 +102,19 @@ export function HomeChat({ go, tools, studios }: {
     }).catch(() => {
       setStatus(L('Mesin aplikasi belum menyala — aku tetap bisa mencarikan tool dengan aturan tetap.'));
     });
-  }, []);
+  }, [edition]);
 
-  const examples = currentLang() === 'en'
-    ? ['I want to sell on TikTok', 'make a birthday song for my partner',
-       'cut my long video into clips', 'help me please']
-    : ['aku mau jualan di tiktok', 'pengen bikin lagu buat ultah pacar',
-       'vidio panjangku mau dipotong jadi klip', 'bantuin dong'];
+  const examples = edition === 'public'
+    ? (currentLang() === 'en'
+        ? ['I want to sell on TikTok', 'make hashtags for a coffee shop',
+           'pastel blue color palette', 'help me please']
+        : ['aku mau jualan di tiktok', 'bikinin hasteg buat jualan kopi',
+           'palet warna biru pastel', 'bantuin dong'])
+    : (currentLang() === 'en'
+        ? ['I want to sell on TikTok', 'make a birthday song for my partner',
+           'cut my long video into clips', 'help me please']
+        : ['aku mau jualan di tiktok', 'pengen bikin lagu buat ultah pacar',
+           'vidio panjangku mau dipotong jadi klip', 'bantuin dong']);
 
   const send = async (rawText: string) => {
     const text = rawText.trim();
@@ -120,8 +131,10 @@ export function HomeChat({ go, tools, studios }: {
     const ids = new Set(tools.map((tool) => tool.id));
     const groups = suggestToolGroups(text, ids);
     const clarify = clarifyNeed(text, ids);
-    const docQa = wantsDocQa(text);
-    const externalProvider = wantsExternalProvider(text);
+    const docQa = edition !== 'public' && wantsDocQa(text);
+    const externalProvider = edition !== 'public' && wantsExternalProvider(text);
+    const mediaNeed = edition === 'public'
+      && /subtitle|subtitel|potong.*(video|vidio)|(video|vidio).*klip|hapus latar|transkripsi|kompres.*(video|vidio)|smart crop/i.test(text);
     const suggestionGroups = groups.map((group) => ({
       label: group.label,
       suggestions: group.suggestions.slice(0, 2).map((s) => ({
@@ -150,11 +163,13 @@ export function HomeChat({ go, tools, studios }: {
         assistant = {
           id: newId(), role: 'assistant', text: response.reply.trim(),
           source: 'model',
-          providerLabel: response.external
-            ? Lf('Dijawab {0} · {1}. Pesanmu dikirim ke layanan internet itu.',
-                response.service_label, response.model)
-            : Lf('Dijawab {0} · {1} di perangkat ini.',
-                response.service_label, response.model),
+          providerLabel: edition === 'public'
+            ? L('Dijawab AI terpusat. Pesanmu diproses server dan penyedia model.')
+            : response.external
+              ? Lf('Dijawab {0} · {1}. Pesanmu dikirim ke layanan internet itu.',
+                  response.service_label, response.model)
+              : Lf('Dijawab {0} · {1} di perangkat ini.',
+                  response.service_label, response.model),
           suggestions, suggestionGroups, choices: clarify?.choices, actions,
           createdAt: Date.now(),
         };
@@ -167,6 +182,8 @@ export function HomeChat({ go, tools, studios }: {
       let textReply: string;
       if (clarify) {
         textReply = L('Biar sarannya pas, kamu mau yang mana? Klik salah satu pilihan di bawah, atau ceritakan sedikit lagi kebutuhanmu.');
+      } else if (mediaNeed && suggestions.length === 0) {
+        textReply = L('Tool media untuk kebutuhan itu belum tersedia di edisi publik karena worker media publik belum siap. Aku tidak akan mengarang hasilnya; untuk sekarang kamu bisa memakai tool AI terpusat atau tool browser yang siap.');
       } else if (docQa) {
         textReply = L('Kamu bisa membuka Tanya Dokumenku, mengunggah PDF/Word/teks/Markdown milikmu, lalu menanyakan isinya. Potongan dokumen tidak dikirim ke layanan internet.');
       } else if (externalProvider) {
@@ -181,7 +198,7 @@ export function HomeChat({ go, tools, studios }: {
         source: 'rule',
         providerLabel: L('Saran aturan tetap, bukan AI — tidak ada yang dikarang.'),
         suggestions, suggestionGroups, choices: clarify?.choices,
-        actions: actions.length ? actions : ['settings', 'models', 'docs'],
+        actions: actions.length ? actions : edition === 'public' ? ['docs'] : ['settings', 'models', 'docs'],
         createdAt: Date.now(),
       };
     }
@@ -247,7 +264,7 @@ export function HomeChat({ go, tools, studios }: {
           <div className="home-chat-empty">
             <span className="home-chat-avatar" aria-hidden="true">✦</span>
             <h3>{L('Ceritakan kebutuhanmu dengan kata-katamu sendiri')}</h3>
-            <p>{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Aku bantu menjawab atau mencarikan tool yang tepat dari 97 tools.')}</p>
+            <p>{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Aku bantu menjawab atau mencarikan tool yang tepat.')}</p>
             <div className="filters home-chat-examples">
               {examples.map((example) => (
                 <button key={example} className="chip" disabled={sending}
@@ -312,7 +329,7 @@ export function HomeChat({ go, tools, studios }: {
               ))}
               {message.actions && message.actions.length > 0 && (
                 <div className="actions wrap chat-actions">
-                  {message.actions.map(actionButton)}
+                  {message.actions.filter((action) => edition !== 'public' || action === 'docs').map(actionButton)}
                 </div>
               )}
             </div>

@@ -74,14 +74,23 @@ def _env_config() -> dict | None:
 
 
 def effective_config() -> dict | None:
-    """The provider config actually used: environment first, then the
-    Settings-page save. Internal only — contains the key."""
+    """The provider config actually used. Internal only — contains key.
+
+    Local edition: environment first, then the Settings-page save.
+    Public edition: server environment only.  A Settings-page file is
+    never trusted for the central provider, even if an old local data
+    folder is reused.
+    """
+    if settings.is_public:
+        return _env_config()
     return _env_config() or _read_saved()
 
 
 def config_source() -> str:
     if _env_config():
         return "environment"
+    if settings.is_public:
+        return "none"
     if _read_saved():
         return "settings"
     return "none"
@@ -91,7 +100,24 @@ def public_status() -> dict:
     """Status safe to send to the frontend: never contains the key."""
     cfg = effective_config()
     source = config_source()
-    saved = _read_saved()
+    saved = None if settings.is_public else _read_saved()
+    if settings.is_public:
+        # Ordinary public users only need to know the central AI is
+        # operator-managed.  Do not expose its endpoint or model name.
+        return {
+            "configured": cfg is not None,
+            "source": source,
+            "service": "",
+            "service_label": "AI terpusat" if cfg else "",
+            "base_url": "",
+            "model": "",
+            "key_installed": bool(cfg and cfg["api_key"]),
+            "key_masked": "",
+            "prefer_external": True,
+            "saved_in_settings": False,
+            "gemini_base_url": "",
+            "gemini_default_model": "",
+        }
     return {
         "configured": cfg is not None,
         "source": source,

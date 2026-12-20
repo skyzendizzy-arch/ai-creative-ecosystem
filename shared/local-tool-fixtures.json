@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "description": "Fixture kesetaraan executor aturan tetap backend Python dan browser TypeScript. Expected adalah output persis.",
+  "cases": [
+    {
+      "id": "hashtag-id-santai",
+      "tool_id": "creator-hashtag-generator",
+      "inputs": {
+        "brief": "bikinin hasteg buat jualan kopi rumahan yg lucu2 dong",
+        "audience": "pemula",
+        "language": "Bahasa Indonesia"
+      },
+      "expected": "## Hashtag utama (luas)\n#jualan #kopi #rumahan #lucu\n\n## Hashtag niche & komunitas\n#jualantips #jualanindonesia #kopitips #kopiindonesia #rumahantips #rumahanindonesia #lucutips #lucuindonesia\n\n## Kombinasi kata kunci\n#jualanKopi #rumahanLucu\n\n## Rekomendasi jumlah\n- TikTok: 3-5 hashtag paling relevan\n- Instagram: 5-10 hashtag campuran luas + niche\n- YouTube Shorts: 3 hashtag di judul/deskripsi\n\n_Dihasilkan lokal di perangkatmu dengan aturan tetap (rule-based), bukan model AI._ Periksa relevansi tiap hashtag sebelum posting."
+    },
+    {
+      "id": "hashtag-en",
+      "tool_id": "creator-hashtag-generator",
+      "inputs": {
+        "brief": "small coffee shop for remote workers",
+        "language": "English"
+      },
+      "expected": "## Main hashtags (broad)\n#small #coffee #shop #remote #workers\n\n## Niche & community hashtags\n#smalltips #smallcommunity #coffeetips #coffeecommunity #shoptips #shopcommunity #remotetips #remotecommunity\n\n## Keyword combinations\n#smallCoffee #shopRemote\n\n## How many to use\n- TikTok: 3-5 most relevant hashtags\n- Instagram: 5-10 mixed broad + niche hashtags\n- YouTube Shorts: 3 hashtags in the title/description\n\n_Generated locally on your device with fixed rules (rule-based), not an AI model._ Check each hashtag before posting."
+    },
+    {
+      "id": "palette-id-awam",
+      "tool_id": "design-color-palette-generator",
+      "inputs": {
+        "brief": "warna biru pastel buat logo toko",
+        "language": "Bahasa Indonesia"
+      },
+      "expected": "## Palet warna\n\n_Saya pahami maksudmu: biru, pastel/lembut._\n\n`#4F7CB0 #6A67B1 #B88F61 #25292D #EFF0F1`\n\n| Peran | HEX | HSL | Kontras |\n|---|---|---|---|\n| Primer | `#4F7CB0` | 212°, 38%, 50% | 4.34:1 vs putih |\n| Sekunder (analog) | `#6A67B1` | 242°, 32%, 55% | 5.01:1 vs putih |\n| Aksen (komplementer) | `#B88F61` | 32°, 38%, 55% | 2.94:1 vs putih |\n| Netral gelap | `#25292D` | 212°, 10%, 16% | 14.65:1 vs putih |\n| Netral terang | `#EFF0F1` | 212°, 7%, 94% | 1.14:1 vs putih |\n\nGunakan Primer untuk elemen utama, Aksen hemat untuk CTA, Netral gelap untuk teks di atas Netral terang. Target kontras teks ≥ 4.5:1 (WCAG AA).\n\n_Dihasilkan lokal di perangkatmu dengan aturan tetap (rule-based), bukan model AI._"
+    },
+    {
+      "id": "palette-hex",
+      "tool_id": "design-color-palette-generator",
+      "inputs": {
+        "brief": "dasar #6F4E37 hangat",
+        "language": "Bahasa Indonesia"
+      },
+      "expected": "## Palet warna\n\n`#6F4E37 #ADA76B #6693B3 #2C2825 #F1F0EF`\n\n| Peran | HEX | HSL | Kontras |\n|---|---|---|---|\n| Primer | `#6F4E37` | 25°, 34%, 33% | 7.44:1 vs putih |\n| Sekunder (analog) | `#ADA76B` | 55°, 29%, 55% | 2.47:1 vs putih |\n| Aksen (komplementer) | `#6693B3` | 205°, 34%, 55% | 3.29:1 vs putih |\n| Netral gelap | `#2C2825` | 25°, 8%, 16% | 14.61:1 vs putih |\n| Netral terang | `#F1F0EF` | 25°, 6%, 94% | 1.14:1 vs putih |\n\nGunakan Primer untuk elemen utama, Aksen hemat untuk CTA, Netral gelap untuk teks di atas Netral terang. Target kontras teks ≥ 4.5:1 (WCAG AA).\n\n_Dihasilkan lokal di perangkatmu dengan aturan tetap (rule-based), bukan model AI._"
+    },
+    {
+      "id": "palette-en",
+      "tool_id": "design-color-palette-generator",
+      "inputs": {
+        "brief": "something warm and cheerful",
+        "language": "English"
+      },
+      "expected": "## Color palette\n\n_I understand you mean: warm, cheerful/bright._\n\n`#EC8713 #DADF39 #2B86EE #312920 #F2F0ED`\n\n| Role | HEX | HSL | Contrast |\n|---|---|---|---|\n| Primary | `#EC8713` | 32°, 85%, 50% | 2.61:1 vs white |\n| Secondary (analogous) | `#DADF39` | 62°, 72%, 55% | 1.44:1 vs white |\n| Accent (complementary) | `#2B86EE` | 212°, 85%, 55% | 3.65:1 vs white |\n| Dark neutral | `#312920` | 32°, 21%, 16% | 14.3:1 vs white |\n| Light neutral | `#F2F0ED` | 32°, 15%, 94% | 1.14:1 vs white |\n\nUse Primary for main elements, Accent sparingly for calls to action, Dark neutral for text on Light neutral. Aim for text contrast of at least 4.5:1 (WCAG AA).\n\n_Generated locally on your device with fixed rules (rule-based), not an AI model._"
+    },
+    {
+      "id": "chords-solfege-galau",
+      "tool_id": "music-chord-progression-assistant",
+      "inputs": {
+        "brief": "la minor galau bgt buat gitar akustik",
+        "language": "Bahasa Indonesia"
+      },
+      "expected": "## Progresi akor dalam kunci A minor\n\n_Saya pahami maksudmu: \"la minor\" = A minor, suasana galau/sedih._\n\n- **Melankolis minor** (i–VII–VI–VII): Am – G – F – G\n- **Emosional minor** (i–iv–VI–V): Am – Dm – F – E\n- **Pop minor** (i–VI–III–VII): Am – F – C – G\n- **Folk minor** (i–III–VII–i): Am – C – G – Am\n\nMainkan tiap akor 1 bar pada 4/4, atau 2 ketukan untuk tempo cepat. Transposisi: geser semua akor dengan interval yang sama.\n\n_Dihasilkan lokal di perangkatmu dengan aturan tetap (rule-based), bukan model AI._"
+    },
+    {
+      "id": "chords-en",
+      "tool_id": "music-chord-progression-assistant",
+      "inputs": {
+        "brief": "relaxed jazz chords in G major",
+        "language": "English"
+      },
+      "expected": "## Chord progressions in the key of G major\n\n_I understand you mean: \"G major\" = G major, a relaxed/acoustic style._\n\n- **Relaxed jazz** (ii–V–I–vi): Am7 – D7 – Gmaj7 – Em7\n- **Cheerful pop** (I–V–vi–IV): G – D – Em – C\n- **Emotional** (vi–IV–I–V): Em – C – G – D\n- **Melancholy** (vi–iii–IV–V): Em – Bm – C – D\n- **Anthemic** (I–IV–vi–V): G – C – Em – D\n\nPlay each chord for 1 bar in 4/4, or 2 beats at a faster tempo. To transpose, shift every chord by the same interval.\n\n_Generated locally on your device with fixed rules (rule-based), not an AI model._"
+    },
+    {
+      "id": "summary-id",
+      "tool_id": "writing-summarizer",
+      "inputs": {
+        "brief": "Kopi rumahan makin digemari karena praktis dan hemat untuk pemula yang baru belajar menyeduh sendiri di rumah. Banyak orang memulai dari biji kopi segar, air panas, dan alat sederhana tanpa mesin mahal. Rasa kopi rumahan dipengaruhi kualitas biji, suhu air, dan waktu seduh yang tepat. Pemula sebaiknya mencatat resep kopi rumahan agar rasa yang enak bisa diulang dengan konsisten. Kopi rumahan juga memberi ruang bereksperimen dengan susu, gula aren, dan rempah sesuai selera keluarga. Dengan latihan singkat, kopi rumahan bisa terasa nikmat dan lebih hemat daripada membeli setiap hari. Ringkas singkat saja ya.",
+        "language": "Bahasa Indonesia"
+      },
+      "expected": "## Ringkasan ekstraktif\n\n- Banyak orang memulai dari biji kopi segar, air panas, dan alat sederhana tanpa mesin mahal.\n- Rasa kopi rumahan dipengaruhi kualitas biji, suhu air, dan waktu seduh yang tepat.\n\n**Kata kunci:** kopi, rumahan, hemat, pemula, biji, air, rasa, singkat, makin, digemari\n\n_Kalimat terpenting dipilih dari teks asli (2 dari 6 kalimat)._\n\n_Dihasilkan lokal di perangkatmu dengan aturan tetap (rule-based), bukan model AI._"
+    },
+    {
+      "id": "summary-en",
+      "tool_id": "writing-summarizer",
+      "inputs": {
+        "brief": "Home coffee is popular because it is practical and affordable for beginners learning to brew at home. Many people start with fresh beans, hot water, and simple tools without an expensive machine. The taste of home coffee depends on bean quality, water temperature, and the right brewing time. Beginners should record their home coffee recipe so a good taste can be repeated consistently. Home coffee also leaves room to experiment with milk, palm sugar, and spices for the family. With short practice, home coffee can taste great and cost less than buying it every day.",
+        "language": "English"
+      },
+      "expected": "## Summary (key sentences)\n\n- Beginners should record their home coffee recipe so a good taste can be repeated consistently.\n- With short practice, home coffee can taste great and cost less than buying it every day.\n\n**Keywords:** home, coffee, taste, beginners, water, can, popular, because, practical, affordable\n\n_The most important sentences were picked from your original text (2 of 6 sentences)._\n\n_Generated locally on your device with fixed rules (rule-based), not an AI model._"
+    },
+    {
+      "id": "summary-short",
+      "tool_id": "writing-summarizer",
+      "inputs": {
+        "brief": "terlalu pendek",
+        "language": "Bahasa Indonesia"
+      },
+      "expected": "Teks terlalu pendek untuk diringkas secara ekstraktif. Berikan minimal beberapa paragraf."
+    },
+    {
+      "id": "logo-id",
+      "tool_id": "design-logo-concept-generator",
+      "inputs": {
+        "brief": "Kopi Senja Nusantara",
+        "language": "Bahasa Indonesia"
+      },
+      "expected": "## Konsep logo (SVG, bisa diedit)\n\n```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 160\" width=\"480\" height=\"160\">\n  <defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n    <stop offset=\"0\" stop-color=\"#97D926\"/><stop offset=\"1\" stop-color=\"#37C322\"/>\n  </linearGradient></defs>\n  <rect x=\"10\" y=\"10\" width=\"140\" height=\"140\" rx=\"32\" fill=\"url(#g)\"/>\n  <text x=\"80\" y=\"102\" font-family=\"Inter, Arial, sans-serif\" font-size=\"64\" font-weight=\"700\"\n        fill=\"#ffffff\" text-anchor=\"middle\">KS</text>\n  <text x=\"175\" y=\"92\" font-family=\"Inter, Arial, sans-serif\" font-size=\"40\" font-weight=\"700\"\n        fill=\"#111827\">Kopi Senja Nusantara</text>\n</svg>\n```\n\nWarna: `#97D926` → `#37C322`. Simpan blok SVG di atas sebagai file `.svg`, lalu edit di Inkscape/Figma. Ini konsep awal geometris sederhana.\n\n_Dihasilkan lokal di perangkatmu dengan aturan tetap (rule-based), bukan model AI._"
+    },
+    {
+      "id": "logo-en-escape",
+      "tool_id": "design-logo-concept-generator",
+      "inputs": {
+        "brief": "A&B <Studio> Creative",
+        "language": "English"
+      },
+      "expected": "## Logo concept (editable SVG)\n\n```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 160\" width=\"480\" height=\"160\">\n  <defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n    <stop offset=\"0\" stop-color=\"#7A26D9\"/><stop offset=\"1\" stop-color=\"#BE22C3\"/>\n  </linearGradient></defs>\n  <rect x=\"10\" y=\"10\" width=\"140\" height=\"140\" rx=\"32\" fill=\"url(#g)\"/>\n  <text x=\"80\" y=\"102\" font-family=\"Inter, Arial, sans-serif\" font-size=\"64\" font-weight=\"700\"\n        fill=\"#ffffff\" text-anchor=\"middle\">AB</text>\n  <text x=\"175\" y=\"92\" font-family=\"Inter, Arial, sans-serif\" font-size=\"40\" font-weight=\"700\"\n        fill=\"#111827\">A B Studio</text>\n</svg>\n```\n\nColors: `#7A26D9` → `#BE22C3`. Save the SVG block above as an `.svg` file, then edit it in Inkscape/Figma. This is a simple geometric starting concept.\n\n_Generated locally on your device with fixed rules (rule-based), not an AI model._"
+    },
+    {
+      "id": "icon-id",
+      "tool_id": "design-icon-generator",
+      "inputs": {
+        "brief": "ikon daun buat toko tanaman",
+        "language": "Bahasa Indonesia"
+      },
+      "expected": "## Ikon SVG\n\n```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"240\" height=\"240\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 19C5 10 12 4 20 4c0 8-6 15-15 15z\"/><path d=\"M5 19c3-6 7-10 12-12\"/></svg>\n```\n\nIkon garis 24×24; ubah `currentColor` dan `stroke-width` sesuai kebutuhan.\n\n_Dihasilkan lokal di perangkatmu dengan aturan tetap (rule-based), bukan model AI._"
+    },
+    {
+      "id": "icon-en",
+      "tool_id": "design-icon-generator",
+      "inputs": {
+        "brief": "shopping cart icon",
+        "language": "English"
+      },
+      "expected": "## SVG icon\n\n```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"240\" height=\"240\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h2l2.5 12h11L21 8H7\"/><circle cx=\"10\" cy=\"20\" r=\"1.6\"/><circle cx=\"17\" cy=\"20\" r=\"1.6\"/></svg>\n```\n\nA 24×24 stroke icon; change `currentColor` and `stroke-width` as needed.\n\n_Generated locally on your device with fixed rules (rule-based), not an AI model._"
+    },
+    {
+      "id": "pattern-id",
+      "tool_id": "design-svg-generator",
+      "inputs": {
+        "brief": "pola batik modern biru",
+        "language": "Bahasa Indonesia"
+      },
+      "expected": "## Ilustrasi/pola SVG generatif\n\n```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\" width=\"400\" height=\"400\"><rect width=\"400\" height=\"400\" fill=\"#F9F1F5\"/><circle cx=\"75\" cy=\"25\" r=\"22\" fill=\"#E3917C\" opacity=\"0.85\"/><circle cx=\"125\" cy=\"25\" r=\"14\" fill=\"#D3304D\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"25\" r=\"18\" fill=\"#DB5554\" opacity=\"0.85\"/><circle cx=\"225\" cy=\"25\" r=\"16\" fill=\"#D63E4E\" opacity=\"0.85\"/><circle cx=\"325\" cy=\"25\" r=\"16\" fill=\"#D63D4E\" opacity=\"0.85\"/><circle cx=\"375\" cy=\"25\" r=\"21\" fill=\"#E38C79\" opacity=\"0.85\"/><circle cx=\"25\" cy=\"75\" r=\"17\" fill=\"#DA4F52\" opacity=\"0.85\"/><circle cx=\"75\" cy=\"75\" r=\"16\" fill=\"#D7444F\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"75\" r=\"19\" fill=\"#DF7166\" opacity=\"0.85\"/><circle cx=\"225\" cy=\"75\" r=\"19\" fill=\"#DE6C63\" opacity=\"0.85\"/><circle cx=\"275\" cy=\"75\" r=\"22\" fill=\"#E4937E\" opacity=\"0.85\"/><circle cx=\"25\" cy=\"125\" r=\"16\" fill=\"#D7414F\" opacity=\"0.85\"/><circle cx=\"125\" cy=\"125\" r=\"21\" fill=\"#E28A77\" opacity=\"0.85\"/><circle cx=\"275\" cy=\"125\" r=\"16\" fill=\"#D7404F\" opacity=\"0.85\"/><circle cx=\"325\" cy=\"125\" r=\"16\" fill=\"#D7424F\" opacity=\"0.85\"/><circle cx=\"225\" cy=\"175\" r=\"22\" fill=\"#E4937E\" opacity=\"0.85\"/><circle cx=\"325\" cy=\"175\" r=\"21\" fill=\"#E28A78\" opacity=\"0.85\"/><circle cx=\"25\" cy=\"225\" r=\"15\" fill=\"#D53A4E\" opacity=\"0.85\"/><circle cx=\"125\" cy=\"225\" r=\"19\" fill=\"#DE6B62\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"225\" r=\"15\" fill=\"#D4344D\" opacity=\"0.85\"/><circle cx=\"225\" cy=\"225\" r=\"19\" fill=\"#DE6A61\" opacity=\"0.85\"/><circle cx=\"275\" cy=\"225\" r=\"20\" fill=\"#E07C6D\" opacity=\"0.85\"/><circle cx=\"325\" cy=\"225\" r=\"18\" fill=\"#DB5454\" opacity=\"0.85\"/><circle cx=\"25\" cy=\"275\" r=\"21\" fill=\"#E38E7A\" opacity=\"0.85\"/><circle cx=\"125\" cy=\"275\" r=\"19\" fill=\"#DD625D\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"275\" r=\"17\" fill=\"#D94C51\" opacity=\"0.85\"/><circle cx=\"375\" cy=\"275\" r=\"18\" fill=\"#DA5253\" opacity=\"0.85\"/><circle cx=\"125\" cy=\"325\" r=\"19\" fill=\"#DE6D63\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"325\" r=\"19\" fill=\"#DD645D\" opacity=\"0.85\"/><circle cx=\"275\" cy=\"325\" r=\"21\" fill=\"#E18171\" opacity=\"0.85\"/><circle cx=\"25\" cy=\"375\" r=\"21\" fill=\"#E18372\" opacity=\"0.85\"/><circle cx=\"75\" cy=\"375\" r=\"20\" fill=\"#E07E6F\" opacity=\"0.85\"/><circle cx=\"125\" cy=\"375\" r=\"21\" fill=\"#E18473\" opacity=\"0.85\"/><circle cx=\"375\" cy=\"375\" r=\"15\" fill=\"#D4364D\" opacity=\"0.85\"/></svg>\n```\n\nPola yang sama selalu dihasilkan dari brief yang sama. Edit warna/bentuknya di Inkscape.\n\n_Dihasilkan lokal di perangkatmu dengan aturan tetap (rule-based), bukan model AI._"
+    },
+    {
+      "id": "pattern-en",
+      "tool_id": "design-svg-generator",
+      "inputs": {
+        "brief": "playful dots for kids",
+        "language": "English"
+      },
+      "expected": "## Generative SVG illustration/pattern\n\n```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\" width=\"400\" height=\"400\"><rect width=\"400\" height=\"400\" fill=\"#F9F6F1\"/><circle cx=\"125\" cy=\"25\" r=\"18\" fill=\"#BFDB57\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"25\" r=\"15\" fill=\"#CAD53A\" opacity=\"0.85\"/><circle cx=\"225\" cy=\"25\" r=\"16\" fill=\"#C5D845\" opacity=\"0.85\"/><circle cx=\"275\" cy=\"25\" r=\"17\" fill=\"#C1DA50\" opacity=\"0.85\"/><circle cx=\"325\" cy=\"25\" r=\"16\" fill=\"#C8D63E\" opacity=\"0.85\"/><circle cx=\"375\" cy=\"25\" r=\"18\" fill=\"#C0DA53\" opacity=\"0.85\"/><circle cx=\"75\" cy=\"75\" r=\"21\" fill=\"#BAE174\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"75\" r=\"20\" fill=\"#BBDF6A\" opacity=\"0.85\"/><circle cx=\"225\" cy=\"75\" r=\"19\" fill=\"#BDDD5E\" opacity=\"0.85\"/><circle cx=\"325\" cy=\"75\" r=\"16\" fill=\"#C4D846\" opacity=\"0.85\"/><circle cx=\"375\" cy=\"75\" r=\"19\" fill=\"#BCDE65\" opacity=\"0.85\"/><circle cx=\"75\" cy=\"125\" r=\"20\" fill=\"#BBE06B\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"125\" r=\"15\" fill=\"#CBD538\" opacity=\"0.85\"/><circle cx=\"225\" cy=\"125\" r=\"19\" fill=\"#BCDE62\" opacity=\"0.85\"/><circle cx=\"25\" cy=\"175\" r=\"18\" fill=\"#BFDB56\" opacity=\"0.85\"/><circle cx=\"125\" cy=\"175\" r=\"15\" fill=\"#CED332\" opacity=\"0.85\"/><circle cx=\"325\" cy=\"175\" r=\"16\" fill=\"#C8D63E\" opacity=\"0.85\"/><circle cx=\"375\" cy=\"175\" r=\"15\" fill=\"#CAD53A\" opacity=\"0.85\"/><circle cx=\"25\" cy=\"225\" r=\"17\" fill=\"#C2D94D\" opacity=\"0.85\"/><circle cx=\"75\" cy=\"225\" r=\"21\" fill=\"#BAE172\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"225\" r=\"16\" fill=\"#C8D63E\" opacity=\"0.85\"/><circle cx=\"225\" cy=\"225\" r=\"20\" fill=\"#BBE06B\" opacity=\"0.85\"/><circle cx=\"275\" cy=\"225\" r=\"18\" fill=\"#C0DB54\" opacity=\"0.85\"/><circle cx=\"125\" cy=\"275\" r=\"22\" fill=\"#BAE37D\" opacity=\"0.85\"/><circle cx=\"275\" cy=\"275\" r=\"19\" fill=\"#BCDF66\" opacity=\"0.85\"/><circle cx=\"375\" cy=\"275\" r=\"18\" fill=\"#BEDC5A\" opacity=\"0.85\"/><circle cx=\"75\" cy=\"325\" r=\"18\" fill=\"#BEDC5C\" opacity=\"0.85\"/><circle cx=\"125\" cy=\"325\" r=\"16\" fill=\"#C8D63D\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"325\" r=\"16\" fill=\"#C8D63D\" opacity=\"0.85\"/><circle cx=\"325\" cy=\"325\" r=\"22\" fill=\"#BAE47D\" opacity=\"0.85\"/><circle cx=\"125\" cy=\"375\" r=\"21\" fill=\"#BAE37A\" opacity=\"0.85\"/><circle cx=\"175\" cy=\"375\" r=\"19\" fill=\"#BCDE64\" opacity=\"0.85\"/></svg>\n```\n\nThe pattern is deterministic: the same brief always makes the same pattern. Edit its colors/shapes in Inkscape.\n\n_Generated locally on your device with fixed rules (rule-based), not an AI model._"
+    }
+  ]
+}

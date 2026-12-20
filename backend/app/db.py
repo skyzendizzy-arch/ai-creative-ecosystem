@@ -40,6 +40,44 @@ CREATE TABLE IF NOT EXISTS skill_versions (
     id TEXT PRIMARY KEY, skill_id TEXT NOT NULL, instructions TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS schedules (
+    id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL,
+    interval_minutes INTEGER NOT NULL, inputs_json TEXT DEFAULT '{}',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    next_run_at TEXT NOT NULL, last_run_at TEXT DEFAULT '',
+    last_status TEXT DEFAULT '', created_at TEXT NOT NULL,
+    owner_id TEXT
+);
+CREATE TABLE IF NOT EXISTS product_profiles (
+    id TEXT PRIMARY KEY, owner_id TEXT,
+    name TEXT NOT NULL, facts TEXT DEFAULT '', experience TEXT DEFAULT '',
+    price TEXT DEFAULT '', price_recorded_at TEXT DEFAULT '',
+    link TEXT DEFAULT '', audience TEXT DEFAULT '', platform TEXT DEFAULT '',
+    tone TEXT DEFAULT '', language TEXT DEFAULT 'Bahasa Indonesia',
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS product_packages (
+    id TEXT PRIMARY KEY, owner_id TEXT, product_id TEXT NOT NULL,
+    angle TEXT DEFAULT '', hook TEXT DEFAULT '',
+    package_json TEXT DEFAULT '{}', claim_report_json TEXT DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'draft', posted_at TEXT DEFAULT '',
+    source TEXT DEFAULT 'manual', provider TEXT DEFAULT '', model TEXT DEFAULT '',
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS validation_events (
+    id TEXT PRIMARY KEY, owner_id TEXT, package_id TEXT,
+    event_type TEXT NOT NULL, duration_seconds INTEGER,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ai_usage (
+    id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, period TEXT NOT NULL,
+    feature TEXT NOT NULL, provider TEXT DEFAULT '', model TEXT DEFAULT '',
+    input_chars INTEGER NOT NULL DEFAULT 0,
+    output_chars INTEGER NOT NULL DEFAULT 0,
+    estimated_units INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL, created_at TEXT NOT NULL,
+    finished_at TEXT DEFAULT ''
+);
 """
 
 
@@ -78,12 +116,36 @@ def init_db() -> None:
         if "studio" not in exec_columns:
             conn.execute(
                 "ALTER TABLE executions ADD COLUMN studio TEXT DEFAULT ''")
+        # Fondasi publik: kepemilikan eksplisit. Baris lama owner_id-nya
+        # NULL; mode publik tidak menampilkannya ke pengguna biasa.
+        for table in ("projects", "executions", "workflows", "schedules"):
+            cols = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+            if "owner_id" not in cols:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN owner_id TEXT")
+            conn.execute(
+                f"CREATE INDEX IF NOT EXISTS idx_{table}_owner "
+                f"ON {table}(owner_id)")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_ai_usage_owner_period "
+            "ON ai_usage(owner_id, period, status)")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_ai_usage_period "
+            "ON ai_usage(period, status)")
+        for table in ("product_profiles", "product_packages",
+                      "validation_events"):
+            conn.execute(
+                f"CREATE INDEX IF NOT EXISTS idx_{table}_owner "
+                f"ON {table}(owner_id, created_at)")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_product_packages_product "
+            "ON product_packages(product_id, created_at)")
 
 
 def rows_to_dicts(rows: list[sqlite3.Row], json_fields: tuple[str, ...] = ()) -> list[dict[str, Any]]:
     out = []
     for row in rows:
         d = dict(row)
+        d.pop("owner_id", None)
         for f in json_fields:
             if f in d:
                 try:
