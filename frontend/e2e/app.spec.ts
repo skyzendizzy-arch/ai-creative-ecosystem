@@ -1305,6 +1305,11 @@ test('english mode covers the main pages without Indonesian leftovers', async ({
 
   await page.getByRole('button', { name: /Tool Instructions/ }).click();
   await expect(page.getByText('Export All Skills')).toBeVisible();
+  // Tunggu daftar skill termuat penuh sebelum memeriksa sisa teks
+  // Indonesia (deskripsi skill ikut diperiksa, bukan balapan muat).
+  await expect(page.getByText(/97 declarative skills/)).toBeVisible();
+  await expect(page.getByText('Rate your caption, script'))
+    .toBeVisible();
   await checkPage('tool instructions');
 
   await page.getByRole('button', { name: /My Projects/ }).click();
@@ -2918,6 +2923,28 @@ test('tanya dokumenku: unggah, tanya, sumber tampil, tidak ditemukan jujur', asy
   // Dengan model: jawaban model + catatan sumber. Keduanya jujur.
   await expect(page.locator('body')).toContainText(
     /Belum ada model AI lokal|Dijawab model lokal/);
+  // Kata awam sinonim (v5.48.0): "duit" menemukan potongan
+  // "seharga", kata cocoknya ditampilkan transparan.
+  await page.getByPlaceholder(/apa poin penting dokumen ini/)
+    .fill('berapa duit kopi susu gula aren?');
+  await page.getByRole('button', { name: /^Tanya$/ }).click();
+  await expect(page.getByText(/delapan belas ribu/).first())
+    .toBeVisible();
+  await expect(page.getByText(/Kata di dokumen yang cocok/))
+    .toBeVisible();
+  await expect(page.getByText(/seharga/).first()).toBeVisible();
+  // English pada dokumen Indonesia juga menemukan potongannya.
+  await page.getByPlaceholder(/apa poin penting dokumen ini/)
+    .fill('what is the price of the coffee?');
+  await page.getByRole('button', { name: /^Tanya$/ }).click();
+  await expect(page.getByText(/kopi susu gula aren/).first())
+    .toBeVisible();
+  // Umpan sinonim di luar isi dokumen tetap tidak ditemukan.
+  await page.getByPlaceholder(/apa poin penting dokumen ini/)
+    .fill('berapa harga roket ke bulan?');
+  await page.getByRole('button', { name: /^Tanya$/ }).click();
+  await expect(page.getByText(/Tidak ditemukan di dokumen ini/))
+    .toBeVisible();
   // Pertanyaan di luar isi dokumen: dinyatakan tidak ditemukan.
   await page.getByPlaceholder(/apa poin penting dokumen ini/)
     .fill('siapa presiden pertama Indonesia?');
@@ -2931,6 +2958,93 @@ test('tanya dokumenku: unggah, tanya, sumber tampil, tidak ditemukan jujur', asy
   });
   await expect(page.getByText(/belum didukung/)).toBeVisible();
   // HP 360px tidak meluber ke samping.
+  await page.setViewportSize({ width: 360, height: 740 });
+  const scrollWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(360);
+});
+
+test('tanya dokumenku: simpan opt-in di browser, lanjutkan, hapus, batas 3', async ({ page }) => {
+  const openDocQa = async () => {
+    await page.getByRole('button', { name: /Tanya isi dokumenku/ }).click();
+    await expect(page.getByRole('heading', { name: /Tanya Dokumenku/ }))
+      .toBeVisible();
+  };
+  const upload = async (name: string, text: string) => {
+    await page.locator('input[type="file"]').setInputFiles({
+      name, mimeType: 'text/plain', buffer: Buffer.from(text),
+    });
+    await expect(page.getByText(/siap ditanya/)).toBeVisible();
+  };
+  await page.goto('/');
+  await openDocQa();
+  await expect(page.getByText(/Bawaannya dokumenmu tidak disimpan/))
+    .toBeVisible();
+  // Bawaan: unggah tanpa menyimpan -> muat ulang -> tidak ada
+  // daftar tersimpan, harus unggah lagi.
+  await upload('kedai.txt',
+    'Menu andalan kami kopi susu gula aren seharga delapan belas ribu rupiah. Kedai buka jam tujuh pagi.');
+  await expect(page.getByText(/hanya potongan teksnya \(bukan file asli\)/))
+    .toBeVisible();
+  await expect(page.getByText(/di komputer bersama/)).toBeVisible();
+  await page.reload();
+  await openDocQa();
+  await expect(page.getByText(/Dokumen tersimpan di browser ini/))
+    .toHaveCount(0);
+  // Simpan eksplisit -> muat ulang -> lanjutkan tanpa unggah ulang.
+  await upload('kedai.txt',
+    'Menu andalan kami kopi susu gula aren seharga delapan belas ribu rupiah. Kedai buka jam tujuh pagi.');
+  await page.getByRole('button', { name: /Simpan di browser ini/ }).click();
+  await expect(page.getByText(/tersimpan di browser ini\. Lain kali/))
+    .toBeVisible();
+  await expect(page.getByText(/Tersimpan di browser ini ✓/)).toBeVisible();
+  // HP 360px: badge dokumen + daftar tersimpan tidak meluber.
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(
+    () => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.reload();
+  await openDocQa();
+  await expect(page.getByText(/Dokumen tersimpan di browser ini/))
+    .toBeVisible();
+  await expect(page.getByText(/kedai\.txt/)).toBeVisible();
+  await page.getByRole('button', { name: /Lanjutkan dokumen ini/ }).click();
+  await expect(page.getByText(/dibuka lagi/)).toBeVisible();
+  await page.getByPlaceholder(/apa poin penting dokumen ini/)
+    .fill('berapa duit kopi susu gula aren?');
+  await page.getByRole('button', { name: /^Tanya$/ }).click();
+  await expect(page.getByText(/Sumber dari dokumenmu/)).toBeVisible();
+  await expect(page.getByText(/delapan belas ribu/).first()).toBeVisible();
+  // Isi sampai batas 3; yang keempat ditolak jujur, tidak ada yang
+  // terhapus diam-diam.
+  await upload('sop.txt',
+    'SOP dapur: cuci tangan sebelum masak dan catat stok tiap malam hari.');
+  await page.getByRole('button', { name: /Simpan di browser ini/ }).click();
+  await expect(page.getByText('Dokumen "sop.txt" tersimpan di browser ini.'))
+    .toBeVisible();
+  await upload('catatan.txt',
+    'Catatan rapat: promo akhir pekan mulai Jumat dan berakhir Minggu malam.');
+  await page.getByRole('button', { name: /Simpan di browser ini/ }).click();
+  await expect(page.getByText('Dokumen "catatan.txt" tersimpan di browser ini.'))
+    .toBeVisible();
+  await upload('lain.txt',
+    'Dokumen lain tentang jadwal piket karyawan setiap hari Senin pagi.');
+  await page.getByRole('button', { name: /Simpan di browser ini/ }).click();
+  await expect(page.getByText(/Sudah ada 3 dokumen tersimpan/))
+    .toBeVisible();
+  await expect(page.getByRole('button',
+    { name: /Lanjutkan dokumen ini/ })).toHaveCount(3);
+  // Hapus dengan konfirmasi -> muat ulang -> benar-benar hilang.
+  await page.getByRole('button', { name: /Hapus dari browser ini/ })
+    .first().click();
+  await expect(page.getByText(/tidak bisa dikembalikan/)).toBeVisible();
+  await page.getByRole('button', { name: /Ya, hapus/ }).click();
+  await expect(page.getByText(/dihapus dari browser ini/)).toBeVisible();
+  await page.reload();
+  await openDocQa();
+  await expect(page.getByRole('button',
+    { name: /Lanjutkan dokumen ini/ })).toHaveCount(2);
+  // HP 360px tidak meluber dengan daftar tersimpan tampil.
   await page.setViewportSize({ width: 360, height: 740 });
   const scrollWidth = await page.evaluate(
     () => document.documentElement.scrollWidth);

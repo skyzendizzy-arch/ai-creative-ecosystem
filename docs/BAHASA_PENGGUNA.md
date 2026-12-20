@@ -613,6 +613,35 @@ menafsirkan maksud pengguna dengan benar.
   (Konteksku simpan→ikut prompt→matikan→hapus konfirmasi;
   lima kalimat awam tool baru + pencarian; English penuh).
 
+## Yang sudah berjalan (tahap kesembilan belas, v5.48.0)
+
+- **Tanya Dokumenku paham sinonim id/en**: pertanyaan dokumen
+  boleh memakai kata awam, singkatan, dan campuran English —
+  "berapa duit kopi susu gula aren?", "what is the price of the
+  coffee?", "di mana tempatnya?", "tgl peluncurannya kapan?",
+  "berapa cuti tahunan karyawan?" (dokumen English berkata
+  "annual leave") menemukan potongan yang benar lewat 418
+  kelompok sinonim tulisan sendiri. Aturan tetap, dilabeli bukan
+  AI; kata persis berbobot lebih tinggi dan gerbang kejujuran
+  tidak dilonggarkan ("berapa harga roket ke bulan?" tetap tidak
+  ditemukan). Sumber menampilkan kata dokumen yang cocok.
+  Batas jujur: mengenali kata + sinonim umum, bukan makna.
+- **Tes otomatis**: +2 tes backend sinonim Tanya Dokumenku dan
+  E2E alur yang sama diperluas (tanya duit, tanya English,
+  umpan sinonim, kata cocok tampil).
+
+## Yang sudah berjalan (v5.49.0)
+
+- **Tanya Dokumenku simpan opt-in di browser**: bukan tahap
+  bahasa baru — gesekan pemula yang dihilangkan. Bawaan dokumen
+  tetap tidak disimpan; atas klik eksplisit pengguna potongan
+  teksnya tersimpan hanya di browser perangkat ini (maks 3),
+  bisa dilanjutkan tanpa unggah ulang dan dihapus berkonfirmasi.
+  Batas privasinya dinyatakan bahasa awam id/en di UI.
+- **Tes otomatis**: +1 E2E (bawaan tidak tersimpan; simpan →
+  muat ulang → lanjutkan → tanya; batas 3; hapus → hilang;
+  HP 360px).
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh

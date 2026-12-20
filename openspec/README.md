@@ -26,7 +26,7 @@ hilang di tengah jalan.
   ditambah/diubah/dihapus), `tasks.md` (daftar kerja + verifikasi),
   dan `design.md` bila perlu (keputusan teknis; opsional).
 
-Spec hidup saat ini (v5.47.0): paham-bahasa-pengguna,
+Spec hidup saat ini (v5.49.0): paham-bahasa-pengguna,
 panel-kalimat-bebas, tool-ai-skill-model-lokal, media-lab,
 video-pendek-seri, riwayat, workflow-terjadwal, belajar-dari-pola,
 konteksku, tanya-dokumenku.
@@ -75,7 +75,13 @@ contoh retrospektif, bukan proposal yang mendahului kode; dan
 `changes/archive/2026-12-20-fabric-ringan/` — delta pertama yang
 benar-benar mendahului kode (disetujui Sky 2026-12-20, rilis
 v5.45.0); `2026-12-20-hyperframes-ringan/` (v5.46.0); dan
-`2026-12-20-ai-engineering-hub-ringan/` (v5.47.0).
+`2026-12-20-ai-engineering-hub-ringan/` (v5.47.0); dan
+`2026-12-20-tanya-dokumenku-sinonim/` (v5.48.0, delta singkat
+penyempurnaan satu panel atas mandat lanjut Sky); dan
+`2026-12-20-tanya-dokumenku-simpan-browser/` (v5.49.0, delta
+wajib karena mengubah requirement privasi "dokumen tidak
+disimpan" menjadi simpan opt-in di browser, atas mandat berdiri
+Sky; bawaan tetap tidak disimpan).
 
 ## Aturan menulis spec
 

@@ -44,7 +44,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.47.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.49.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -220,7 +220,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.47.0",
+            {"app": "ai-creative-ecosystem", "version": "5.49.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -1488,7 +1488,7 @@ async def media_pdf_text(file: UploadFile = File(...), summarize: bool = Form(Fa
     return result
 
 
-# ---------------- Tanya Dokumenku (v5.47.0) ----------------
+# ---------------- Tanya Dokumenku (v5.47.0, sinonim v5.48.0, simpan opt-in v5.49.0) ----------------
 # Chat lokal dengan dokumen sendiri (pelajaran ringan AI Engineering
 # Hub, tulisan sendiri): ekstraksi + pencarian potongan aturan tetap
 # lokal, jawaban hanya dari Ollama lokal berdasarkan potongan itu.
@@ -1513,7 +1513,9 @@ async def doc_qa_extract(file: UploadFile = File(...)):
     result["method"] = ("ekstraksi dan pemecahan potongan lokal "
                         "(aturan tetap, bukan AI)")
     result["storage"] = ("Dokumen tidak disimpan di mesin aplikasi; "
-                         "potongannya hanya ada di sesi halaman ini.")
+                         "potongannya hanya ada di sesi halaman ini, "
+                         "kecuali pengguna sendiri memilih "
+                         "menyimpannya di browser perangkatnya.")
     return result
 
 
@@ -1553,9 +1555,10 @@ async def doc_qa_ask(payload: DocQaAskIn):
         return {"found": False, "answer": None, "sources": [],
                 "mode": "not-found",
                 "message": ("Jawabannya tidak ditemukan di dokumen ini. "
-                            "Coba bertanya memakai kata yang mirip isi "
+                            "Coba bertanya memakai kata lain yang mirip isi "
                             "dokumennya — pencarian potongannya mengenali "
-                            "kata, bukan makna.")}
+                            "kata dan sinonim umum Indonesia/English, "
+                            "bukan makna.")}
     system, user = docqa.build_prompt(filename, question, sources,
                                       payload.language)
     try:

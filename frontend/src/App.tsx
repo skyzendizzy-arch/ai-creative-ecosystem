@@ -505,7 +505,7 @@ function NeedFinder({ go }: { go: Go }) {
               <span className="mode-badge llm">{L('Model AI lokal')}</span>
             </div>
             <h3>{L('Tanya Dokumenku')}</h3>
-            <p>{L('Unggah PDF, Word, teks, atau Markdown milikmu, lalu tanyakan isinya — jawaban dari model lokal hanya berdasarkan potongan dokumenmu, sumbernya ditampilkan. Dokumen tidak disimpan.')}</p>
+            <p>{L('Unggah PDF, Word, teks, atau Markdown milikmu, lalu tanyakan isinya — jawaban dari model lokal hanya berdasarkan potongan dokumenmu, sumbernya ditampilkan. Bawaan tidak disimpan; bisa kamu simpan di browser ini saja kalau mau.')}</p>
           </button>
         </div>)}
       {groups !== null && groups.length === 0 && !clarify && !docQa && (

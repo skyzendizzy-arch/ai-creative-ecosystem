@@ -1,8 +1,9 @@
-# Status Proyek — v5.47.0 (2026-12-20)
+# Status Proyek — v5.49.0 (2026-12-20)
 
 AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
 97 tools · 6 studio · 97 AI Skills (92 dengan persona + metrik sukses) · Media Lab 87 operasi lokal ·
-Konteksku tersimpan lokal · Tanya Dokumenku (dokumen tidak disimpan) ·
+Konteksku tersimpan lokal · Tanya Dokumenku (bawaan dokumen tidak
+disimpan; bisa disimpan opt-in di browser ini, maks 3) ·
 workflow + 4 runbook tim + antrean terjadwal · autentikasi opsional · installer desktop ·
 mode web statis · cadangan data · QR affiliate.
 Alamat web: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
@@ -20,6 +21,27 @@ otomatis kembali ke Bahasa Indonesia. Label Media Lab dan tagline
 Beranda mulai dari kebutuhan, pintasan tools tersering, lanjutkan
 pekerjaan, contoh isian satu klik, Media Lab berpanduan 3 langkah +
 pencarian, bahasa awam di seluruh aplikasi. Prinsip: docs/PRINSIP_PRODUK.md.
+
+## Tanya Dokumenku simpan opt-in di browser (v5.49.0)
+Bawaannya dokumen tetap tidak disimpan. Pengguna boleh memilih
+"Simpan di browser ini": potongan teks + metadata (bukan file
+asli) tersimpan di IndexedDB browser perangkat ini, maks 3
+dokumen, bisa dilanjutkan tanpa unggah ulang dan dihapus
+berkonfirmasi sampai benar-benar hilang. UI menyatakan batasnya
+apa adanya (hanya browser ini, tidak diunggah ke layanan luar,
+hilang bila data browser dibersihkan/ganti perangkat, bisa
+dibuka pemakai browser yang sama di komputer bersama). Delta
+OpenSpec wajib `tanya-dokumenku-simpan-browser` di-archive;
+mesin aplikasi tetap tidak menyimpan dokumen.
+
+## Tanya Dokumenku paham sinonim id/en (v5.48.0)
+Pencarian potongan memperluas kata pertanyaan dengan kelompok
+sinonim/kata awam/singkatan umum Indonesia/English dua arah
+(duit↔harga↔price, tgl↔tanggal↔date), aturan tetap berlabel
+bukan AI; kata persis berbobot lebih tinggi, gerbang kejujuran
+tetap (umpan sinonim di luar isi dokumen tetap tidak ditemukan),
+sumber menampilkan kata dokumen yang cocok. Batas jujur:
+mengenali kata + sinonim umum, bukan makna.
 
 ## AI Engineering Hub versi ringan (v5.47.0)
 Halaman Tanya Dokumenku: unggah PDF/DOCX/TXT/Markdown sendiri,
@@ -60,8 +82,8 @@ rilis mikro tidak wajib delta. Cara pakai: `openspec/README.md`.
 Dokumen internal Bahasa Indonesia; antarmuka tetap id/en.
 
 ## Kualitas
-117 tes backend + 94 tes E2E Playwright (termasuk audit 97 halaman
-tool) + build frontend bersih. Rilis v0.1.0–v5.47.0,
+119 tes backend + 95 tes E2E Playwright (termasuk audit 97 halaman
+tool) + build frontend bersih. Rilis v0.1.0–v5.49.0,
 zip tiap rilis, repo publik github.com/skyzendizzy-arch/ai-creative-ecosystem.
 
 ## Yang sengaja tidak dikerjakan (pilihan pemilik)

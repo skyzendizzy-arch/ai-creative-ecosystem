@@ -192,6 +192,60 @@ def test_ask_validation_and_prompt_fence():
     assert "/" not in docqa.safe_filename("a/b\\c.txt")
 
 
+def test_synonym_lay_and_cross_language_questions():
+    """v5.48.0: bertanya dengan kata awam/singkatan/bahasa lain
+    menemukan potongan yang sama; gerbang kejujuran tidak longgar."""
+    chunks = _extract("kedai.txt", DOC_TEXT.encode()).json()["chunks"]
+    # Kata awam Indonesia: duit -> seharga di dokumen.
+    result = _ask(chunks, "berapa duit kopi susu gula aren?").json()
+    assert result["found"] is True
+    assert "delapan belas ribu" in result["sources"][0]["text"]
+    assert "seharga" in result["sources"][0]["matched_words"]
+    # English pada dokumen Indonesia: price/coffee -> seharga/kopi.
+    result = _ask(chunks, "what is the price of the coffee?").json()
+    assert result["found"] is True
+    assert "kopi susu" in result["sources"][0]["text"]
+    # Kata awam tempat -> alamat; kapan buka -> jam buka.
+    result = _ask(chunks, "di mana tempatnya?").json()
+    assert result["found"] is True
+    assert "Jalan Kenanga" in result["sources"][0]["text"]
+    result = _ask(chunks, "what time does it open?").json()
+    assert result["found"] is True
+    assert "jam tujuh pagi" in result["sources"][0]["text"]
+    # Umpan sinonim di luar isi dokumen tetap tidak ditemukan:
+    # harga cocok, tetapi roket/bulan tidak ada di dokumen.
+    result = _ask(chunks, "berapa harga roket ke bulan?").json()
+    assert result["found"] is False and result["sources"] == []
+
+
+def test_synonym_indonesian_question_on_english_document():
+    filler = ("General notes about teamwork and daily routines in "
+              "the office, written to make this document longer. ")
+    text = (filler * 8 + "\n\nThe annual leave policy grants 12 days "
+            "of paid leave for every employee.\n\n" + filler * 8 +
+            "\n\nSalary is paid on the 25th of each month by bank "
+            "transfer.\n\n" + filler * 8 +
+            "\n\nThe office address is 5 Merdeka Street, near the "
+            "station.")
+    doc = docqa.extract_document("policy.txt", text.encode())
+    assert doc["chunk_count"] >= 3
+    hits = docqa.search_chunks(doc["chunks"],
+                               "berapa cuti tahunan karyawan?")
+    assert hits and "12 days" in hits[0]["text"]
+    assert "leave" in hits[0]["matched_words"]
+    hits = docqa.search_chunks(doc["chunks"], "kapan gaji dibayar?")
+    assert hits and "25th" in hits[0]["text"]
+    hits = docqa.search_chunks(doc["chunks"],
+                               "di mana alamat kantornya?")
+    assert hits and "Merdeka Street" in hits[0]["text"]
+    # Singkatan tgl -> tanggal/date.
+    hits = docqa.search_chunks(
+        [{"index": 0, "page": None,
+          "text": "Tanggal peluncuran ditetapkan 3 Maret 2027."}],
+        "tgl peluncurannya kapan?")
+    assert hits and "3 Maret" in hits[0]["text"]
+
+
 def test_chunking_long_document_and_search_ranking():
     long_text = "\n\n".join(
         f"Paragraf nomor {i} membahas topik umum nomor {i} dengan "

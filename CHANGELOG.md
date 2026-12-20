@@ -5,6 +5,71 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.49.0] - 2026-12-20
+
+### Added
+- **Tanya Dokumenku: simpan opt-in di browser ini** (delta
+  OpenSpec wajib `tanya-dokumenku-simpan-browser` karena mengubah
+  requirement privasi, dasar mandat berdiri Sky; bawaan tetap
+  tidak disimpan): setelah dokumen terbaca, pengguna boleh
+  mengklik "Simpan di browser ini" untuk menyimpan potongan
+  teks + metadata (bukan file asli) di IndexedDB browser
+  perangkat ini, maks 3 dokumen, supaya bisa dilanjutkan tanpa
+  unggah ulang setelah pindah halaman/muat ulang. Daftar
+  tersimpan di Langkah 1 punya tombol Lanjutkan dan Hapus
+  berkonfirmasi yang benar-benar menghapus. UI id/en menyatakan
+  apa adanya: hanya di browser ini, tidak diunggah ke
+  internet/layanan luar, hilang bila data browser
+  dibersihkan/ganti browser/perangkat, dan di komputer bersama
+  orang lain yang memakai browser yang sama bisa membukanya.
+  Menyimpan dokumen keempat ditolak bahasa awam (hapus satu
+  dulu), dokumen yang sama tidak diduplikasi, kegagalan simpan
+  (penyimpanan penuh/mode privat) dilaporkan jujur. Mesin
+  aplikasi tetap tidak menyimpan dokumen ke disk/database.
+- Perbaikan kecil: label jenis dokumen "Teks" kini diterjemahkan
+  "Text" di mode English; badge dokumen panjang tidak lagi
+  meluber di HP 360px.
+
+### Verified
+- 119 tes backend + build frontend bersih + 95 E2E Playwright
+  (baru: bawaan tidak tersimpan setelah muat ulang; simpan →
+  muat ulang → lanjutkan → tanya berhasil; batas 3 ditolak
+  jujur; hapus berkonfirmasi → muat ulang → hilang; HP 360px
+  dengan daftar tersimpan tampil).
+
+## [5.48.0] - 2026-12-20
+
+### Added
+- **Tanya Dokumenku paham sinonim & kata awam id/en** (lanjutan
+  arah "tool paham bahasa pengguna"; delta OpenSpec singkat
+  `tanya-dokumenku-sinonim`, dasar mandat Sky "lanjut
+  penyempurnaan berikutnya" 2026-12-20 10:07 WIB): pencarian
+  potongan memperluas kata pertanyaan dengan 418 kelompok
+  sinonim/kata awam/singkatan umum Indonesia/English dua arah
+  tulisan sendiri (duit↔harga↔price, tgl↔tanggal↔date,
+  tempat↔alamat↔address, cuti↔leave, gaji↔salary, dst.),
+  aturan tetap berlabel bukan AI, tanpa database vektor/
+  embedding/dependency baru. Kata persis berbobot penuh, sinonim
+  0,75; dua kata sekelompok dihitung satu konsep. Sumber kini
+  menampilkan kata dokumen yang cocok dengan pertanyaan.
+  Petunjuk di halaman mengajak bertanya dengan bahasa sendiri
+  (id/en).
+- Perbaikan bug laten v5.45.0: 5 deskripsi skill Fabric di
+  halaman Instruksi Tool mode English masih Bahasa Indonesia
+  (tes E2E sebelumnya lolos karena daftar skill belum termuat
+  saat diperiksa); terjemahannya dilengkapi dan tesnya dibuat
+  menunggu daftar termuat penuh.
+- Batas jujur diperbarui di UI: mengenali kata + sinonim umum
+  Indonesia/English, bukan makna — kata di luar kamus tetap
+  harus mirip isi dokumen.
+
+### Verified
+- 119 tes backend (2 baru: kata awam + lintas bahasa dua arah +
+  singkatan tgl + umpan sinonim tetap tidak ditemukan) + build
+  frontend bersih + 94 E2E Playwright (alur Tanya Dokumenku
+  diperluas: tanya "duit", tanya English, umpan sinonim jujur,
+  kata cocok tampil, HP 360px).
+
 ## [5.47.0] - 2026-12-20
 
 ### Added

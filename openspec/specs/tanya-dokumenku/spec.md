@@ -1,11 +1,12 @@
 # Tanya Dokumenku
 
-> Spec hidup perilaku saat ini (v5.47.0). Bahasa Indonesia sederhana
+> Spec hidup perilaku saat ini (v5.49.0). Bahasa Indonesia sederhana
 > karena ini dokumen internal pengembang, bukan teks antarmuka
 > (antarmuka tetap id/en).
 > Tujuan: pengguna bertanya isi dokumennya sendiri dan mendapat
-> jawaban model lokal yang sumbernya bisa diperiksa, tanpa dokumen
-> disimpan dan tanpa jawaban karangan.
+> jawaban model lokal yang sumbernya bisa diperiksa, tanpa jawaban
+> karangan; dokumen bawaan tidak disimpan, kecuali pengguna sendiri
+> memilih menyimpannya di browser perangkatnya (v5.49.0).
 > Bukti: `backend/app/docqa.py`, endpoint `/api/doc-qa/*` di
 > `backend/app/main.py`, `frontend/src/docqa.tsx`, kalimat bebas
 > `wantsDocQa` di `frontend/src/awam.ts`,
@@ -38,13 +39,29 @@ arahan OCR), bukan error mentah.
 Pencarian potongan yang relevan dengan pertanyaan HARUS memakai
 skor kata kunci lokal (tanpa database vektor, embedding, atau API)
 dan HARUS dilabeli aturan tetap, bukan AI, termasuk batasnya:
-memahami kata, bukan makna. Satu kata umum yang kebetulan sama
-TIDAK BOLEH cukup untuk mengklaim jawaban ada di dokumen.
+memahami kata dan sinonim/kata awam/singkatan umum id/en dua arah
+(mis. duit↔harga↔price, tgl↔tanggal↔date, sejak v5.48.0), bukan
+makna. Kata persis HARUS berbobot lebih tinggi daripada sinonim,
+dan satu kata umum yang kebetulan sama (termasuk lewat sinonim)
+TIDAK BOLEH cukup untuk mengklaim jawaban ada di dokumen. Sumber
+HARUS menampilkan kata dokumen yang cocok dengan pertanyaan.
 
 #### Scenario: Pertanyaan cocok dengan isi
 - WHEN pengguna bertanya memakai kata yang ada di dokumen
 - THEN potongan paling relevan terpilih dan ditampilkan sebagai
   sumber beserta nama dokumen dan halamannya bila ada
+
+#### Scenario: Bertanya dengan kata awam / bahasa lain
+- WHEN pengguna bertanya "berapa duit kopi susu gula aren?" atau
+  "what is the price of the coffee?" pada dokumen berkata
+  "seharga … kopi …"
+- THEN potongan menu terpilih sebagai sumber, kata cocoknya
+  ditampilkan, dan jawaban/prompt hanya berasal dari potongan itu
+
+#### Scenario: Sinonim tidak mengarang keberadaan jawaban
+- WHEN pertanyaan memakai kata bersinonim tetapi isinya di luar
+  dokumen (mis. "berapa harga roket ke bulan?")
+- THEN aplikasi tetap menyatakan tidak ditemukan di dokumen ini
 
 ### Requirement: Jawaban hanya dari dokumen, sumber selalu tampil
 Jawaban HARUS disusun model lokal Ollama hanya berdasarkan
@@ -73,16 +90,45 @@ menyarankan kata yang mirip isi dokumen.
 - WHEN pertanyaan tidak berhubungan dengan isi dokumen
 - THEN aplikasi menyatakan tidak ditemukan di dokumen ini
 
-### Requirement: Dokumen tidak disimpan
-Dokumen dan potongannya TIDAK BOLEH disimpan mesin aplikasi ke
-disk/database; potongan hanya hidup di memori sesi halaman dan
-batas itu HARUS dinyatakan di UI. Teks dokumen HARUS diperlakukan
-sebagai data (dipagari anti prompt-injection), bukan perintah
-untuk model. Nama file hanya label tampil, tidak pernah jadi path.
+### Requirement: Dokumen tidak disimpan kecuali pengguna memilih
+Bawaannya dokumen dan potongannya TIDAK BOLEH disimpan di mana
+pun: hanya hidup di memori sesi halaman, dan mesin aplikasi
+TIDAK BOLEH menyimpannya ke disk/database. Pengguna BOLEH secara
+eksplisit memilih menyimpan potongan teks + metadata dokumen
+(bukan file asli) di penyimpanan browser perangkat ini saja
+(IndexedDB, sejak v5.49.0), maksimal 3 dokumen, supaya bisa
+dilanjutkan tanpa unggah ulang. UI HARUS menyatakan apa adanya:
+hanya di browser ini, tidak diunggah ke internet/layanan luar,
+hilang bila data browser dibersihkan/ganti browser/perangkat,
+dan bisa dibuka orang lain yang memakai browser yang sama.
+Hapus HARUS benar-benar menghapus dari penyimpanan browser,
+dengan konfirmasi. Menyimpan melebihi batas TIDAK BOLEH
+menghapus dokumen lama diam-diam. Teks dokumen HARUS
+diperlakukan sebagai data (dipagari anti prompt-injection),
+bukan perintah untuk model. Nama file hanya label tampil, tidak
+pernah jadi path.
 
-#### Scenario: Muat ulang halaman
-- WHEN pengguna memuat ulang atau pindah halaman lalu kembali
+#### Scenario: Bawaan tidak disimpan
+- WHEN pengguna mengunggah dokumen lalu memuat ulang halaman
+  tanpa pernah mengklik simpan
 - THEN dokumen harus diunggah lagi, sesuai yang dinyatakan di UI
+
+#### Scenario: Simpan lalu lanjutkan
+- WHEN pengguna mengklik "Simpan di browser ini", lalu pindah
+  halaman/muat ulang dan kembali
+- THEN dokumen tampil di daftar tersimpan dan tombol Lanjutkan
+  memuat potongannya siap ditanya tanpa unggah ulang
+
+#### Scenario: Hapus benar-benar menghapus
+- WHEN pengguna menghapus dokumen tersimpan dan mengonfirmasi
+- THEN dokumen hilang dari daftar dan tidak muncul lagi setelah
+  muat ulang
+
+#### Scenario: Batas tiga dokumen
+- WHEN sudah ada 3 dokumen tersimpan dan pengguna menyimpan
+  dokumen keempat
+- THEN aplikasi menolak dengan bahasa awam dan meminta menghapus
+  satu dulu, tanpa menghapus apa pun diam-diam
 
 ### Requirement: Mudah ditemukan pemula
 Halaman Tanya Dokumenku HARUS terjangkau dari menu, chip Beranda,
