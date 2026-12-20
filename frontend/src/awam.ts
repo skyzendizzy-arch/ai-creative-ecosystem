@@ -956,12 +956,41 @@ const SPECIFIC_NEED_WORDS = [
   'ultah', 'pacar', 'galau', 'tempo', 'bpm', 'sampul', 'brosur',
 ];
 
+// Kalimat sangat samar yang hanya meminta bantuan tanpa menyebut
+// kebutuhan apa pun (v5.42.0): "bantuin dong", "tolong dong",
+// "bingung nih mau mulai dari mana", "gimana ya", English
+// "help me please" / "where do I start". Pengguna seperti ini
+// justru paling butuh ditanya pilihannya, bukan hanya diberi
+// contoh kalimat. Kata "tolong" saja tidak dihitung (itu awalan
+// sopan biasa, mis. "tolong bikin caption" sudah jelas dan
+// dijaga pemeriksaan kata spesifik/saran kuat di bawah).
+const HELP_SEEKING_WORDS = [
+  'bantuin', 'bantu', 'bantuan', 'tolongin', 'bingung', 'help',
+  'stuck', 'confused',
+];
+const HELP_SEEKING_PHRASES = [
+  'tolong dong', 'gimana ya', 'gimana dong', 'mulai dari mana',
+  'dari mana mulai', 'nggak tau', 'gak tau', 'ga tau',
+  'nggak tahu', 'gak tahu', 'tidak tahu', 'belum tahu',
+  'help me', 'need help', 'where do i start',
+  'how do i start', 'what should i do', 'not sure',
+  'don t know', 'do not know', 'no idea',
+];
+
+function isHelpSeeking(tokens: string[]): boolean {
+  if (HELP_SEEKING_WORDS.some((w) => wordHit(w, tokens))) return true;
+  const joined = ` ${tokens.join(' ')} `;
+  return HELP_SEEKING_PHRASES.some((ph) => joined.includes(` ${ph} `));
+}
+
 /**
  * Apakah kalimat kebutuhan pengguna masih samar sehingga perlu
  * pertanyaan penjelas? Mengembalikan pilihan yang bisa diklik
  * (yang paling relevan didahulukan), atau null bila kalimatnya
  * sudah jelas / sama sekali belum terbaca (yang terakhir tetap
- * diberi contoh kalimat oleh UI, bukan pertanyaan).
+ * diberi contoh kalimat oleh UI, bukan pertanyaan). Kalimat
+ * sangat samar yang hanya meminta bantuan ("bantuin dong")
+ * juga ditanya pilihannya sejak v5.42.0.
  */
 export function clarifyNeed(
   sentence: string, validToolIds: Set<string>): NeedClarification | null {
@@ -978,10 +1007,13 @@ export function clarifyNeed(
   const vague = VAGUE_MARKERS.filter((w) => wordHit(w, tokens));
   const vagueSelling = VAGUE_SELLING_MARKERS.some((w) => wordHit(w, tokens));
   if (vague.length === 0) {
-    if (!vagueSelling) return null;
-    const clearSelling = [...PLATFORM_WORDS, 'produk', 'product',
-      'barang', 'online'].some((w) => tokens.includes(w));
-    if (clearSelling) return null;
+    if (vagueSelling) {
+      const clearSelling = [...PLATFORM_WORDS, 'produk', 'product',
+        'barang', 'online'].some((w) => tokens.includes(w));
+      if (clearSelling) return null;
+    } else if (!isHelpSeeking(tokens)) {
+      return null;
+    }
   }
   // Pilihan yang paling nyambung dengan kata pengguna didahulukan.
   let firstKey = 'selling';
@@ -2045,7 +2077,10 @@ export function suggestPageSections(
  * dengan kata pilihan itu lalu saran dicarikan untuk gabungannya.
  * Kalimat yang sudah jelas (frasa penanda terbaca) tidak
  * diganggu; kalimat yang sama sekali belum terbaca tetap diberi
- * contoh kalimat oleh UI. Aturan tetap (bukan AI). */
+ * contoh kalimat oleh UI. Kalimat sangat samar yang hanya
+ * meminta bantuan ("bantuin dong", "help me") juga ditanya
+ * pilihan kontekstual halamannya sejak v5.42.0. Aturan tetap
+ * (bukan AI). */
 
 export type PanelKind = 'media' | 'shortvideo' | PageKind;
 
@@ -2206,6 +2241,7 @@ export function clarifyPanel(
   if (tokens.length === 0) return null;
   const spec = PANEL_CLARIFY[kind];
   if (spec.specific.some((w) => wordHit(w, tokens))) return null;
-  if (!spec.vague.some((w) => wordHit(w, tokens))) return null;
+  if (!spec.vague.some((w) => wordHit(w, tokens))
+    && !isHelpSeeking(tokens)) return null;
   return { choices: spec.choices };
 }

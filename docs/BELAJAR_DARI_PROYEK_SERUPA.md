@@ -219,6 +219,62 @@ utilitas rule-based selalu dilabeli bukan AI.
   generasi gambar termasuk item yang Sky lewati), serta RAG/aplikasi
   perusahaan ala Dify.
 
+## 9. NousResearch/hermes-agent (Hermes Agent)
+
+- **Lisensi:** MIT, dengan pengecualian kredensial pihak ketiga —
+  fork wajib memakai OAuth client Google-nya sendiri; GitHub
+  mendeteksi lisensinya sebagai "Other" (NOASSERTION). Karena itu
+  dan aturan main dokumen ini: pola/konsep saja, tanpa menyalin
+  kode atau teksnya. Sumber resmi:
+  https://github.com/NousResearch/hermes-agent,
+  https://github.com/NousResearch/hermes-agent/blob/main/LICENSE,
+  https://hermes-agent.nousresearch.com/docs/user-guide/features/skills,
+  https://hermes-agent.nousresearch.com/docs/user-guide/features/memory,
+  https://hermes-agent.nousresearch.com/docs/user-guide/features/delegation,
+  https://hermes-agent.nousresearch.com/docs/user-guide/features/cron,
+  https://hermes-agent.nousresearch.com/docs/user-guide/messaging,
+  https://hermes-agent.nousresearch.com/docs/integrations/providers.
+- **Konsep:** agen pribadi dengan *learning loop* — skill dibuat
+  dari pengalaman (`skill_manage`), diasah lewat patch, ditinjau
+  berkala di latar belakang, dengan gerbang persetujuan opsional
+  (`skills.write_approval`) sebelum perubahan skill disimpan.
+  Memori terbatas `MEMORY.md`/`USER.md` plus pencarian sesi SQLite
+  FTS5 (`session_search`), gateway 20+ platform pesan, subagent
+  (`delegate_task`), dan cron berbahasa alami. Ollama bisa dipakai,
+  tetapi syarat konteksnya ≥64k token dan model kecil lemah di
+  tool-calling; jalur resmi Nous Portal berbayar.
+- **Yang lebih unggul dari kita:** agennya benar-benar belajar dari
+  cara penggunanya bekerja — kebiasaan yang berulang menjadi skill
+  yang bisa dipakai ulang, dan pengguna memegang gerbang
+  persetujuan sebelum hasil belajar itu disimpan. Kita sebelumnya
+  hanya menyarankan dari kalimat yang ditulis pengguna saat itu;
+  riwayat pemakaian sendiri belum dipakai untuk menyarankan
+  langkah berikutnya.
+- **Yang diadopsi (v5.43.0, tulisan sendiri):**
+  - Pola *learning loop* versi pemula: panel **"🔁 Belajar dari
+    caramu"** di Beranda membaca urutan tool dari riwayat
+    pengguna sendiri (hanya nama tool + urutannya, isi tulisan
+    tidak dibaca; `GET /api/executions/patterns`) dan menyarankan
+    langkah berikutnya yang terbukti berulang (≥3 kali di ≥2 hari
+    berbeda, dihitung sekali per hari kalender), dilabeli aturan
+    tetap bukan AI.
+  - Gerbang persetujuan ala `skills.write_approval`: tidak ada
+    yang tersimpan atau berjalan sendiri — pola hanya menjadi
+    workflow bila pengguna klik "Jadikan workflow", dan pengguna
+    bisa "Lupakan pola ini" atau mematikan sarannya.
+- **Yang sengaja tidak diadopsi:** gateway 20+ platform pesan
+  (butuh akun/kredensial pengguna di tiap platform dan di luar
+  cakupan studio kreator pemula), subagent `delegate_task` dan
+  cron agen otonom (workflow + jadwal kita sudah ada versi
+  sederhananya yang terverifikasi), syarat konteks ≥64k token dan
+  ketergantungan tool-calling model besar (perangkat pengguna kita
+  banyak yang sederhana; pola kita dihitung aturan tetap Rp0
+  tanpa model sama sekali), jalur Nous Portal berbayar (proyek
+  kita Rp0 tanpa API berbayar wajib), memori `MEMORY.md`/`USER.md`
+  dan `session_search` atas isi percakapan (kita sengaja hanya
+  membaca nama tool dan urutannya, bukan isi tulisan pengguna),
+  serta seluruh kode/teksnya.
+
 ---
 
 ## Ringkasan yang masuk ke v5.7.0

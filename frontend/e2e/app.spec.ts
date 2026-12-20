@@ -2500,3 +2500,261 @@ test('vague panel sentences ask clarifying question in English', async ({ page }
   await page.getByRole('button', { name: /Schedule button/ }).first().click();
   await expect(page.locator('#wf-jalankan')).toBeFocused();
 });
+
+test('very vague help-only sentence asks clarifying choices everywhere', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  const find = page.getByRole('button', { name: /Carikan tool-nya/ });
+  // Beranda: hanya minta bantuan, tanpa kata kebutuhan apa pun.
+  for (const vague of ['bantuin dong', 'tolong dong',
+    'bingung nih mau mulai dari mana', 'ga tau mau apa', 'gimana ya']) {
+    await box.fill(vague);
+    await find.click();
+    await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+      .toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Lagu / musik' }).click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
+  await expect(box).toHaveValue('gimana ya bikin lagu');
+  // Minta bantuan + kebutuhan jelas: tidak diganggu pertanyaan.
+  await box.fill('bantuin bikin caption ig');
+  await find.click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.getByText('AI Caption Generator').first()).toBeVisible();
+  // Media Lab.
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const mediaBox = page.getByPlaceholder(/kegedean mau dikecilin/);
+  await mediaBox.fill('bantuin dong');
+  await page.getByRole('button', { name: /Carikan operasinya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Kecilkan ukuran file-nya' }).click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Kompres video/ }).first())
+    .toBeVisible();
+  await expect(mediaBox).toHaveValue(
+    'bantuin dong vidio ku kegedean mau dikecilin');
+  // Video Pendek.
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  const svBox = page.getByPlaceholder(/captionnya pengen di atas/);
+  await svBox.fill('bingung nih');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Bikin seri tiap hari' }).click();
+  await page.getByRole('button', { name: /Preset Seri/ }).first().click();
+  await expect(page.locator('#sv-preset')).toBeFocused();
+  // Proyek Saya.
+  await page.getByRole('button', { name: /Proyek Saya/ }).first().click();
+  const projBox = page.getByPlaceholder(/unduh proyekku jadi pdf/);
+  await projBox.fill('tolong dong');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Cari proyek lamaku' }).click();
+  await page.getByRole('button', { name: /kotak cari proyek/ }).first().click();
+  await expect(page.locator('#proj-cari')).toBeFocused();
+  // Riwayat.
+  await page.getByRole('button', { name: /Riwayat/ }).first().click();
+  const histBox = page.getByPlaceholder(/hapus riwayat lama/);
+  await histBox.fill('ga tau mau apa');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Riwayat musik saja' }).click();
+  await page.getByRole('button', { name: /riwayat Musik saja/ }).first().click();
+  await expect(page.locator('#hist-studio')).toBeFocused();
+  // Workflow Otomatis.
+  await page.getByRole('button', { name: /Workflow Otomatis/ }).first().click();
+  const wfBox = page.getByPlaceholder(/bikin workflow sendiri/);
+  await wfBox.fill('gimana ya');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Jalan otomatis tiap hari' }).click();
+  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await page.getByRole('button', { name: /tombol Jadwalkan/ }).first().click();
+  await expect(page.locator('#wf-jalankan')).toBeFocused();
+});
+
+test('very vague help-only sentence asks clarifying choices in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  const box = page.getByPlaceholder(/I want to sell on TikTok/);
+  const find = page.getByRole('button', { name: /Find my tool/ });
+  await box.fill('help me please');
+  await find.click();
+  await expect(page.getByText(/which one do you want/)).toBeVisible();
+  await expect(page.getByText(/fixed rules, not AI/)).toBeVisible();
+  await page.getByRole('button', { name: 'Song / music' }).click();
+  await expect(page.getByText(/which one do you want/)).toHaveCount(0);
+  await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  const mediaBox = page.getByPlaceholder(/my video is too big/);
+  await mediaBox.fill('i need help');
+  await page.getByRole('button', { name: /Find the operation/ }).click();
+  await expect(page.getByText(/which one do you want/)).toBeVisible();
+  await page.getByRole('button', { name: 'Make the file smaller' }).click();
+  await expect(page.getByRole('button', { name: /Compress/ }).first())
+    .toBeVisible();
+  await page.getByRole('button', { name: /Workflow/ }).first().click();
+  const wfBox = page.getByPlaceholder(/create my own workflow/);
+  await wfBox.fill('where do i start');
+  await page.getByRole('button', { name: /Find the section/ }).click();
+  await expect(page.getByText(/which one do you want/)).toBeVisible();
+  await page.getByRole('button',
+    { name: 'Run automatically every day' }).click();
+  await expect(page.getByText(/which one do you want/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Schedule button/ }).first().click();
+  await expect(page.locator('#wf-jalankan')).toBeFocused();
+});
+
+test('habit panel learns from own history and forget persists', async ({ page }) => {
+  await page.route('**/api/executions/patterns', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({
+      patterns: [
+        { from_tool_id: 'creator-caption-generator',
+          to_tool_id: 'creator-hashtag-generator',
+          count: 4, days: 3, last_at: '2026-12-19T10:00:00+00:00' },
+        { from_tool_id: 'design-logo-concept-generator',
+          to_tool_id: 'design-color-palette-generator',
+          count: 3, days: 2, last_at: '2026-12-18T10:00:00+00:00' },
+      ],
+      last_tool_id: 'creator-caption-generator', based_on: 14,
+    }),
+  }));
+  await page.goto('/');
+  await expect(page.getByText('🔁 Belajar dari caramu')).toBeVisible();
+  await expect(page.getByText(
+    /Terakhir kamu pakai AI Caption Generator\. Biasanya setelah itu kamu lanjut ke AI Hashtag Generator — sudah 4 kali di 3 hari berbeda/))
+    .toBeVisible();
+  await expect(page.getByText(
+    /Rutinitas terseringmu: setelah AI Logo Concept Generator kamu biasanya lanjut ke Color Palette Generator — sudah 3 kali di 2 hari berbeda/))
+    .toBeVisible();
+  await expect(page.getByText(/aturan tetap, bukan AI/)).toBeVisible();
+  await expect(page.getByText(/isi tulisanmu tidak dibaca/)).toBeVisible();
+  await expect(page.getByText(/Menghapus riwayat akan menghapus pola ini/))
+    .toBeVisible();
+  // Buka tool tujuan langsung dari kartu langkah berikutnya.
+  await page.getByRole('button', { name: 'Buka AI Hashtag Generator' })
+    .click();
+  await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first())
+    .toBeVisible();
+  await page.getByRole('button', { name: /Beranda/ }).click();
+  await expect(page.getByText('🔁 Belajar dari caramu')).toBeVisible();
+  // Lupakan pola langkah berikutnya: kartu rutinitas tetap tampil,
+  // pola yang dilupakan tetap hilang setelah reload.
+  await page.getByRole('button', { name: 'Lupakan pola ini' }).first()
+    .click();
+  await expect(page.getByText(/Terakhir kamu pakai/)).toHaveCount(0);
+  await expect(page.getByText(/Rutinitas terseringmu/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Terakhir kamu pakai/)).toHaveCount(0);
+  await expect(page.getByText(/Rutinitas terseringmu/)).toBeVisible();
+});
+
+test('habit panel turns pattern into workflow without running it', async ({ page }) => {
+  await page.route('**/api/executions/patterns', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({
+      patterns: [
+        { from_tool_id: 'creator-caption-generator',
+          to_tool_id: 'creator-hashtag-generator',
+          count: 4, days: 3, last_at: '2026-12-19T10:00:00+00:00' },
+      ],
+      last_tool_id: 'creator-caption-generator', based_on: 9,
+    }),
+  }));
+  let posted: { name?: string; steps?: { skill_id: string }[] } | null = null;
+  let postCalls = 0;
+  let runCalls = 0;
+  await page.route('**/api/workflows/*/run', (route) => {
+    runCalls += 1;
+    return route.fulfill({ contentType: 'application/json', body: '{}' });
+  });
+  await page.route('**/api/workflows', (route) => {
+    if (route.request().method() === 'POST') {
+      postCalls += 1;
+      posted = route.request().postDataJSON();
+      return route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ id: 'wf-uji-pola', name: posted?.name }),
+      });
+    }
+    return route.continue();
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Jadikan workflow' }).click();
+  await expect(page.getByText(/tersimpan\. Belum dijalankan/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buka Workflow' }))
+    .toBeVisible();
+  expect(postCalls).toBe(1);
+  expect(posted?.name).toBe(
+    'Cara kerjaku: AI Caption Generator → AI Hashtag Generator');
+  expect(posted?.steps?.map((s) => s.skill_id)).toEqual([
+    'skill-creator-caption-generator',
+    'skill-creator-hashtag-generator']);
+  expect(runCalls).toBe(0);
+  // Setelah reload tombol tetap Buka Workflow (tidak membuat ganda).
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Buka Workflow' }))
+    .toBeVisible();
+  await expect(page.getByRole('button', { name: 'Jadikan workflow' }))
+    .toHaveCount(0);
+  expect(postCalls).toBe(1);
+  await page.getByRole('button', { name: 'Buka Workflow' }).click();
+  await expect(page.getByPlaceholder(/bikin workflow sendiri/)).toBeVisible();
+  expect(runCalls).toBe(0);
+});
+
+test('habit panel in English, hidden when no pattern or engine off', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.route('**/api/executions/patterns', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({
+      patterns: [
+        { from_tool_id: 'creator-caption-generator',
+          to_tool_id: 'creator-hashtag-generator',
+          count: 4, days: 3, last_at: '2026-12-19T10:00:00+00:00' },
+      ],
+      last_tool_id: 'creator-caption-generator', based_on: 9,
+    }),
+  }));
+  await page.goto('/');
+  await expect(page.getByText('🔁 Learning from how you work'))
+    .toBeVisible();
+  await expect(page.getByText(
+    /Last time you used AI Caption Generator\. Usually after that you continue to AI Hashtag Generator — 4 times on 3 different days so far/))
+    .toBeVisible();
+  await expect(page.getByText(/fixed rules, not AI/)).toBeVisible();
+  await expect(page.getByRole('button',
+    { name: 'Open AI Hashtag Generator' })).toBeVisible();
+  await expect(page.getByRole('button',
+    { name: 'Turn into a workflow' })).toBeVisible();
+  await expect(page.getByRole('button',
+    { name: 'Forget this pattern' })).toBeVisible();
+  await expect(page.getByRole('button',
+    { name: 'Turn off this suggestion' })).toBeVisible();
+  const panelText = await page.locator('.habit-panel').innerText();
+  expect(panelText).not.toMatch(
+    /Belajar|Biasanya|Lupakan|Matikan|riwayat|tulisanmu|terseringmu/);
+  // Pola kosong: panel tidak tampil sama sekali.
+  await page.unroute('**/api/executions/patterns');
+  await page.route('**/api/executions/patterns', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ patterns: [], last_tool_id: null, based_on: 0 }),
+  }));
+  await page.reload();
+  await expect(page.locator('.habit-panel')).toHaveCount(0);
+  await expect(page.getByText('What do you want to create today?'))
+    .toBeVisible();
+  // Mesin aplikasi mati: panel tidak tampil, tanpa error baru.
+  await page.unroute('**/api/executions/patterns');
+  await page.route('**/api/executions/patterns', (route) => route.abort());
+  await page.reload();
+  await expect(page.locator('.habit-panel')).toHaveCount(0);
+  await expect(page.getByText('What do you want to create today?'))
+    .toBeVisible();
+});

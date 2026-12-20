@@ -5,6 +5,79 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.43.0] - 2026-12-20
+
+### Added
+- **"🔁 Belajar dari caramu"** di Beranda (di bawah panel kalimat
+  bebas): aplikasi belajar dari cara pengguna benar-benar bekerja
+  — pola urutan tool dari riwayatnya sendiri, pola *learning loop*
+  + gerbang persetujuan dari Hermes Agent (NousResearch/hermes-agent,
+  MIT dengan pengecualian kredensial pihak ketiga; konsep saja,
+  tulisan sendiri — catatan lengkap di
+  `docs/BELAJAR_DARI_PROYEK_SERUPA.md` bagian 9). Bila tool
+  terakhir selesai adalah awal pola yang terbukti berulang, kartu
+  langkah berikutnya tampil: "Terakhir kamu pakai X. Biasanya
+  setelah itu kamu lanjut ke Y — sudah N kali di M hari berbeda."
+  (id/en), plus maks. satu kartu rutinitas tersering. Tombol Buka
+  Y, Jadikan workflow (menyimpan "Cara kerjaku: X → Y" lewat
+  endpoint workflow yang sudah ada, tanpa menjalankan apa pun;
+  setelah tersimpan tombol menjadi Buka Workflow dan tidak membuat
+  ganda), Lupakan pola ini (muncul lagi hanya bila hitungan
+  bertambah ≥2), dan Matikan saran ini. Panel hanya tampil bila
+  ada bukti pola — pengguna baru tidak melihat panel kosong, mesin
+  aplikasi mati berarti panel tidak tampil tanpa error baru.
+- Endpoint baru `GET /api/executions/patterns`: menghitung
+  transisi tool A→B dengan aturan tetap berlabel bukan AI, hanya
+  dari kolom ringan riwayat (`tool_id`, `status`, `provider`,
+  `created_at`) — isi tulisan pengguna tidak pernah dibaca. Hanya
+  eksekusi `completed`, maks. 200 terakhir dalam 90 hari; entri
+  tanpa model dan olahan Media Lab tidak dihitung, tool di luar
+  katalog dilewati, lima tool yang dilewati pemilik tidak pernah
+  disarankan, transisi dihitung sekali per hari kalender, ambang
+  tampil ≥3 kali di ≥2 hari berbeda. Kaki panel menyatakan batas
+  jujurnya: pola bisa berasal dari langkah workflow, riwayat
+  tidak dipisah per pengguna (mesin bersama = pola tercampur,
+  penolakan per-browser), saran hanya membuka/menyimpan atas
+  klik, dan menghapus riwayat menghapus polanya juga.
+- Tes: +1 backend agregasi pola (mentah 4 transisi/3 hari
+  terhitung 3/3, bawah ambang tidak tampil, pengecualian
+  no-model/Media Lab/tool asing/tool dilewati, hari sama sekali,
+  hapus riwayat menghapus pola) dan +3 E2E (panel id + angka +
+  label bukan AI + buka tool + lupakan persisten; jadikan
+  workflow tanpa run otomatis/ganda; English bersih + pola
+  kosong/mesin mati panel tidak tampil).
+
+## [5.42.0] - 2026-12-20
+
+### Added
+- Kalimat sangat samar yang hanya meminta bantuan tanpa
+  menyebut kebutuhan apa pun kini juga ditanya pilihannya,
+  bukan hanya diberi contoh kalimat: tulis "bantuin dong",
+  "tolong dong", "bingung nih mau mulai dari mana",
+  "ga tau mau apa", atau "gimana ya" (English "help me
+  please", "i need help", "where do i start") di Beranda
+  maupun panel kalimat bebas Media Lab, Video Pendek,
+  Proyek Saya, Riwayat, dan Workflow Otomatis, lalu aplikasi
+  bertanya "Biar sarannya pas, kamu mau yang mana?" (id/en)
+  dengan pilihan yang bisa diklik — pilihan umum di Beranda
+  (Jualan/promosi, Video pendek, Caption & hashtag,
+  Lagu/musik, Logo & desain, Tulisan/email) dan pilihan
+  kontekstual di panel halaman lain. Klik pilihan
+  menggabungkan kata pengguna apa adanya dengan kata pilihan
+  itu (kotak kalimat ikut terisi, transparan dan bisa diedit)
+  lalu saran dicarikan untuk gabungannya. Petunjuk panel
+  Beranda kini menyebut cara ini ("Belum tahu mau apa? Tulis
+  \"bantuin dong\" saja"). Kalimat minta bantuan yang
+  kebutuhannya sudah jelas ("bantuin bikin caption ig") tidak
+  diganggu pertanyaan, kalimat yang sama sekali belum terbaca
+  ("asdf qwer zxcv") tetap diberi contoh yang bisa diklik,
+  dan panel tetap hanya mengarahkan. Aturan tetap berlabel
+  bukan AI.
+- Tes: +2 E2E (kalimat sangat samar id di Beranda + kelima
+  panel sampai klik pilihan dan target terfokus, kalimat
+  jelas tanpa pertanyaan; English Beranda + Media Lab +
+  Workflow).
+
 ## [5.41.0] - 2026-12-20
 
 ### Added

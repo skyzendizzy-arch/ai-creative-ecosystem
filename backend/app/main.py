@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import platform
@@ -43,7 +44,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.41.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.43.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -219,7 +220,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.41.0",
+            {"app": "ai-creative-ecosystem", "version": "5.43.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -857,6 +858,89 @@ def list_executions(limit: int = 50, offset: int = 0,
             "offset": start,
             "has_more": start + len(page_ids) < len(matched_ids),
             "studio_counts": counts}
+
+
+# Tool yang dilewati pemilik (docs/PRIORITAS_SKY.md): tetap ada di
+# katalog, tetapi tidak pernah disarankan panel "Belajar dari caramu".
+PATTERN_SKIPPED_TOOL_IDS = {
+    "creator-youtube-description-generator",
+    "creator-content-repurposing",
+    "creator-content-calendar",
+    "affiliate-marketing-angle-generator",
+    "affiliate-audience-persona-generator",
+}
+
+
+@app.get("/api/executions/patterns")
+def execution_patterns():
+    """Pola urutan tool dari riwayat sendiri (v5.43.0, "Belajar dari
+    caramu"): transisi A→B yang berulang di hari berbeda, dihitung
+    aturan tetap (bukan AI) hanya dari nama tool + urutannya.
+
+    Hanya kolom ringan yang dibaca (tool_id, status, provider,
+    created_at) — isi tulisan pengguna (inputs/output) tidak pernah
+    dibaca. Yang dihitung: eksekusi completed saja, maks. 200
+    terakhir dalam 90 hari; entri tanpa model (no-model) dan olahan
+    Media Lab tidak dihitung, tool yang tidak dikenal katalog
+    dilewati, dan lima tool yang dilewati pemilik tidak pernah
+    disarankan. Transisi A→B (A≠B) dihitung sekali per hari kalender
+    (zona waktu perangkat ini) supaya satu hari sibuk tidak menjadi
+    "kebiasaan" palsu; pola tampil bila terjadi ≥3 kali di ≥2 hari
+    berbeda. Batas jujur: riwayat tidak dipisah per pengguna
+    (tanpa user_id), jadi di mesin bersama pola semua pengguna
+    tercampur, dan langkah workflow yang pernah berjalan ikut
+    tercatat sama seperti pemakaian manual — asalnya tidak bisa
+    dibedakan. Menghapus riwayat menghapus pola ini juga.
+    """
+    catalog_ids = {t["id"] for t in load_catalog()["tools"]}
+    cutoff = datetime.now(timezone.utc) - timedelta(days=90)
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT tool_id, status, provider, created_at FROM executions "
+            "WHERE status='completed' "
+            "ORDER BY created_at DESC, rowid DESC LIMIT 200").fetchall()
+    sequence: list[tuple[str, datetime]] = []
+    for row in reversed(rows):  # kronologis: lama → baru
+        tool_id = row["tool_id"] or ""
+        if (tool_id not in catalog_ids
+                or tool_id in PATTERN_SKIPPED_TOOL_IDS
+                or (row["provider"] or "") in ("no-model", "media-lab")):
+            continue
+        try:
+            when = datetime.fromisoformat(
+                (row["created_at"] or "").replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        if when < cutoff:
+            continue
+        sequence.append((tool_id, when))
+    # Transisi antar entri berurutan; sekali per hari kalender lokal.
+    seen: set[tuple[str, str, str]] = set()
+    tally: dict[tuple[str, str], dict] = {}
+    for (from_id, _), (to_id, when) in zip(sequence, sequence[1:]):
+        if from_id == to_id:
+            continue
+        day = when.astimezone().date().isoformat()
+        entry = tally.setdefault((from_id, to_id),
+                                 {"count": 0, "days": set(), "last_at": ""})
+        entry["last_at"] = when.isoformat()
+        if (from_id, to_id, day) in seen:
+            continue
+        seen.add((from_id, to_id, day))
+        entry["count"] += 1
+        entry["days"].add(day)
+    patterns = [
+        {"from_tool_id": from_id, "to_tool_id": to_id,
+         "count": entry["count"], "days": len(entry["days"]),
+         "last_at": entry["last_at"]}
+        for (from_id, to_id), entry in tally.items()
+        if entry["count"] >= 3 and len(entry["days"]) >= 2]
+    patterns.sort(key=lambda p: (p["count"], p["last_at"]), reverse=True)
+    return {"patterns": patterns,
+            "last_tool_id": sequence[-1][0] if sequence else None,
+            "based_on": len(sequence)}
 
 
 class ExecutionsDeleteIn(BaseModel):

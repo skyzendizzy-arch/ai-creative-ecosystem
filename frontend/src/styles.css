@@ -254,6 +254,13 @@ body {
 .clarify-choices { margin-top: 10px; }
 .clarify-choices .chip { max-width: 100%; white-space: normal; text-align: left; }
 .clarify-first { margin: 14px 0 0; }
+/* Panel "Belajar dari caramu" (v5.43.0): kartu pola membungkus rapi,
+   tombol tidak meluber di HP 360px. */
+.habit-card { border: 1px solid var(--border); border-radius: 12px;
+  padding: 12px 14px; margin: 10px 0; }
+.habit-card p { margin: 0; }
+.habit-card .actions.wrap { margin: 10px 0 0; }
+.habit-panel .link-btn.small { font-size: 13px; }
 .chip:hover { border-color: var(--accent); color: var(--text); }
 .btn { padding: 11px 20px; }
 .btn.primary { box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 45%, transparent); }

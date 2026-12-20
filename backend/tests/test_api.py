@@ -1430,6 +1430,99 @@ def test_history_counts_accurate_beyond_1000():
                        json={"all": True}).json()["deleted"] == 5
 
 
+def test_execution_patterns_learn_from_history():
+    # v5.43.0 "Belajar dari caramu": pola transisi tool dari riwayat
+    # sendiri, aturan tetap bukan AI. Transisi dihitung sekali per
+    # hari kalender; ambang tampil ≥3 kali di ≥2 hari berbeda.
+    from datetime import datetime, timedelta, timezone
+    from app import db
+    assert client.post("/api/executions/delete",
+                       json={"all": True}).status_code == 200
+    empty = client.get("/api/executions/patterns").json()
+    assert empty == {"patterns": [], "last_tool_id": None, "based_on": 0}
+
+    def day(days_ago, hour=10):
+        when = datetime.now(timezone.utc) - timedelta(days=days_ago)
+        return when.replace(hour=hour, minute=0, second=0,
+                            microsecond=0).isoformat()
+
+    rows = []
+    seq = 0
+
+    def add(tool_id, days_ago, status="completed", provider="ollama",
+            hour=10):
+        nonlocal seq
+        seq += 1
+        rows.append((f"pola-{seq}", f"skill-{tool_id}", tool_id,
+                     status, provider, day(days_ago, hour)))
+
+    # Yang TIDAK boleh dihitung (masing-masing 3 hari, akan jadi pola
+    # bila ikut terhitung): tanpa model, olahan Media Lab, tool asing
+    # di luar katalog, dan tool yang dilewati pemilik.
+    for d in (30, 29, 28):
+        add("creator-caption-generator", d, status="no-model", provider="")
+        add("creator-hashtag-generator", d, status="no-model", provider="")
+        add("music-lyrics-generator", d, provider="media-lab")
+        add("writing-summarizer", d, provider="media-lab")
+        add("tool-asing-satu", d)
+        add("tool-asing-dua", d)
+        add("creator-content-calendar", d)
+        add("affiliate-marketing-angle-generator", d)
+    # Provider no-model pada baris completed juga tidak dihitung.
+    for d in (27, 26, 25):
+        add("music-lyrics-generator", d, provider="no-model")
+        add("writing-summarizer", d, provider="no-model")
+    # Di bawah ambang: hook → caption hanya 2 kali di 2 hari.
+    for d in (20, 19):
+        add("creator-hook-generator", d)
+        add("creator-caption-generator", d)
+    # Pola utama caption → hashtag: mentah 4 transisi di 3 hari
+    # (hari terakhir dua kali) → terhitung 3 kali di 3 hari berbeda.
+    for d in (6, 5):
+        add("creator-caption-generator", d)
+        add("creator-hashtag-generator", d)
+    add("creator-caption-generator", 4, hour=9)
+    add("creator-hashtag-generator", 4, hour=10)
+    add("creator-caption-generator", 4, hour=11)
+    add("creator-hashtag-generator", 4, hour=12)
+    # Hari yang sama saja tidak jadi kebiasaan: logo → palet 3
+    # transisi dalam satu hari terhitung sekali, di bawah ambang.
+    for hour in (9, 10, 11):
+        add("design-logo-concept-generator", 3, hour=hour)
+        add("design-color-palette-generator", 3, hour=hour)
+    # Tool terakhir selesai = caption (awal pola utama).
+    add("creator-caption-generator", 1)
+
+    with db.connect() as conn:
+        conn.executemany(
+            "INSERT INTO executions (id, skill_id, tool_id, status, "
+            "provider, created_at) VALUES (?,?,?,?,?,?)", rows)
+
+    body = client.get("/api/executions/patterns").json()
+    assert body["last_tool_id"] == "creator-caption-generator"
+    # Hanya baris yang lolos saringan yang menjadi dasar hitungan:
+    # 4 (bawah ambang) + 8 (pola utama) + 6 (hari sama) + 1 terakhir.
+    assert body["based_on"] == 19
+    assert len(body["patterns"]) == 1, body["patterns"]
+    pattern = body["patterns"][0]
+    assert pattern["from_tool_id"] == "creator-caption-generator"
+    assert pattern["to_tool_id"] == "creator-hashtag-generator"
+    assert pattern["count"] == 3 and pattern["days"] == 3
+    assert pattern["last_at"].startswith(day(4)[:10])
+    # Tidak ada pola dari baris yang dikecualikan / di bawah ambang.
+    involved = {p["from_tool_id"] for p in body["patterns"]} | {
+        p["to_tool_id"] for p in body["patterns"]}
+    assert not involved & {
+        "creator-hook-generator", "music-lyrics-generator",
+        "writing-summarizer", "tool-asing-satu", "tool-asing-dua",
+        "creator-content-calendar", "affiliate-marketing-angle-generator",
+        "design-logo-concept-generator", "design-color-palette-generator"}
+    # Menghapus riwayat menghapus polanya juga.
+    assert client.post("/api/executions/delete",
+                       json={"all": True}).status_code == 200
+    assert client.get("/api/executions/patterns").json()["patterns"] == []
+
+
 def test_auth_flow_locks_api_after_first_registration():
     # Runs last: registering the first user enables auth for the whole API.
     status = client.get("/api/auth/status").json()

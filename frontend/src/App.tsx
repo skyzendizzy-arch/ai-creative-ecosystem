@@ -429,7 +429,7 @@ function NeedFinder({ go }: { go: Go }) {
   return (
     <div className="panel need-finder">
       <h3>🧭 {L('Ceritakan kebutuhanmu, kami carikan tool-nya')}</h3>
-      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua sampai tujuh kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig logo toko email kantor artikel blog palet warna".')}</p>
+      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua sampai tujuh kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig logo toko email kantor artikel blog palet warna". Belum tahu mau apa? Tulis "bantuin dong" saja — nanti kami tanya pilihannya.')}</p>
       <div className="actions wrap">
         <input className="grow" value={sentence}
                placeholder={L('Mis. aku mau jualan di tiktok…')}
@@ -492,6 +492,133 @@ function NeedFinder({ go }: { go: Go }) {
   );
 }
 
+// "Belajar dari caramu" (v5.43.0): pola urutan tool dari riwayat
+// pengguna sendiri, dihitung aturan tetap di mesin aplikasi (bukan
+// AI, isi tulisan tidak dibaca — lihat GET /api/executions/patterns).
+// Panel hanya tampil bila ada pola terbukti (≥3 kali di ≥2 hari
+// berbeda); pengguna baru dan mesin mati tidak melihat panel kosong
+// maupun error baru. Saran hanya membuka tool / menyimpan workflow
+// atas klik pengguna — tidak ada yang berjalan sendiri. Penolakan
+// pola dan tombol matikan tersimpan per-browser (localStorage),
+// karena riwayat di mesin aplikasi tidak dipisah per pengguna.
+interface HabitPattern {
+  from_tool_id: string; to_tool_id: string;
+  count: number; days: number; last_at: string;
+}
+const habitKey = (p: HabitPattern) => `${p.from_tool_id}->${p.to_tool_id}`;
+function readLocalMap(key: string): Record<string, number | string> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) ?? '{}') as unknown;
+    return parsed && typeof parsed === 'object'
+      ? parsed as Record<string, number | string> : {};
+  } catch { return {}; }
+}
+
+function HabitPanel({ go }: { go: Go }) {
+  const [data, setData] = useState<{
+    patterns: HabitPattern[]; last_tool_id: string | null;
+  } | null>(null);
+  const [off, setOff] = useState(
+    () => localStorage.getItem('ace-belajar-mati') === '1');
+  const [dismissed, setDismissed] = useState(
+    () => readLocalMap('ace-belajar-ditolak'));
+  const [saved, setSaved] = useState(
+    () => readLocalMap('ace-belajar-workflow'));
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (off) return;
+    api<{ patterns: HabitPattern[]; last_tool_id: string | null }>(
+      '/api/executions/patterns')
+      .then((d) => setData(Array.isArray(d?.patterns) ? d : null))
+      .catch(() => setData(null));
+  }, [off]);
+  if (off || !data) return null;
+  // Pola yang dilupakan muncul lagi hanya bila hitungannya bertambah
+  // ≥2 sejak dilupakan, supaya penolakan pengguna dihormati.
+  const visible = data.patterns.filter((p) => {
+    const at = dismissed[habitKey(p)];
+    return toolOf(p.from_tool_id) && toolOf(p.to_tool_id)
+      && !(typeof at === 'number' && p.count < at + 2);
+  });
+  if (visible.length === 0) return null;
+  const nextStep = visible.find(
+    (p) => p.from_tool_id === data.last_tool_id);
+  const routine = visible.find((p) => p !== nextStep);
+  const forget = (p: HabitPattern) => {
+    const next = { ...dismissed, [habitKey(p)]: p.count };
+    setDismissed(next);
+    try {
+      localStorage.setItem('ace-belajar-ditolak', JSON.stringify(next));
+    } catch { /* penyimpanan lokal tidak tersedia */ }
+  };
+  const makeWorkflow = async (p: HabitPattern) => {
+    const from = toolOf(p.from_tool_id);
+    const to = toolOf(p.to_tool_id);
+    if (!from || !to) return;
+    setNotice('');
+    try {
+      const created = await api<{ id: string }>('/api/workflows', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: Lf('Cara kerjaku: {0} → {1}', from.name, to.name),
+          steps: [{ skill_id: from.skill_id, label: from.name },
+                  { skill_id: to.skill_id, label: to.name }],
+        }),
+      });
+      const next = { ...saved, [habitKey(p)]: created.id };
+      setSaved(next);
+      try {
+        localStorage.setItem('ace-belajar-workflow', JSON.stringify(next));
+      } catch { /* penyimpanan lokal tidak tersedia */ }
+      setNotice(Lf('Workflow "{0}" tersimpan. Belum dijalankan — buka halaman Workflow Otomatis untuk menjalankannya kapan pun kamu mau.',
+        Lf('Cara kerjaku: {0} → {1}', from.name, to.name)));
+    } catch {
+      setNotice(L('Gagal menyimpan workflow — pastikan mesin aplikasi menyala, lalu coba lagi.'));
+    }
+  };
+  const card = (p: HabitPattern, isNext: boolean) => {
+    const from = toolOf(p.from_tool_id);
+    const to = toolOf(p.to_tool_id);
+    if (!from || !to) return null;
+    const isSaved = typeof saved[habitKey(p)] === 'string';
+    return (
+      <div className="habit-card" key={habitKey(p)}>
+        <p>{isNext
+          ? Lf('Terakhir kamu pakai {0}. Biasanya setelah itu kamu lanjut ke {1} — sudah {2} kali di {3} hari berbeda.',
+              from.name, to.name, p.count, p.days)
+          : Lf('Rutinitas terseringmu: setelah {0} kamu biasanya lanjut ke {1} — sudah {2} kali di {3} hari berbeda.',
+              from.name, to.name, p.count, p.days)}</p>
+        <div className="actions wrap">
+          <button className="btn small primary"
+                  onClick={() => go({ kind: 'tool', id: to.id })}>
+            {Lf('Buka {0}', to.name)}</button>
+          {isSaved
+            ? <button className="btn small"
+                      onClick={() => go({ kind: 'agents' })}>
+                {L('Buka Workflow')}</button>
+            : <button className="btn small" onClick={() => makeWorkflow(p)}>
+                {L('Jadikan workflow')}</button>}
+          <button className="btn small" onClick={() => forget(p)}>
+            {L('Lupakan pola ini')}</button>
+        </div>
+      </div>);
+  };
+  return (
+    <div className="panel habit-panel">
+      <h3>🔁 {L('Belajar dari caramu')}</h3>
+      {nextStep && card(nextStep, true)}
+      {routine && card(routine, false)}
+      {notice && <p className="muted small" role="status">{notice}</p>}
+      <p className="muted small">{L('Dihitung dari riwayat tool di perangkat ini — hanya nama tool dan urutannya, isi tulisanmu tidak dibaca. Saran ini dari aturan tetap, bukan AI. Menghapus riwayat akan menghapus pola ini juga. Pola bisa saja berasal dari langkah workflow yang pernah berjalan, dan bila mesin aplikasi dipakai bersama, pola semua pengguna tercampur karena riwayat tidak dipisah per pengguna. Saran hanya membuka tool atau menyimpan workflow saat kamu klik — tidak ada yang berjalan sendiri.')}</p>
+      <button className="link-btn small" onClick={() => {
+        try { localStorage.setItem('ace-belajar-mati', '1'); }
+        catch { /* penyimpanan lokal tidak tersedia */ }
+        setOff(true);
+      }}>{L('Matikan saran ini')}</button>
+    </div>
+  );
+}
+
 function Dashboard({ go }: { go: Go }) {
   const [system, setSystem] = useState<Record<string, unknown> | null>(null);
   const [apiUrlInput, setApiUrlInput] = useState(
@@ -536,6 +663,8 @@ function Dashboard({ go }: { go: Go }) {
       </div>
 
       <NeedFinder go={go} />
+
+      <HabitPanel go={go} />
 
       {system && !ollama?.available && (
         <div className="banner info">

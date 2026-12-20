@@ -1278,7 +1278,7 @@ export const EN_TEXT: Record<string, string> = {
   'vidio panjangku mau dipotong jadi klip': 'cut my long video into clips',
   'bingung mau bikin konten apa': 'I need content ideas',
   // Dua kebutuhan + saran operasi Media Lab (v5.28.0).
-  'Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua sampai tujuh kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig logo toko email kantor artikel blog palet warna".': 'Just write it as it comes — casual, abbreviations, small typos, mixed Indonesian are all fine. Two to seven needs at once work too, even without a connecting word, e.g. "sell on tiktok birthday song make a logo write an email hashtag ig color palette blog article".',
+  'Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua sampai tujuh kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig logo toko email kantor artikel blog palet warna". Belum tahu mau apa? Tulis "bantuin dong" saja — nanti kami tanya pilihannya.': 'Just write it as it comes — casual, abbreviations, small typos, mixed Indonesian are all fine. Two to seven needs at once work too, even without a connecting word, e.g. "sell on tiktok birthday song make a logo write an email hashtag ig color palette blog article". Not sure what you need yet? Just write "help me" — we will ask you to pick.',
   'jualan tiktok lagu ultah': 'sell on tiktok birthday song',
   'Untuk kebutuhan:': 'For this need:',
   '🧭 Ceritakan file-mu mau diapakan (mis. "vidio ku kegedean mau dikecilin")': '🧭 Tell us what should happen to your file (e.g. "my video is too big, shrink it")',
@@ -1353,6 +1353,19 @@ export const EN_TEXT: Record<string, string> = {
   'Belum ada alur otomatis tersimpan. Kamu tidak harus menyimpan dulu untuk menjadwalkan: klik tombol Jadwalkan pada contoh alur siap pakai, atau susun langkahmu lalu klik Simpan & Jadwalkan.': 'No saved automatic workflow yet. You do not have to save first to schedule: click the Schedule button on a ready-made workflow example, or build your steps then click Save & Schedule.',
   'Belum ada jadwal. Klik tombol "Jadwalkan" pada contoh alur siap pakai, pada alur yang sedang kamu susun, atau pada alur tersimpan supaya berjalan sendiri secara berkala. Jadwal hanya berjalan saat mesin aplikasi menyala di komputermu.': 'No schedules yet. Click the "Schedule" button on a ready-made workflow example, on the workflow you are building, or on a saved workflow so it runs on its own regularly. Schedules only run while the app engine is running on your computer.',
   ' · berikutnya': ' · next',
+  // "Belajar dari caramu" habit panel (v5.43.0).
+  'Belajar dari caramu': 'Learning from how you work',
+  'Terakhir kamu pakai {0}. Biasanya setelah itu kamu lanjut ke {1} — sudah {2} kali di {3} hari berbeda.': 'Last time you used {0}. Usually after that you continue to {1} — {2} times on {3} different days so far.',
+  'Rutinitas terseringmu: setelah {0} kamu biasanya lanjut ke {1} — sudah {2} kali di {3} hari berbeda.': 'Your most frequent routine: after {0} you usually continue to {1} — {2} times on {3} different days so far.',
+  'Buka {0}': 'Open {0}',
+  'Jadikan workflow': 'Turn into a workflow',
+  'Buka Workflow': 'Open Workflow',
+  'Lupakan pola ini': 'Forget this pattern',
+  'Cara kerjaku: {0} → {1}': 'My way of working: {0} → {1}',
+  'Workflow "{0}" tersimpan. Belum dijalankan — buka halaman Workflow Otomatis untuk menjalankannya kapan pun kamu mau.': 'Workflow "{0}" saved. It has not run yet — open the Auto Workflow page to run it whenever you like.',
+  'Gagal menyimpan workflow — pastikan mesin aplikasi menyala, lalu coba lagi.': 'Could not save the workflow — make sure the app engine is running, then try again.',
+  'Dihitung dari riwayat tool di perangkat ini — hanya nama tool dan urutannya, isi tulisanmu tidak dibaca. Saran ini dari aturan tetap, bukan AI. Menghapus riwayat akan menghapus pola ini juga. Pola bisa saja berasal dari langkah workflow yang pernah berjalan, dan bila mesin aplikasi dipakai bersama, pola semua pengguna tercampur karena riwayat tidak dipisah per pengguna. Saran hanya membuka tool atau menyimpan workflow saat kamu klik — tidak ada yang berjalan sendiri.': 'Counted from the tool history on this device — only tool names and their order, the content of your writing is not read. This suggestion comes from fixed rules, not AI. Deleting your history also deletes this pattern. A pattern may come from workflow steps that ran before, and if the app engine is shared, everyone\u2019s patterns mix together because history is not separated per user. A suggestion only opens a tool or saves a workflow when you click — nothing runs on its own.',
+  'Matikan saran ini': 'Turn off this suggestion',
 };
 
 // Engine messages with embedded values: [pattern, English replacement].

@@ -514,6 +514,85 @@ menafsirkan maksud pengguna dengan benar.
   target terfokus + kalimat jelas tanpa pertanyaan + kalimat
   tak terbaca tetap contoh; English Media Lab + Workflow).
 
+## Yang sudah berjalan (tahap keenam belas, v5.42.0)
+
+- **Kalimat sangat samar yang hanya meminta bantuan ditanya
+  pilihannya** (`isHelpSeeking` di `frontend/src/awam.ts`,
+  dipakai `clarifyNeed` Beranda dan `clarifyPanel` semua panel
+  halaman lain): pengguna yang belum tahu mau apa dan hanya
+  menulis "bantuin dong", "tolong dong", "bingung nih mau
+  mulai dari mana", "ga tau mau apa", "gimana ya" (juga typo
+  ringan dan English "help me please", "i need help", "where
+  do i start", "not sure", "no idea") kini memunculkan
+  pertanyaan "Biar sarannya pas, kamu mau yang mana?" (id/en)
+  dengan pilihan yang bisa diklik — enam pilihan umum di
+  Beranda, pilihan kontekstual halaman itu di Media Lab,
+  Video Pendek, Proyek Saya, Riwayat, dan Workflow Otomatis —
+  bukan hanya contoh kalimat. Klik pilihan menggabungkan kata
+  pengguna apa adanya dengan kata pilihan itu (kotak kalimat
+  ikut terisi, transparan dan bisa diedit) lalu saran
+  dicarikan untuk gabungannya. Petunjuk panel Beranda menyebut
+  cara ini secara eksplisit (id/en). Pengaman: kalimat minta
+  bantuan yang kebutuhannya sudah jelas ("bantuin bikin
+  caption ig", "tolong hapus riwayat lama") tidak diganggu
+  pertanyaan, jualan yang platformnya jelas tetap langsung
+  disarankan, dan kalimat yang sama sekali belum terbaca
+  ("asdf qwer zxcv") tetap diberi contoh kalimat yang bisa
+  diklik. Panel tetap hanya mengarahkan. Aturan tetap,
+  dilabeli bukan AI.
+- **Tes otomatis**: +2 E2E di `frontend/e2e/app.spec.ts`
+  (kalimat sangat samar id di Beranda + kelima panel sampai
+  klik pilihan dan target terfokus + kalimat jelas tanpa
+  pertanyaan; English Beranda + Media Lab + Workflow).
+
+## Yang sudah berjalan (tahap ketujuh belas, v5.43.0)
+
+- **Belajar dari caramu** (panel Beranda di bawah panel kalimat
+  bebas; pola *learning loop* + gerbang persetujuan dari Hermes
+  Agent, tulisan sendiri — lihat `docs/BELAJAR_DARI_PROYEK_SERUPA.md`
+  bagian 9): aplikasi kini juga memahami pengguna dari cara ia
+  benar-benar bekerja, bukan hanya dari kalimat yang ia tulis.
+  `GET /api/executions/patterns` menghitung transisi tool A→B dari
+  riwayat pengguna sendiri dengan aturan tetap (dilabeli bukan AI):
+  hanya eksekusi `completed`, maks. 200 terakhir dalam 90 hari,
+  entri tanpa model (`no-model`) dan olahan Media Lab tidak
+  dihitung, tool di luar katalog dilewati, lima tool yang dilewati
+  Sky tidak pernah disarankan, transisi dihitung sekali per hari
+  kalender (zona waktu perangkat), dan pola hanya tampil bila
+  terjadi ≥3 kali di ≥2 hari berbeda. Endpoint hanya membaca
+  kolom ringan (`tool_id`, `status`, `provider`, `created_at`) —
+  isi tulisan pengguna (`inputs`/`output`) tidak pernah dibaca.
+  Kartu langkah berikutnya ("Terakhir kamu pakai X. Biasanya
+  setelah itu kamu lanjut ke Y — sudah N kali di M hari berbeda.")
+  plus maks. satu kartu rutinitas tersering, id/en penuh. Tombol:
+  Buka Y, Jadikan workflow (menyimpan "Cara kerjaku: X → Y" lewat
+  `POST /api/workflows` yang sudah ada, tanpa menjalankan apa pun;
+  setelah tersimpan tombol menjadi Buka Workflow dan tidak membuat
+  ganda), Lupakan pola ini (tersimpan per-browser di
+  `ace-belajar-ditolak` beserta hitungan saat ditolak; muncul lagi
+  hanya bila hitungan bertambah ≥2), dan Matikan saran ini
+  (`ace-belajar-mati`). Panel hanya tampil bila ada bukti pola —
+  pengguna baru tidak melihat panel kosong, dan mesin aplikasi
+  mati berarti panel tidak tampil tanpa error baru.
+- **Batas jujur** (dinyatakan di kaki panel dan di sini): pola bisa
+  berasal dari langkah workflow yang pernah berjalan karena
+  asalnya tidak bisa dibedakan dari pemakaian manual; riwayat
+  tidak dipisah per pengguna (tanpa `user_id`), jadi di mesin
+  aplikasi bersama pola semua pengguna tercampur sedangkan
+  penolakan/mati saran tersimpan per-browser; hari kalender
+  mengikuti zona waktu perangkat; saran hanya membuka tool atau
+  menyimpan workflow atas klik pengguna, tidak ada yang berjalan
+  sendiri; menghapus riwayat menghapus polanya juga.
+- **Tes otomatis**: +1 tes backend agregasi pola (pola mentah 4
+  transisi/3 hari terhitung 3 kali/3 hari, di bawah ambang tidak
+  tampil, `no-model`/Media Lab/tool asing/tool dilewati tidak
+  dihitung, hari yang sama dihitung sekali, hapus riwayat
+  menghapus pola) dan +3 E2E (panel id + angka + label bukan AI +
+  buka tool + lupakan tetap hilang setelah reload; jadikan
+  workflow dengan langkah benar tanpa menjalankan apa pun dan
+  tanpa ganda setelah reload; English tanpa sisa Indonesia +
+  pola kosong/mesin mati panel tidak tampil).
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
@@ -525,10 +604,10 @@ menafsirkan maksud pengguna dengan benar.
   masih bisa tersaji sebagai gabungan (saran tetap tampil,
   tidak hilang). Kalimat samar yang berdiri sendiri kini
   ditanya dulu dengan pilihan bisa diklik (Beranda v5.40.0,
-  panel halaman lain v5.41.0), tetapi pertanyaannya hanya
-  bentuk kebutuhan umum halaman itu — kalimat samar tanpa kata
-  umum apa pun (mis. "bantuin dong" saja) tetap diberi contoh
-  kalimat, dan pilihan yang diklik menggabungkan kata pengguna
+  panel halaman lain v5.41.0, kalimat sangat samar yang hanya
+  meminta bantuan v5.42.0), tetapi pertanyaannya hanya
+  bentuk kebutuhan umum halaman itu, dan pilihan yang diklik
+  menggabungkan kata pengguna
   apa adanya sehingga saran gabungannya bisa tetap memuat
   kelompok kebutuhan asal pengguna di samping kelompok
   pilihan.
