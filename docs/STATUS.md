@@ -1,4 +1,4 @@
-# Status Proyek — v5.49.0 (2026-12-20)
+# Status Proyek — v5.50.0 (2026-12-20)
 
 AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
 97 tools · 6 studio · 97 AI Skills (92 dengan persona + metrik sukses) · Media Lab 87 operasi lokal ·
@@ -21,6 +21,12 @@ otomatis kembali ke Bahasa Indonesia. Label Media Lab dan tagline
 Beranda mulai dari kebutuhan, pintasan tools tersering, lanjutkan
 pekerjaan, contoh isian satu klik, Media Lab berpanduan 3 langkah +
 pencarian, bahasa awam di seluruh aplikasi. Prinsip: docs/PRINSIP_PRODUK.md.
+
+## Belajar dari caramu kendali penuh (v5.50.0)
+Saran yang dimatikan bisa dinyalakan lagi dari Beranda;
+pola yang dilupakan bisa ditampilkan lagi atas klik pengguna,
+termasuk bila semua pola dilupakan. Delta OpenSpec singkat
+`belajar-kendali-penuh` di-archive; spec hidup diperbarui.
 
 ## Tanya Dokumenku simpan opt-in di browser (v5.49.0)
 Bawaannya dokumen tetap tidak disimpan. Pengguna boleh memilih
@@ -82,8 +88,8 @@ rilis mikro tidak wajib delta. Cara pakai: `openspec/README.md`.
 Dokumen internal Bahasa Indonesia; antarmuka tetap id/en.
 
 ## Kualitas
-119 tes backend + 95 tes E2E Playwright (termasuk audit 97 halaman
-tool) + build frontend bersih. Rilis v0.1.0–v5.49.0,
+119 tes backend + 96 tes E2E Playwright (termasuk audit 97 halaman
+tool) + build frontend bersih. Rilis v0.1.0–v5.50.0,
 zip tiap rilis, repo publik github.com/skyzendizzy-arch/ai-creative-ecosystem.
 
 ## Yang sengaja tidak dikerjakan (pilihan pemilik)

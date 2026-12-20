@@ -5,6 +5,29 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.50.0] - 2026-12-20
+
+### Added
+- **Belajar dari caramu: kendali penuh pengguna** (delta OpenSpec
+  singkat `belajar-kendali-penuh`, dasar mandat lanjut Sky):
+  saran yang dimatikan kini bisa dinyalakan lagi dari Beranda —
+  baris kecil apa adanya "Saran ... sedang mati di browser ini"
+  + tombol "Nyalakan lagi saran ini", tanpa membersihkan data
+  browser (batas jujur sejak v5.43.0 tertutup). Pola yang
+  dilupakan bisa ditampilkan lagi atas klik pengguna
+  ("Tampilkan lagi pola yang dilupakan (N)"), termasuk bila
+  semua pola sedang dilupakan (panel kecil tetap tampil dengan
+  jalan kembali, bukan hilang tanpa jejak). Perilaku lama
+  tetap: pola dilupakan muncul sendiri hanya bila hitungannya
+  bertambah ≥2, tidak ada yang berjalan/tersimpan sendiri, isi
+  tulisan tidak dibaca, aturan tetap berlabel bukan AI (id/en).
+
+### Verified
+- 119 tes backend + build frontend bersih + 96 E2E Playwright
+  (baru: lupakan sebagian/semua -> tampilkan lagi; matikan ->
+  baris mati awet reload -> nyalakan lagi; HP 360px tidak
+  meluber; English baris mati + tombol nyalakan lagi).
+
 ## [5.49.0] - 2026-12-20
 
 ### Added

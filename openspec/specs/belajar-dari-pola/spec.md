@@ -1,6 +1,6 @@
 # Belajar dari Caramu
 
-> Spec hidup perilaku saat ini (v5.43.0, ditulis v5.44.0). Bahasa
+> Spec hidup perilaku saat ini (v5.50.0, ditulis v5.44.0). Bahasa
 > Indonesia sederhana karena ini dokumen internal pengembang, bukan
 > teks antarmuka (antarmuka tetap id/en).
 > Tujuan: saran langkah berikutnya dari pola urutan tool pengguna sendiri, transparan dan bisa dilupakan.
@@ -28,8 +28,11 @@ pemilik TIDAK BOLEH dihitung/disarankan.
 Saran hanya boleh membuka tool atau menyimpan workflow atas klik
 pengguna ("Jadikan workflow" menyimpan "Cara kerjaku: X → Y" tanpa
 menjalankan apa pun dan tanpa membuat ganda). Pengguna HARUS bisa
-"Lupakan pola ini" (muncul lagi hanya bila hitungan bertambah ≥2)
-dan mematikan saran.
+"Lupakan pola ini" (muncul lagi sendiri hanya bila hitungan
+bertambah ≥2), menampilkan lagi pola yang dilupakan atas kliknya
+sendiri (termasuk bila semua pola dilupakan), mematikan saran,
+dan menyalakan lagi saran yang dimatikan dari Beranda tanpa
+membersihkan data browser (v5.50.0).
 
 ### Requirement: Batas pola dinyatakan
 Kaki panel HARUS menyatakan: pola bisa berasal dari langkah

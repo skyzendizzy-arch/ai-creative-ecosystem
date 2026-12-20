@@ -2764,6 +2764,66 @@ test('habit panel in English, hidden when no pattern or engine off', async ({ pa
     .toBeVisible();
 });
 
+test('habit panel can be turned back on and forgotten patterns restored', async ({ page }) => {
+  await page.route('**/api/executions/patterns', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({
+      patterns: [
+        { from_tool_id: 'creator-caption-generator',
+          to_tool_id: 'creator-hashtag-generator',
+          count: 4, days: 3, last_at: '2026-12-19T10:00:00+00:00' },
+        { from_tool_id: 'design-logo-concept-generator',
+          to_tool_id: 'design-color-palette-generator',
+          count: 3, days: 2, last_at: '2026-12-18T10:00:00+00:00' },
+      ],
+      last_tool_id: 'creator-caption-generator', based_on: 14,
+    }),
+  }));
+  await page.goto('/');
+  await expect(page.getByText('🔁 Belajar dari caramu')).toBeVisible();
+  // Lupakan kedua pola: panel kecil tetap tampil dengan jalan kembali.
+  await page.getByRole('button', { name: 'Lupakan pola ini' }).first().click();
+  await expect(page.getByRole('button',
+    { name: 'Tampilkan lagi pola yang dilupakan (1)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Lupakan pola ini' }).click();
+  await expect(page.getByText(/Semua pola yang terbukti/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Semua pola yang terbukti/)).toBeVisible();
+  // Tampilkan lagi atas keinginan pengguna: kedua kartu kembali.
+  await page.getByRole('button',
+    { name: 'Tampilkan lagi pola yang dilupakan (2)' }).click();
+  await expect(page.getByText(/Terakhir kamu pakai/)).toBeVisible();
+  await expect(page.getByText(/Rutinitas terseringmu/)).toBeVisible();
+  // Matikan: baris kecil apa adanya + tombol nyalakan lagi, awet reload.
+  await page.getByRole('button', { name: 'Matikan saran ini' }).click();
+  await expect(page.getByText(/sedang mati di browser ini/)).toBeVisible();
+  await expect(page.getByText(/Terakhir kamu pakai/)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(/sedang mati di browser ini/)).toBeVisible();
+  await page.getByRole('button', { name: 'Nyalakan lagi saran ini' }).click();
+  await expect(page.getByText(/Terakhir kamu pakai/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Terakhir kamu pakai/)).toBeVisible();
+  // HP 360px: panel kendali tidak meluber.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole('button', { name: 'Matikan saran ini' }).click();
+  await expect(page.getByRole('button',
+    { name: 'Nyalakan lagi saran ini' })).toBeVisible();
+  const overflow = await page.evaluate(() =>
+    document.documentElement.scrollWidth
+      - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  // English: baris mati + tombol nyalakan lagi diterjemahkan.
+  await page.evaluate(() => localStorage.setItem('ace-lang', 'en'));
+  await page.reload();
+  await expect(page.getByText(
+    /suggestion is turned off in this browser/)).toBeVisible();
+  await page.getByRole('button',
+    { name: 'Turn this suggestion back on' }).click();
+  await expect(page.getByText('🔁 Learning from how you work'))
+    .toBeVisible();
+});
+
 test('konteksku saves once, joins AI tools transparently, can be turned off and deleted', async ({ page }) => {
   await page.goto('/');
   const panel = page.locator('.konteksku-panel');

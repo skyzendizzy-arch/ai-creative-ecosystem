@@ -554,15 +554,58 @@ function HabitPanel({ go }: { go: Go }) {
       .then((d) => setData(Array.isArray(d?.patterns) ? d : null))
       .catch(() => setData(null));
   }, [off]);
-  if (off || !data) return null;
+  // Kendali penuh (v5.50.0): saran yang dimatikan bisa dinyalakan
+  // lagi dari Beranda, tidak perlu membersihkan data browser.
+  if (off) return (
+    <div className="panel habit-panel">
+      <p className="muted small">🔁 {L('Saran "Belajar dari caramu" sedang mati di browser ini.')}</p>
+      <button className="btn small" onClick={() => {
+        try { localStorage.removeItem('ace-belajar-mati'); }
+        catch { /* penyimpanan lokal tidak tersedia */ }
+        setOff(false);
+      }}>{L('Nyalakan lagi saran ini')}</button>
+    </div>
+  );
+  if (!data) return null;
   // Pola yang dilupakan muncul lagi hanya bila hitungannya bertambah
-  // ≥2 sejak dilupakan, supaya penolakan pengguna dihormati.
-  const visible = data.patterns.filter((p) => {
+  // ≥2 sejak dilupakan, supaya penolakan pengguna dihormati — atau
+  // kapan pun pengguna sendiri meminta menampilkannya lagi.
+  const isHidden = (p: HabitPattern) => {
     const at = dismissed[habitKey(p)];
-    return toolOf(p.from_tool_id) && toolOf(p.to_tool_id)
-      && !(typeof at === 'number' && p.count < at + 2);
-  });
-  if (visible.length === 0) return null;
+    return typeof at === 'number' && p.count < at + 2;
+  };
+  const known = data.patterns.filter(
+    (p) => toolOf(p.from_tool_id) && toolOf(p.to_tool_id));
+  const visible = known.filter((p) => !isHidden(p));
+  const hidden = known.filter(isHidden);
+  const restoreForgotten = () => {
+    const next = { ...dismissed };
+    for (const p of hidden) delete next[habitKey(p)];
+    setDismissed(next);
+    try {
+      localStorage.setItem('ace-belajar-ditolak', JSON.stringify(next));
+    } catch { /* penyimpanan lokal tidak tersedia */ }
+  };
+  const turnOff = () => {
+    try { localStorage.setItem('ace-belajar-mati', '1'); }
+    catch { /* penyimpanan lokal tidak tersedia */ }
+    setOff(true);
+  };
+  if (visible.length === 0) {
+    if (hidden.length === 0) return null;
+    return (
+      <div className="panel habit-panel">
+        <h3>🔁 {L('Belajar dari caramu')}</h3>
+        <p className="muted small">{L('Semua pola yang terbukti dari riwayatmu sedang kamu lupakan, jadi tidak ada saran yang ditampilkan.')}</p>
+        <div className="actions wrap">
+          <button className="btn small" onClick={restoreForgotten}>
+            {Lf('Tampilkan lagi pola yang dilupakan ({0})', hidden.length)}</button>
+          <button className="link-btn small" onClick={turnOff}>
+            {L('Matikan saran ini')}</button>
+        </div>
+      </div>
+    );
+  }
   const nextStep = visible.find(
     (p) => p.from_tool_id === data.last_tool_id);
   const routine = visible.find((p) => p !== nextStep);
@@ -632,11 +675,13 @@ function HabitPanel({ go }: { go: Go }) {
       {routine && card(routine, false)}
       {notice && <p className="muted small" role="status">{notice}</p>}
       <p className="muted small">{L('Dihitung dari riwayat tool di perangkat ini — hanya nama tool dan urutannya, isi tulisanmu tidak dibaca. Saran ini dari aturan tetap, bukan AI. Menghapus riwayat akan menghapus pola ini juga. Pola bisa saja berasal dari langkah workflow yang pernah berjalan, dan bila mesin aplikasi dipakai bersama, pola semua pengguna tercampur karena riwayat tidak dipisah per pengguna. Saran hanya membuka tool atau menyimpan workflow saat kamu klik — tidak ada yang berjalan sendiri.')}</p>
-      <button className="link-btn small" onClick={() => {
-        try { localStorage.setItem('ace-belajar-mati', '1'); }
-        catch { /* penyimpanan lokal tidak tersedia */ }
-        setOff(true);
-      }}>{L('Matikan saran ini')}</button>
+      <div className="actions wrap">
+        {hidden.length > 0 && (
+          <button className="link-btn small" onClick={restoreForgotten}>
+            {Lf('Tampilkan lagi pola yang dilupakan ({0})', hidden.length)}</button>)}
+        <button className="link-btn small" onClick={turnOff}>
+          {L('Matikan saran ini')}</button>
+      </div>
     </div>
   );
 }
