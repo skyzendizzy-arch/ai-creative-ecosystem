@@ -23,13 +23,14 @@ from urllib.parse import urlparse
 
 from .config import settings
 
-# Gemini's OpenAI-compatible endpoint (Google AI for Developers docs,
-# "OpenAI compatibility"): chat completions live under this base URL
-# and the Gemini API key is sent as a Bearer token.
+# Stored Gemini base URL. providers.py derives Google's native
+# generateContent endpoint from it and sends the key in the
+# x-goog-api-key header, which current AI Studio authorization keys
+# require; the OpenAI-compatible layer rejects those keys.
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 # A current stable Flash model; the user can change it in Settings
 # when Google renames/retires models.
-GEMINI_DEFAULT_MODEL = "gemini-3.8-flash"
+GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 SERVICES = ("gemini", "custom")
 SERVICE_LABELS = {"gemini": "Gemini (Google)",

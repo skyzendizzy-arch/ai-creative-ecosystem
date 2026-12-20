@@ -25,3 +25,20 @@ konten ditulis ulang oleh Muse, bukan salinan).
   (putih); tema gelap 7,88:1 dan 6,88:1 — semua lolos WCAG AA (>=4,5:1).
 - Lebar HP 360px diperiksa via tangkapan layar: tata letak utuh,
   bilah pencarian tidak lagi mendorong tombol tema keluar layar.
+
+## Status audit 2026-12-20 malam (v5.52.0 lokal)
+- Arah visual: prinsip umum Krea + Linear + hero premium Framer,
+  implementasi sendiri; tidak ada aset/kode/teks referensi disalin.
+- Screenshot sebelum/sesudah desktop 1440px dan HP 360px untuk
+  Beranda chat kosong/percakapan, katalog, tool, Pengaturan tema,
+  foto latar sendiri, pemutar video, dan pratinjau foto; overflow
+  horizontal terukur 0 pada semua tangkapan sesudah.
+- Kontras preset terukur dari variabel CSS: teks utama terhadap
+  latar 12,63:1–18,73:1; teks redup terhadap permukaan
+  6,24:1–9,69:1 — semua lolos WCAG AA untuk teks normal.
+- Chat, tema, dan pratinjau media memakai fokus keyboard yang
+  terlihat, label aria pada pemutar/pratinjau, reduced motion, dan
+  tidak ada autoplay bersuara.
+- Batas jujur: foto latar pengguna bisa sangat terang/ramai;
+  overlay bawaan 76% + blur membantu, tetapi pengguna tetap bisa
+  menaikkan penutup sampai 94% bila fotonya mengganggu teks.

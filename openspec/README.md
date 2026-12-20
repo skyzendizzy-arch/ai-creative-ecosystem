@@ -26,10 +26,11 @@ hilang di tengah jalan.
   ditambah/diubah/dihapus), `tasks.md` (daftar kerja + verifikasi),
   dan `design.md` bila perlu (keputusan teknis; opsional).
 
-Spec hidup saat ini (v5.51.0): paham-bahasa-pengguna,
+Spec hidup saat ini (v5.52.0): paham-bahasa-pengguna,
 panel-kalimat-bebas, tool-ai-skill-model-lokal, media-lab,
 video-pendek-seri, riwayat, workflow-terjadwal, belajar-dari-pola,
-konteksku, tanya-dokumenku.
+konteksku, tanya-dokumenku,
+percakapan-beranda.
 
 ## Kapan delta wajib, kapan tidak
 
@@ -90,7 +91,10 @@ delta wajib karena menyentuh kredensial + perilaku provider,
 disetujui Sky sebelum kode: pasang kunci Gemini/layanan
 kompatibel dari Pengaturan, kunci tidak bocor ke frontend/
 cadangan, environment mengalahkan simpanan, tes koneksi nyata,
-Tanya Dokumenku tetap lokal).
+Tanya Dokumenku tetap lokal); dan
+`2026-12-20-ui-chat-tema-pratinjau-media/` (v5.52.0 lokal,
+disetujui Sky 2026-12-20 malam: UI premium, chat Beranda,
+tema/foto sendiri, pratinjau hasil media).
 
 ## Aturan menulis spec
 

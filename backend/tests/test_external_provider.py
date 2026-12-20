@@ -83,6 +83,9 @@ def _fake_client_factory(calls, status_code=200, exc=None,
                 return _FakeResponse(status_code, {"error": "contoh"})
             if "/api/chat" in url:  # Ollama shape
                 return _FakeResponse(200, {"message": {"content": content}})
+            if ":generateContent" in url:  # Gemini native shape
+                return _FakeResponse(200, {"candidates": [{
+                    "content": {"parts": [{"text": content}]}}]})
             return _FakeResponse(200, {"choices": [
                 {"message": {"content": content}}]})
 
@@ -182,8 +185,18 @@ def test_connection_mock_success_and_failures(monkeypatch):
     assert resp.status_code == 200, resp.text
     assert resp.json()["ok"] is True
     assert FAKE_KEY not in resp.text
-    assert calls[0]["url"].endswith("/chat/completions")
-    assert calls[0]["headers"]["Authorization"] == f"Bearer {FAKE_KEY}"
+    # Gemini memakai endpoint native generateContent: kunci jenis
+    # baru (AQ....) lewat x-goog-api-key, bukan Bearer ke lapisan
+    # OpenAI-compatible yang menolaknya.
+    assert calls[0]["url"].endswith(
+        f"/models/{external_provider.GEMINI_DEFAULT_MODEL}:generateContent")
+    assert calls[0]["headers"]["x-goog-api-key"] == FAKE_KEY
+    assert "Authorization" not in calls[0]["headers"]
+    assert calls[0]["json"]["systemInstruction"]["parts"][0]["text"]
+    assert calls[0]["json"]["contents"][0]["parts"][0]["text"] == "Balas: ok"
+    # Model berpikir Gemini memakai anggaran output untuk reasoning
+    # tersembunyi; tes koneksi tidak boleh memakai batas terlalu kecil.
+    assert calls[0]["json"]["generationConfig"]["maxOutputTokens"] == 2048
 
     for status_code, code in ((401, "invalid_key"), (429, "quota"),
                               (404, "model_not_found")):
@@ -196,6 +209,34 @@ def test_connection_mock_success_and_failures(monkeypatch):
         assert resp.json()["ok"] is False
         assert resp.json()["code"] == code
         assert FAKE_KEY not in resp.text
+
+    # Google melaporkan kunci tidak valid sebagai HTTP 400 dengan
+    # reason API_KEY_INVALID; pengguna tetap harus membaca pesan
+    # "kunci ditolak", bukan error generik.
+    class _InvalidKeyClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, headers=None, json=None):
+            return _FakeResponse(400, {"error": {
+                "code": 400,
+                "message": "API key not valid. Please pass a valid API key.",
+                "status": "INVALID_ARGUMENT",
+                "details": [{"reason": "API_KEY_INVALID"}],
+            }})
+
+    monkeypatch.setattr(providers.httpx, "AsyncClient", _InvalidKeyClient)
+    resp = client.post("/api/settings/external-provider/test", json={
+        "service": "gemini", "base_url": "", "model": "model-x",
+        "api_key": FAKE_KEY})
+    assert resp.json()["code"] == "invalid_key"
+    assert FAKE_KEY not in resp.text
 
     monkeypatch.setattr(
         providers.httpx, "AsyncClient",

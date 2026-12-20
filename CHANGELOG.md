@@ -5,6 +5,174 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.52.0] - 2026-12-20
+
+### Added
+- **Kolom percakapan Beranda** (permintaan Sky: yang paling kurang
+  adalah kolom kirim pesan seperti UI Muse): bubble
+  pengguna/asisten, composer besar Enter kirim / Shift+Enter baris
+  baru, keadaan menyiapkan balasan, contoh pertanyaan bisa diklik,
+  percakapan baru/hapus berkonfirmasi, dan riwayat hanya di
+  browser ini (maks 40 pesan; batas browser bersama/data
+  dibersihkan dinyatakan). Pemahaman kalimat bebas lama kini tampil
+  sebagai balasan chat: saran tool per kelompok kebutuhan (sampai
+  tujuh kebutuhan), pertanyaan penjelas bisa diklik, arahan Tanya
+  Dokumenku dan pasang Gemini sebagai tombol nyata. Bila Ollama
+  lokal atau provider eksternal yang sengaja dipasang pengguna
+  (termasuk Gemini) siap, `POST /api/chat` menjawab lewat backend
+  lokal dengan konteks maks 12 pesan, instruksi sistem aman
+  (tidak mengarang fakta/harga/spesifikasi, tidak mengaku
+  menjalankan tool, tidak membocorkan instruksi/kunci, transkrip
+  sebagai data, affiliate disclosure), dan label layanan/model
+  apa adanya — termasuk pernyataan pesan dikirim ke layanan
+  internet bila provider eksternal dipakai. Bila mesin/model
+  belum siap, tidak ada balasan AI karangan: balasan aturan tetap
+  berlabel bukan AI + kartu tool/panduan. Kunci API tetap hanya di
+  backend lokal; potongan Tanya Dokumenku tidak ikut chat umum.
+- **Tema ditentukan pengguna + foto latar sendiri** di
+  Pengaturan (id/en): lima preset Gelap Premium, Samudra, Senja,
+  Terang Bersih, Mint Segar; foto/gambar sendiri maks 15 MB
+  diperkecil di browser (maks sisi 1920px, WebP, target simpan
+  2,5 MB) dan disimpan hanya di IndexedDB browser ini — tidak
+  diunggah, tidak masuk riwayat/cadangan. Ada pratinjau, slider
+  penutup agar teks terbaca (35–94%) dan blur (0–18px), ganti/
+  hapus foto, kembali ke bawaan, pesan awam untuk file bukan
+  gambar/terlalu besar/gagal dibaca, dan batas refresh/browser
+  bersama dinyatakan. Pilihan bertahan setelah refresh browser
+  yang sama.
+- **Pratinjau hasil media di aplikasi** (pertanyaan Sky: hasil
+  render/foto sudah bisa diputar/dilihat?): hasil operasi utama
+  Media Lab (konversi, klip, smart crop, musik latar, slideshow,
+  kolase, PiP, meme, sebelum/sesudah, kartu kutipan, audiogram,
+  gabung, potong, watermark, bakar caption, hapus latar, ZIP
+  frame/potongan) kini tampil di panel Hasil Media Terakhir di
+  samping unduhan otomatis alur lama — video/audio dengan pemutar
+  controls tanpa autoplay, foto pratinjau besar + Lihat ukuran
+  penuh, tombol Unduh hasil dan Tutup pratinjau (object URL
+  dibersihkan). Antrean Banyak File punya Putar/Lihat atau Lihat
+  hasil per file selesai; hasil perbaikan Periksa Hasil tampil
+  sebagai pemutar; QR tampil sebagai pratinjau foto; Edit Gambar
+  Cepat bisa dibuka ukuran penuh. **Hasil Render Terakhir Video
+  Pendek** punya tombol Putar/Lihat yang membuka pemutar inline
+  dari blob riwayat tanpa render ulang/unduh dulu, di samping
+  Unduh Lagi/Periksa Ulang/Hapus. Format yang browser tidak bisa
+  putar/tampilkan dijelaskan bahasa awam dan unduhan tetap ada.
+
+### Changed
+- **Penyempurnaan UI terasa nyata** (arah gabungan prinsip Krea +
+  Linear + hero premium Framer yang disetujui Sky; implementasi
+  sendiri, tanpa aset/kode/teks referensi): sidebar lebih tenang
+  dengan ikon tile dan status mesin berbentuk pill, pencarian
+  topbar besar dengan petunjuk Ctrl K, hero Beranda premium
+  dengan mosaik enam studio yang bisa diklik + statistik
+  berdivider, katalog dengan kepala halaman/filter panel/kartu
+  tool konsisten berpanah, panel dan tombol lebih besar untuk
+  pemula, halaman tool dengan hasil sticky di desktop. Fungsi,
+  routing, katalog 97 tools, favorit/terakhir dipakai, Konteksku,
+  dan Belajar dari caramu dipertahankan; id/en, tema terang/
+  gelap, fokus keyboard, reduced motion, dan HP 360px tanpa
+  overflow dijaga. Panel kebutuhan lama digantikan chat Beranda
+  (kemampuan saran/pertanyaan penjelasnya pindah ke chat).
+
+### Fixed
+- **Panel API terkunci saat mesin lokal mati** (bug nyata dari
+  screenshot pengguna di alamat web GitHub Pages): bagian
+  "Model AI dari internet (opsional)" kini terkunci penuh sampai
+  status mesin aplikasi lokal terbukti termuat — layanan, alamat
+  layanan, nama model, kunci API, urutan pakai, Simpan, Tes
+  koneksi, dan hapus tidak bisa dipakai untuk mengirim kunci ke
+  origin hosting web. Pesan bahasa awam (id/en) menyatakan bagian
+  ini hanya bisa dipakai setelah aplikasi lokal menyala dan kunci
+  hanya dikirim ke mesin lokal; error mentah "Permintaan gagal
+  (405)" tidak lagi tampil untuk keadaan ini. Mesin yang mati di
+  tengah jalan (simpan/tes/hapus dijawab 404/405 atau tidak
+  terjangkau) juga mengunci panel dan membuang kunci yang belum
+  terkirim dari kolom. Perilaku normal saat mesin lokal menyala
+  tidak berubah; arsitektur kunci tetap sama (hanya ke mesin
+  lokal, tidak disimpan di browser/hosting).
+- **Peluncur Windows `mulai.bat`** tidak lagi berhenti dengan
+  "? was unexpected at this time.": tanda kurung pada prompt
+  fitur media AI lokal kini ter-escape sehingga tidak menutup
+  blok IF lebih awal. Langkah upgrade pip lewat `pip.exe` yang
+  gagal di Windows ("ERROR: To modify pip...") dihapus; kebutuhan
+  aplikasi/media dipasang lewat `python -m pip`. Penyiapan bisa
+  dilanjutkan setelah gagal sebagian: yang diperiksa penanda
+  nyata `backend\.venv\Scripts\uvicorn.exe` dan
+  `frontend\node_modules\.bin\vite.cmd`, bukan sekadar foldernya
+  ada, jadi requirements yang belum terpasang tetap dipasang pada
+  jalan berikutnya. Enter kosong pada prompt fitur media
+  berarti tidak dan langsung lanjut (tidak keliru dianggap
+  gagal). Setiap langkah penyiapan (venv, kebutuhan
+  aplikasi/media, npm install) dan `npm run dev` yang
+  berhenti karena error kini menampilkan pesan jelas + `pause`
+  agar jendela tidak langsung tertutup; jendela backend memakai
+  `cmd /k` agar errornya tetap terbaca. Catatan FFmpeg belum
+  terpasang dinyatakan bukan error — tool AI/Gemini tetap bisa
+  dipakai tanpanya. `npm install` tidak lagi memakai `--silent`,
+  jadi pesan penyebab kegagalan frontend tetap terlihat dan bisa
+  di-screenshot pengguna. Dependency
+  `@vitejs/plugin-react` diperbaiki dari `^5.3.0` yang tidak
+  pernah ada (penyebab `npm error ETARGET` di komputer pengguna;
+  bump versi aplikasi v5.3.0 dulu ikut mengganti rentangnya)
+  menjadi `^4.7.0` yang cocok Vite 6, dan `package-lock.json`
+  disinkronkan (root dependency + versi paket).
+
+- **Kunci Gemini jenis baru** (bug nyata saat tes koneksi pertama
+  pengguna): Gemini kini dipanggil lewat endpoint native
+  `generateContent` dengan header `x-goog-api-key`, bukan lapisan
+  OpenAI-compatible yang menolak kunci otorisasi AI Studio jenis
+  baru. Layanan kompatibel lain tetap memakai chat completions +
+  Bearer. Error Google `API_KEY_INVALID` (HTTP 400) kini dibaca
+  sebagai "kunci ditolak", bukan error generik. Tes koneksi
+  membuktikan URL native, payload, dan header yang benar serta
+  tidak ada header Authorization untuk Gemini (kunci contoh
+  palsu saja). Batas output tes koneksi dinaikkan ke 2048 token
+  karena model berpikir Gemini memakai anggaran output untuk
+  reasoning tersembunyi dan batas 64 token bisa berakhir tanpa
+  teks terlihat; error layanan tak dikenal kini menyertakan label
+  aman HTTP/status/reason (tanpa pesan mentah/kunci) agar
+  screenshot pengguna bisa didiagnosis. Model bawaan Gemini
+  diganti ke `gemini-3.5-flash-lite` setelah tes nyata Sky:
+  `gemini-3.8-flash` resmi tetapi tidak tersedia untuk akunnya,
+  sedangkan Flash-Lite berhasil; pengguna tetap bisa mengganti
+  nama model di Pengaturan.
+- **Tes koneksi berhasil sebelum disimpan tidak lagi terdengar
+  seperti sudah aktif** (kebingungan nyata pengguna: tes model
+  Lite berhasil, tetapi tool masih bilang belum ada model karena
+  isian belum disimpan): panel Pengaturan kini memberi peringatan
+  bahasa awam id/en selama ada isian yang belum disimpan (kunci
+  baru, atau layanan/alamat/model/urutan yang diubah), dan pesan
+  sukses tes atas isian itu menyatakan apa adanya "ini baru tes —
+  belum tersimpan, jadi tool AI belum bisa memakainya. Klik
+  Simpan sekarang". Barulah tes atas konfigurasi yang sudah
+  tersimpan dinyatakan siap dipakai tool. Bila environment
+  mengalahkan simpanan halaman, pesannya menyatakan tool tetap
+  memakai pengaturan mesin. Langkah panduan panel diubah menjadi
+  urutan nyata yang aman: tempel kunci -> Tes koneksi -> Simpan.
+### Verified
+- 141 tes backend (10 baru endpoint chat Beranda: tanpa model jujur,
+  label layanan eksternal/lokal, error aman tanpa kunci bocor,
+  validasi peran/konteks/bahasa; 5 regresi teks/sintaks `mulai.bat`:
+  prompt tanpa tanda kurung mentah, langkah penyiapan + dev
+  berhenti dengan pesan/pause, tanpa upgrade pip lewat pip.exe,
+  penanda penyiapan bisa dilanjutkan, Enter kosong pada prompt
+  media bukan kegagalan, dependency frontend nyata/sinkron
+  lock) + build frontend bersih + 105 E2E
+  Playwright (104 lulus dalam satu jalan penuh; 1 tes proyek yang
+  gagal karena mesin lokal sesaat tak terjangkau di jalan penuh
+  lulus saat dijalankan ulang terpisah. 5 baru UI/chat/tema/media:
+  chat tanpa model menyarankan tool, bertahan setelah refresh,
+  Enter/Shift+Enter, hapus percakapan; label model eksternal;
+  tema + foto latar sendiri bertahan/hapus/reset/file tidak valid;
+  pratinjau gambar/audio Media Lab + batch di samping unduhan;
+  chat/tema/pratinjau muat HP 360px. 3 sebelumnya: tes berhasil sebelum simpan dinyatakan
+  baru tes + peringatan belum disimpan id/en dan hilang sesudah
+  Simpan; status 405 ala hosting statis -> form
+  terkunci, klik paksa tidak mengirim request simpan/tes/hapus,
+  tanpa teks 405, HP 360px, English; mesin mati di tengah jalan
+  -> alamat/hapus ikut terkunci dan kolom kunci dikosongkan).
+  Tes hanya memakai kunci contoh palsu dan route mock lokal.
+
 ## [5.51.0] - 2026-12-20
 
 ### Added

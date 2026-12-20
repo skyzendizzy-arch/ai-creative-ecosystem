@@ -63,7 +63,7 @@ test('recently used tool appears on home', async ({ page }) => {
   await page.getByRole('button', { name: /Semua Tools/ }).click();
   await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
-  await page.getByRole('button', { name: /Beranda/ }).click();
+  await page.getByRole('button', { name: 'Beranda', exact: true }).click();
   await expect(page.getByText('Tool terakhir dipakai')).toBeVisible();
   await expect(page.getByRole('button', { name: /Hashtag Generator/ }).first()).toBeVisible();
 });
@@ -74,7 +74,7 @@ test('favorite tool appears on home', async ({ page }) => {
   await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await page.getByRole('button', { name: /Jadikan favorit/ }).click();
-  await page.getByRole('button', { name: /Beranda/ }).click();
+  await page.getByRole('button', { name: 'Beranda', exact: true }).click();
   await expect(page.getByText('Tool favoritku')).toBeVisible();
 });
 
@@ -389,6 +389,14 @@ test('short video series: next video keeps settings, history re-downloads and re
   await page.getByRole('button', { name: /Periksa Ulang/ }).first().click();
   await expect(page.getByText('Durasi', { exact: true }))
     .toBeVisible({ timeout: 30_000 });
+  // Riwayat render bisa diputar inline dari blob tersimpan, tanpa
+  // render ulang dan tanpa mengunduh dulu.
+  await page.getByRole('button', { name: /Putar \/ Lihat/ }).first().click();
+  const historyVideo = page.locator('#sv-hasil video');
+  await expect(historyVideo).toBeVisible();
+  await expect(historyVideo).toHaveJSProperty('controls', true);
+  await page.getByRole('button', { name: /Tutup Pemutar/ }).click();
+  await expect(historyVideo).toHaveCount(0);
   // Restore that render's settings: caption controls appear once a
   // script exists, so write one, change placement, then apply.
   await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
@@ -1044,13 +1052,13 @@ test('home suggests tools from a free-form need sentence', async ({ page }) => {
   await page.goto('/');
   const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
   await box.fill('aku mau jualan di tiktok');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
   await expect(page.getByText('Affiliate Caption Generator').first()).toBeVisible();
   await expect(page.getByText(/Caption jualan yang siap posting/)).toBeVisible();
   await expect(page.getByText(/aturan tetap.*bukan AI/)).toBeVisible();
   // Santai + typo tetap terbaca, saran bisa diklik menuju tool-nya.
   await box.fill('vidio panjangku mau dipotong jadi klip');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
   await page.getByText('Long Video to Short Video').first().click();
   await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first())
     .toBeVisible();
@@ -1059,7 +1067,7 @@ test('home suggests tools from a free-form need sentence', async ({ page }) => {
 test('home need finder helps instead of dead-ending', async ({ page }) => {
   await page.goto('/');
   await page.getByPlaceholder(/aku mau jualan di tiktok/).fill('asdf qwer zxcv');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
   await expect(page.getByText(/Belum terbaca maksudnya/)).toBeVisible();
   // Contoh kalimat bisa diklik dan langsung memberi saran.
   await page.getByRole('button', { name: /pengen bikin lagu buat ultah pacar/ }).click();
@@ -1071,7 +1079,7 @@ test('home need finder works in English', async ({ page }) => {
   await page.goto('/');
   await page.getByPlaceholder(/I want to sell on TikTok/)
     .fill('cut my long video into clips');
-  await page.getByRole('button', { name: /Find my tool/ }).click();
+  await page.getByRole('button', { name: /Send message/ }).click();
   await expect(page.getByText('Long Video to Short Video').first()).toBeVisible();
   await expect(page.getByText(/fixed rules.*not AI/)).toBeVisible();
 });
@@ -1080,10 +1088,10 @@ test('home need finder splits two needs into labeled groups', async ({ page }) =
   await page.goto('/');
   const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
   await box.fill('mau jualan di tiktok sekalian bikin lagu ultah');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:.*mau jualan di tiktok/))
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*mau jualan di tiktok/))
     .toBeVisible();
-  await expect(page.getByText(/Untuk kebutuhan:.*bikin lagu ultah/))
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*bikin lagu ultah/))
     .toBeVisible();
   await expect(page.getByText('Affiliate Caption Generator').first())
     .toBeVisible();
@@ -1131,28 +1139,28 @@ test('home need finder splits two needs without a connecting word', async ({ pag
   const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
   // Tanpa kata penghubung: dua kelompok berlabel potongan pengguna.
   await box.fill('jualan tiktok lagu ultah');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:.*jualan tiktok/)).toBeVisible();
-  await expect(page.getByText(/Untuk kebutuhan:.*lagu ultah/)).toBeVisible();
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*jualan tiktok/)).toBeVisible();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*lagu ultah/)).toBeVisible();
   await expect(page.getByText('Affiliate Caption Generator').first()).toBeVisible();
   await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
   // Kata kerja pembuat yang diulang juga memisah dua kebutuhan.
   await box.fill('bikin caption jualan bikin lagu ultah');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:.*bikin caption jualan/))
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*bikin caption jualan/))
     .toBeVisible();
-  await expect(page.getByText(/Untuk kebutuhan:.*bikin lagu ultah/))
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*bikin lagu ultah/))
     .toBeVisible();
   // Kasus negatif: "buat ultah pacar" adalah tujuan satu kebutuhan,
   // tidak boleh salah pecah jadi dua kelompok.
   await box.fill('jualan di tiktok buat ultah pacar');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
   await expect(page.getByText('Affiliate Caption Generator').first()).toBeVisible();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
   // Satu kebutuhan caption jualan juga tidak dipecah.
   await box.fill('bikin caption jualan di tiktok');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
 });
 
 test('home need finder splits two needs without a connector in English', async ({ page }) => {
@@ -1160,9 +1168,9 @@ test('home need finder splits two needs without a connector in English', async (
   await page.goto('/');
   await page.getByPlaceholder(/I want to sell on TikTok/)
     .fill('sell on tiktok birthday song');
-  await page.getByRole('button', { name: /Find my tool/ }).click();
-  await expect(page.getByText(/For this need:.*sell on tiktok/)).toBeVisible();
-  await expect(page.getByText(/For this need:.*birthday song/)).toBeVisible();
+  await page.getByRole('button', { name: /Send message/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:.*sell on tiktok/)).toBeVisible();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:.*birthday song/)).toBeVisible();
   await expect(page.getByText('Affiliate Caption Generator').first()).toBeVisible();
   await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
 });
@@ -1347,21 +1355,21 @@ test('home need finder splits three needs with guards', async ({ page }) => {
   const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
   // Tiga kebutuhan tanpa kata penghubung, ketiganya kuat.
   await box.fill('jualan tiktok lagu ultah caption ig');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:.*jualan tiktok/)).toBeVisible();
-  await expect(page.getByText(/Untuk kebutuhan:.*lagu ultah/)).toBeVisible();
-  await expect(page.getByText(/Untuk kebutuhan:.*caption ig/)).toBeVisible();
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*jualan tiktok/)).toBeVisible();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*lagu ultah/)).toBeVisible();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*caption ig/)).toBeVisible();
   await expect(page.getByText('Affiliate Caption Generator').first()).toBeVisible();
   await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
   // Campuran: satu kata penghubung + dua kebutuhan tanpa penghubung.
   await box.fill('jualan tiktok sekalian lagu ultah caption ig');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(3);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(3);
   // Pengaman anti salah-pecah: tujuan "buat ultah pacar" bukan
   // kebutuhan kedua/ketiga.
   await box.fill('jualan di tiktok buat ultah pacar');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
 });
 
 test('home need finder splits three needs in English', async ({ page }) => {
@@ -1369,10 +1377,10 @@ test('home need finder splits three needs in English', async ({ page }) => {
   await page.goto('/');
   await page.getByPlaceholder(/I want to sell on TikTok/)
     .fill('sell on tiktok birthday song make a logo');
-  await page.getByRole('button', { name: /Find my tool/ }).click();
-  await expect(page.getByText(/For this need:.*sell on tiktok/)).toBeVisible();
-  await expect(page.getByText(/For this need:.*birthday song/)).toBeVisible();
-  await expect(page.getByText(/For this need:.*make a logo/)).toBeVisible();
+  await page.getByRole('button', { name: /Send message/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:.*sell on tiktok/)).toBeVisible();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:.*birthday song/)).toBeVisible();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:.*make a logo/)).toBeVisible();
 });
 
 test('media lab sentence finder opens more dedicated panels', async ({ page }) => {
@@ -1421,17 +1429,17 @@ test('home need finder splits four needs with guards', async ({ page }) => {
   const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
   // Empat kebutuhan tanpa kata penghubung, semuanya kuat.
   await box.fill('jualan tiktok lagu ultah caption ig logo toko');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(4);
-  await expect(page.getByText(/Untuk kebutuhan:.*logo toko/)).toBeVisible();
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(4);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*logo toko/)).toBeVisible();
   // Campuran: satu penghubung + tiga kebutuhan tanpa penghubung.
   await box.fill('jualan tiktok sekalian lagu ultah caption ig logo toko');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(4);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(4);
   // Pengaman: kalimat satu kebutuhan tetap tidak dipecah.
   await box.fill('jualan di tiktok buat ultah pacar');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
 });
 
 test('home need finder splits four needs in English', async ({ page }) => {
@@ -1439,8 +1447,8 @@ test('home need finder splits four needs in English', async ({ page }) => {
   await page.goto('/');
   await page.getByPlaceholder(/I want to sell on TikTok/)
     .fill('sell on tiktok birthday song make a logo write an email');
-  await page.getByRole('button', { name: /Find my tool/ }).click();
-  await expect(page.getByText(/For this need:/)).toHaveCount(4);
+  await page.getByRole('button', { name: /Send message/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:/)).toHaveCount(4);
 });
 
 test('media lab sentence finder opens remaining sections', async ({ page }) => {
@@ -1968,22 +1976,22 @@ test('home need finder splits five needs with guards', async ({ page }) => {
   // Lima kebutuhan tanpa kata penghubung, semuanya kuat.
   await box.fill(
     'jualan tiktok lagu ultah caption ig logo toko email kantor');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(5);
-  await expect(page.getByText(/Untuk kebutuhan:.*email kantor/))
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(5);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*email kantor/))
     .toBeVisible();
   // Campuran: satu penghubung + empat kebutuhan tanpa penghubung.
   await box.fill(
     'jualan tiktok sekalian lagu ultah caption ig logo toko email kantor');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(5);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(5);
   // Pengaman anti salah-pecah tetap berlaku.
   await box.fill('jualan di tiktok buat ultah pacar');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
   await box.fill('bikin caption jualan di tiktok');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
 });
 
 test('home need finder splits five needs in English', async ({ page }) => {
@@ -1992,8 +2000,8 @@ test('home need finder splits five needs in English', async ({ page }) => {
   await page.getByPlaceholder(/I want to sell on TikTok/)
     .fill('sell on tiktok birthday song make a logo write an email ' +
       'hashtag ig');
-  await page.getByRole('button', { name: /Find my tool/ }).click();
-  await expect(page.getByText(/For this need:/)).toHaveCount(5);
+  await page.getByRole('button', { name: /Send message/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:/)).toHaveCount(5);
 });
 
 test('home need finder splits six needs with guards', async ({ page }) => {
@@ -2002,22 +2010,22 @@ test('home need finder splits six needs with guards', async ({ page }) => {
   // Enam kebutuhan tanpa kata penghubung, semuanya kuat.
   await box.fill('jualan tiktok lagu ultah caption ig logo toko ' +
     'email kantor artikel blog');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(6);
-  await expect(page.getByText(/Untuk kebutuhan:.*artikel blog/))
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(6);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*artikel blog/))
     .toBeVisible();
   // Campuran: satu penghubung + lima kebutuhan tanpa penghubung.
   await box.fill('jualan tiktok sekalian lagu ultah caption ig logo ' +
     'toko email kantor artikel blog');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(6);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(6);
   // Pengaman anti salah-pecah tetap berlaku.
   await box.fill('jualan di tiktok buat ultah pacar');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
   await box.fill('bikin caption jualan di tiktok');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
 });
 
 test('home need finder splits six needs in English', async ({ page }) => {
@@ -2026,9 +2034,9 @@ test('home need finder splits six needs in English', async ({ page }) => {
   await page.getByPlaceholder(/I want to sell on TikTok/)
     .fill('sell on tiktok birthday song make a logo write an email ' +
       'hashtag ig color palette');
-  await page.getByRole('button', { name: /Find my tool/ }).click();
-  await expect(page.getByText(/For this need:/)).toHaveCount(6);
-  await expect(page.getByText(/For this need:.*color palette/))
+  await page.getByRole('button', { name: /Send message/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:/)).toHaveCount(6);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:.*color palette/))
     .toBeVisible();
 });
 
@@ -2118,22 +2126,22 @@ test('home need finder splits seven needs with guards', async ({ page }) => {
   // Tujuh kebutuhan tanpa kata penghubung, semuanya kuat.
   await box.fill('jualan tiktok lagu ultah caption ig logo toko ' +
     'email kantor artikel blog palet warna');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(7);
-  await expect(page.getByText(/Untuk kebutuhan:.*palet warna/))
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(7);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:.*palet warna/))
     .toBeVisible();
   // Campuran: satu penghubung + enam kebutuhan tanpa penghubung.
   await box.fill('jualan tiktok sekalian lagu ultah caption ig logo ' +
     'toko email kantor artikel blog palet warna');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(7);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(7);
   // Pengaman anti salah-pecah tetap berlaku.
   await box.fill('jualan di tiktok buat ultah pacar');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
   await box.fill('bikin caption jualan di tiktok');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
 });
 
 test('home need finder splits seven needs in English', async ({ page }) => {
@@ -2142,9 +2150,9 @@ test('home need finder splits seven needs in English', async ({ page }) => {
   await page.getByPlaceholder(/I want to sell on TikTok/)
     .fill('sell on tiktok birthday song make a logo write an email ' +
       'hashtag ig color palette blog article');
-  await page.getByRole('button', { name: /Find my tool/ }).click();
-  await expect(page.getByText(/For this need:/)).toHaveCount(7);
-  await expect(page.getByText(/For this need:.*blog article/))
+  await page.getByRole('button', { name: /Send message/ }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:/)).toHaveCount(7);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/For this need:.*blog article/))
     .toBeVisible();
 });
 
@@ -2309,55 +2317,57 @@ test('schedule from a template works in English', async ({ page }) => {
 test('vague home sentence asks a clarifying question with clickable choices', async ({ page }) => {
   await page.goto('/');
   const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
-  const find = page.getByRole('button', { name: /Carikan tool-nya/ });
+  const find = page.getByRole('button', { name: /Kirim pesan/ });
   // Kalimat samar: ditanya dulu, pilihan nyata bisa diklik.
   await box.fill('mau bikin konten');
   await find.click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await expect(page.getByText(/aturan tetap, bukan AI/)).toBeVisible();
-  await page.getByRole('button', { name: 'Konten video pendek' }).click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Konten video pendek' }).last().click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByText('AI Video Script Generator').first())
     .toBeVisible();
-  await expect(box).toHaveValue('mau bikin konten video pendek');
+  await expect(page.locator('.chat-row.user').last()).toContainText('mau bikin konten');
+  await expect(box).toHaveValue('');
   // Kata pengguna yang sudah ada ikut digabung: "pengen promosi"
   // + pilihan video -> saran video promosi.
   await box.fill('pengen promosi');
   await find.click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
-  await page.getByRole('button', { name: 'Konten video pendek' }).click();
+  await page.getByRole('button', { name: 'Konten video pendek' }).last().click();
   await expect(page.getByText('AI Video Script Generator').first())
     .toBeVisible();
-  await expect(box).toHaveValue('pengen promosi video pendek');
+  await expect(page.locator('.chat-row.user').last()).toContainText('pengen promosi');
+  await expect(box).toHaveValue('');
   // Samar lain juga ditanya, pilihan jualan memberi saran jualan.
   for (const vague of ['bantuin dong buat sosmed', 'buat usaha kecilku',
     'mau jualan', 'pengen ngonten']) {
     await box.fill(vague);
     await find.click();
-    await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas, kamu mau yang mana/))
       .toBeVisible();
   }
-  await page.getByRole('button', { name: 'Jualan / promosi produk' }).click();
+  await page.getByRole('button', { name: 'Jualan / promosi produk' }).last().click();
   await expect(page.getByText('Affiliate Caption Generator').first())
     .toBeVisible();
   // Kamus baru yang sudah jelas langsung disarankan, tanpa ditanya,
   // dan tanpa menjanjikan viral.
   await box.fill('konten viral');
   await find.click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByText('AI Hook Generator').first()).toBeVisible();
   await expect(page.getByText(/tidak ada tool yang bisa menjanjikan viral/))
     .toBeVisible();
   await box.fill('jualan di wa');
   await find.click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByText('Affiliate Caption Generator').first())
     .toBeVisible();
   await box.fill('branding usaha');
   await find.click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByText('Brand Identity Assistant').first())
     .toBeVisible();
 });
@@ -2366,40 +2376,40 @@ test('vague home sentence asks a clarifying question in English', async ({ page 
   await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
   await page.goto('/');
   const box = page.getByPlaceholder(/I want to sell on TikTok/);
-  const find = page.getByRole('button', { name: /Find my tool/ });
+  const find = page.getByRole('button', { name: /Send message/ });
   await box.fill('help me promote my business');
   await find.click();
-  await expect(page.getByText(/which one do you want/)).toBeVisible();
-  await expect(page.getByText(/fixed rules, not AI/)).toBeVisible();
-  await page.getByRole('button', { name: 'Short video content' }).click();
-  await expect(page.getByText(/which one do you want/)).toHaveCount(0);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/which one do you mean/)).toBeVisible();
+  await expect(page.getByText(/fixed rules, not AI/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Short video content' }).last().click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/which one do you mean/)).toHaveCount(0);
   await expect(page.getByText('AI Video Script Generator').first())
     .toBeVisible();
   await box.fill('i want to make content');
   await find.click();
-  await expect(page.getByText(/which one do you want/)).toBeVisible();
-  await page.getByRole('button', { name: 'Caption & hashtags' }).click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/which one do you mean/)).toBeVisible();
+  await page.getByRole('button', { name: 'Caption & hashtags' }).last().click();
   await expect(page.getByText('AI Caption Generator').first()).toBeVisible();
 });
 
 test('clear home sentence is not interrupted by a clarifying question', async ({ page }) => {
   await page.goto('/');
   const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
-  const find = page.getByRole('button', { name: /Carikan tool-nya/ });
+  const find = page.getByRole('button', { name: /Kirim pesan/ });
   for (const clear of ['aku mau jualan di tiktok',
     'pengen bikin lagu buat ultah pacar',
     'jualan di tiktok buat ultah pacar',
     'bikin caption jualan di tiktok']) {
     await box.fill(clear);
     await find.click();
-    await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+    await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas/)).toHaveCount(0);
   }
-  await expect(page.getByText(/Untuk kebutuhan:/)).toHaveCount(0);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Untuk kebutuhan:/)).toHaveCount(0);
   // Sama sekali belum terbaca: tetap contoh bisa diklik, bukan
   // pertanyaan penjelas.
   await box.fill('asdf qwer zxcv');
   await find.click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByText(/Belum terbaca maksudnya/)).toBeVisible();
   await page.getByRole('button', { name: /pengen bikin lagu buat ultah pacar/ })
     .click();
@@ -2413,11 +2423,11 @@ test('vague panel sentences ask clarifying question with choices', async ({ page
   const mediaBox = page.getByPlaceholder(/kegedean mau dikecilin/);
   await mediaBox.fill('fileku mau diapakan ya');
   await page.getByRole('button', { name: /Carikan operasinya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await expect(page.getByText(/aturan tetap, bukan AI/)).toBeVisible();
   await page.getByRole('button', { name: 'Kecilkan ukuran file-nya' }).click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Kompres video/ }).first())
     .toBeVisible();
   await expect(mediaBox).toHaveValue(
@@ -2425,16 +2435,16 @@ test('vague panel sentences ask clarifying question with choices', async ({ page
   // Kalimat Media Lab yang sudah jelas tidak diganggu.
   await mediaBox.fill('vidio ku kegedean mau dikecilin');
   await page.getByRole('button', { name: /Carikan operasinya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas/)).toHaveCount(0);
   // Video Pendek.
   await page.getByRole('button', { name: /Video Pendek/ }).first().click();
   const svBox = page.getByPlaceholder(/captionnya pengen di atas/);
   await svBox.fill('videoku gimana ya');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await page.getByRole('button', { name: 'Bikin seri tiap hari' }).click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas/)).toHaveCount(0);
   await page.getByRole('button', { name: /Preset Seri/ }).first().click();
   await expect(page.locator('#sv-preset')).toBeFocused();
   // Proyek Saya.
@@ -2442,7 +2452,7 @@ test('vague panel sentences ask clarifying question with choices', async ({ page
   const projBox = page.getByPlaceholder(/unduh proyekku jadi pdf/);
   await projBox.fill('proyekku gimana ya');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await page.getByRole('button', { name: 'Cari proyek lamaku' }).click();
   await page.getByRole('button', { name: /kotak cari proyek/ }).first().click();
@@ -2452,7 +2462,7 @@ test('vague panel sentences ask clarifying question with choices', async ({ page
   const histBox = page.getByPlaceholder(/hapus riwayat lama/);
   await histBox.fill('riwayatku gimana');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await page.getByRole('button', { name: 'Riwayat musik saja' }).click();
   await page.getByRole('button', { name: /riwayat Musik saja/ }).first().click();
@@ -2464,20 +2474,20 @@ test('vague panel sentences ask clarifying question with choices', async ({ page
   const wfBox = page.getByPlaceholder(/bikin workflow sendiri/);
   await wfBox.fill('alurku gimana ya');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await page.getByRole('button', { name: 'Jalan otomatis tiap hari' }).click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas/)).toHaveCount(0);
   await page.getByRole('button', { name: /tombol Jadwalkan/ }).first().click();
   await expect(page.locator('#wf-jalankan')).toBeFocused();
   // Kalimat jelas di panel tidak diganggu pertanyaan.
   await wfBox.fill('mau alurku jalan otomatis tiap hari');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas/)).toHaveCount(0);
   // Sama sekali belum terbaca: tetap contoh bisa diklik.
   await wfBox.fill('asdf qwer zxcv');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByText(/Belum terbaca maksudnya/)).toBeVisible();
 });
 
@@ -2488,20 +2498,20 @@ test('vague panel sentences ask clarifying question in English', async ({ page }
   const mediaBox = page.getByPlaceholder(/my video is too big/);
   await mediaBox.fill('my file please');
   await page.getByRole('button', { name: /Find the operation/ }).click();
-  await expect(page.getByText(/which one do you want/)).toBeVisible();
-  await expect(page.getByText(/fixed rules, not AI/)).toBeVisible();
+  await expect(page.locator('.clarify-box').getByText(/which one do you want/)).toBeVisible();
+  await expect(page.getByText(/fixed rules, not AI/i)).toBeVisible();
   await page.getByRole('button', { name: 'Make the file smaller' }).click();
-  await expect(page.getByText(/which one do you want/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/which one do you want/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Compress/ }).first())
     .toBeVisible();
   await page.getByRole('button', { name: /Workflow/ }).first().click();
   const wfBox = page.getByPlaceholder(/create my own workflow/);
   await wfBox.fill('my workflow please');
   await page.getByRole('button', { name: /Find the section/ }).click();
-  await expect(page.getByText(/which one do you want/)).toBeVisible();
+  await expect(page.locator('.clarify-box').getByText(/which one do you want/)).toBeVisible();
   await page.getByRole('button',
     { name: 'Run automatically every day' }).click();
-  await expect(page.getByText(/which one do you want/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/which one do you want/)).toHaveCount(0);
   await page.getByRole('button', { name: /Schedule button/ }).first().click();
   await expect(page.locator('#wf-jalankan')).toBeFocused();
 });
@@ -2509,33 +2519,34 @@ test('vague panel sentences ask clarifying question in English', async ({ page }
 test('very vague help-only sentence asks clarifying choices everywhere', async ({ page }) => {
   await page.goto('/');
   const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
-  const find = page.getByRole('button', { name: /Carikan tool-nya/ });
+  const find = page.getByRole('button', { name: /Kirim pesan/ });
   // Beranda: hanya minta bantuan, tanpa kata kebutuhan apa pun.
   for (const vague of ['bantuin dong', 'tolong dong',
     'bingung nih mau mulai dari mana', 'ga tau mau apa', 'gimana ya']) {
     await box.fill(vague);
     await find.click();
-    await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+    await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas, kamu mau yang mana/))
       .toBeVisible();
   }
-  await page.getByRole('button', { name: 'Lagu / musik' }).click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Lagu / musik' }).last().click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
-  await expect(box).toHaveValue('gimana ya bikin lagu');
+  await expect(page.locator('.chat-row.user').last()).toContainText('gimana ya');
+  await expect(box).toHaveValue('');
   // Minta bantuan + kebutuhan jelas: tidak diganggu pertanyaan.
   await box.fill('bantuin bikin caption ig');
   await find.click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByText('AI Caption Generator').first()).toBeVisible();
   // Media Lab.
   await page.getByRole('button', { name: /Media Lab/ }).first().click();
   const mediaBox = page.getByPlaceholder(/kegedean mau dikecilin/);
   await mediaBox.fill('bantuin dong');
   await page.getByRole('button', { name: /Carikan operasinya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await page.getByRole('button', { name: 'Kecilkan ukuran file-nya' }).click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Kompres video/ }).first())
     .toBeVisible();
   await expect(mediaBox).toHaveValue(
@@ -2545,7 +2556,7 @@ test('very vague help-only sentence asks clarifying choices everywhere', async (
   const svBox = page.getByPlaceholder(/captionnya pengen di atas/);
   await svBox.fill('bingung nih');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await page.getByRole('button', { name: 'Bikin seri tiap hari' }).click();
   await page.getByRole('button', { name: /Preset Seri/ }).first().click();
@@ -2555,7 +2566,7 @@ test('very vague help-only sentence asks clarifying choices everywhere', async (
   const projBox = page.getByPlaceholder(/unduh proyekku jadi pdf/);
   await projBox.fill('tolong dong');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await page.getByRole('button', { name: 'Cari proyek lamaku' }).click();
   await page.getByRole('button', { name: /kotak cari proyek/ }).first().click();
@@ -2565,7 +2576,7 @@ test('very vague help-only sentence asks clarifying choices everywhere', async (
   const histBox = page.getByPlaceholder(/hapus riwayat lama/);
   await histBox.fill('ga tau mau apa');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await page.getByRole('button', { name: 'Riwayat musik saja' }).click();
   await page.getByRole('button', { name: /riwayat Musik saja/ }).first().click();
@@ -2575,10 +2586,10 @@ test('very vague help-only sentence asks clarifying choices everywhere', async (
   const wfBox = page.getByPlaceholder(/bikin workflow sendiri/);
   await wfBox.fill('gimana ya');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
-  await expect(page.getByText(/Biar sarannya pas, kamu mau yang mana/))
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas, kamu mau yang mana/))
     .toBeVisible();
   await page.getByRole('button', { name: 'Jalan otomatis tiap hari' }).click();
-  await expect(page.getByText(/Biar sarannya pas/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas/)).toHaveCount(0);
   await page.getByRole('button', { name: /tombol Jadwalkan/ }).first().click();
   await expect(page.locator('#wf-jalankan')).toBeFocused();
 });
@@ -2587,19 +2598,19 @@ test('very vague help-only sentence asks clarifying choices in English', async (
   await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
   await page.goto('/');
   const box = page.getByPlaceholder(/I want to sell on TikTok/);
-  const find = page.getByRole('button', { name: /Find my tool/ });
+  const find = page.getByRole('button', { name: /Send message/ });
   await box.fill('help me please');
   await find.click();
-  await expect(page.getByText(/which one do you want/)).toBeVisible();
-  await expect(page.getByText(/fixed rules, not AI/)).toBeVisible();
-  await page.getByRole('button', { name: 'Song / music' }).click();
-  await expect(page.getByText(/which one do you want/)).toHaveCount(0);
+  await expect(page.locator('.chat-row.assistant').last().getByText(/which one do you mean/)).toBeVisible();
+  await expect(page.getByText(/fixed rules, not AI/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Song / music' }).last().click();
+  await expect(page.locator('.chat-row.assistant').last().getByText(/which one do you mean/)).toHaveCount(0);
   await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
   await page.getByRole('button', { name: /Media Lab/ }).first().click();
   const mediaBox = page.getByPlaceholder(/my video is too big/);
   await mediaBox.fill('i need help');
   await page.getByRole('button', { name: /Find the operation/ }).click();
-  await expect(page.getByText(/which one do you want/)).toBeVisible();
+  await expect(page.locator('.clarify-box').getByText(/which one do you want/)).toBeVisible();
   await page.getByRole('button', { name: 'Make the file smaller' }).click();
   await expect(page.getByRole('button', { name: /Compress/ }).first())
     .toBeVisible();
@@ -2607,10 +2618,10 @@ test('very vague help-only sentence asks clarifying choices in English', async (
   const wfBox = page.getByPlaceholder(/create my own workflow/);
   await wfBox.fill('where do i start');
   await page.getByRole('button', { name: /Find the section/ }).click();
-  await expect(page.getByText(/which one do you want/)).toBeVisible();
+  await expect(page.locator('.clarify-box').getByText(/which one do you want/)).toBeVisible();
   await page.getByRole('button',
     { name: 'Run automatically every day' }).click();
-  await expect(page.getByText(/which one do you want/)).toHaveCount(0);
+  await expect(page.locator('.clarify-box').getByText(/which one do you want/)).toHaveCount(0);
   await page.getByRole('button', { name: /Schedule button/ }).first().click();
   await expect(page.locator('#wf-jalankan')).toBeFocused();
 });
@@ -2647,7 +2658,7 @@ test('habit panel learns from own history and forget persists', async ({ page })
     .click();
   await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first())
     .toBeVisible();
-  await page.getByRole('button', { name: /Beranda/ }).click();
+  await page.getByRole('button', { name: 'Beranda', exact: true }).click();
   await expect(page.getByText('🔁 Belajar dari caramu')).toBeVisible();
   // Lupakan pola langkah berikutnya: kartu rutinitas tetap tampil,
   // pola yang dilupakan tetap hilang setelah reload.
@@ -2733,7 +2744,7 @@ test('habit panel in English, hidden when no pattern or engine off', async ({ pa
   await expect(page.getByText(
     /Last time you used AI Caption Generator\. Usually after that you continue to AI Hashtag Generator — 4 times on 3 different days so far/))
     .toBeVisible();
-  await expect(page.getByText(/fixed rules, not AI/)).toBeVisible();
+  await expect(page.getByText(/fixed rules, not AI/i)).toBeVisible();
   await expect(page.getByRole('button',
     { name: 'Open AI Hashtag Generator' })).toBeVisible();
   await expect(page.getByRole('button',
@@ -2851,7 +2862,7 @@ test('konteksku saves once, joins AI tools transparently, can be turned off and 
   await page.getByRole('button', { name: /Lihat Prompt/ }).click();
   await expect(page.locator('.prompt-box')).not.toContainText('Kedai Kopiku');
   // Hapus dengan konfirmasi di Beranda.
-  await page.getByRole('button', { name: /Beranda/ }).click();
+  await page.getByRole('button', { name: 'Beranda', exact: true }).click();
   await panel.getByRole('button', { name: /^Hapus$/ }).click();
   await expect(panel.getByText(/Hapus Konteksku "Kedai Kopiku"\?/)).toBeVisible();
   await panel.getByRole('button', { name: /Batal/ }).click();
@@ -2874,7 +2885,7 @@ test('home panel and search understand new tool categories in casual words', asy
   ];
   for (const [sentence, toolName] of cases) {
     await box.fill(sentence);
-    await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+    await page.getByRole('button', { name: /Kirim pesan/ }).click();
     await expect(page.getByText(toolName).first()).toBeVisible();
   }
   // Klik saran terakhir membuka tool-nya.
@@ -2951,7 +2962,7 @@ test('tanya dokumenku: unggah, tanya, sumber tampil, tidak ditemukan jujur', asy
   // Kalimat bebas di Beranda mengarahkan ke halaman Tanya Dokumenku.
   await page.getByPlaceholder(/aku mau jualan di tiktok/)
     .fill('chat sama pdfku dong');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
   await expect(page.getByRole('button', { name: /Tanya Dokumenku/ }).last())
     .toBeVisible();
   await page.getByRole('button', { name: /Tanya Dokumenku/ }).last().click();
@@ -3116,9 +3127,9 @@ test('pasang api gemini dari pengaturan tanpa kunci tampil', async ({ page }) =>
   await page.goto('/');
   await page.getByPlaceholder(/aku mau jualan di tiktok/)
     .fill('pasang api gemini');
-  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
   await page.getByRole('button',
-    { name: /Model AI dari internet \(opsional\)/ }).click();
+    { name: /Pasang Gemini di Pengaturan/ }).click();
   await expect(page.getByRole('heading',
     { name: 'Model AI dari internet (opsional)' })).toBeVisible();
   await expect(page.getByText(/Tidak wajib/)).toBeVisible();
@@ -3138,7 +3149,7 @@ test('pasang api gemini dari pengaturan tanpa kunci tampil', async ({ page }) =>
     .toHaveValue('');
   // Muat ulang: status tetap terpasang, kunci tetap tidak tampil.
   await page.reload();
-  await page.getByRole('button', { name: /Pengaturan/ }).click();
+  await page.getByRole('button', { name: 'Pengaturan', exact: true }).click();
   await expect(page.getByText(/kunci ••••/)).toBeVisible();
   await expect(page.locator('body'))
     .not.toContainText('kunci-contoh-palsu-e2e');
@@ -3157,9 +3168,369 @@ test('pasang api gemini dari pengaturan tanpa kunci tampil', async ({ page }) =>
   await expect(page.getByText(/kunci ••••/)).toHaveCount(0);
   // English: panel yang sama tampil berbahasa Inggris.
   await page.locator('.sidebar-foot select').selectOption('en');
-  await page.getByRole('button', { name: /Settings/ }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading',
     { name: 'Internet AI model (optional)' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Test connection/ }))
     .toBeVisible();
+});
+
+test('panel api terkunci saat mesin lokal mati, kunci tidak terkirim', async ({ page }) => {
+  // Tiru alamat web statis (GitHub Pages): status mesin lokal gagal
+  // dimuat dengan 405. Form harus terkunci dan tidak boleh ada
+  // request simpan/tes/hapus yang membawa kunci ke origin web.
+  const requests: { method: string; body: string }[] = [];
+  await page.route('**/api/settings/external-provider**', async (route) => {
+    const req = route.request();
+    requests.push({ method: req.method(), body: req.postData() ?? '' });
+    await route.fulfill({
+      status: 405, contentType: 'text/html', body: 'Method Not Allowed',
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Pengaturan/ }).click();
+  const panel = page.locator('#settings-external-provider');
+  await expect(panel.getByText(/Bagian ini terkunci karena mesin aplikasi lokal belum menyala/))
+    .toBeVisible();
+  await expect(panel.getByText(/Jangan isi kunci API di alamat web ini/))
+    .toBeVisible();
+  await expect(panel).not.toContainText('405');
+  await expect(panel).not.toContainText('Permintaan gagal');
+  // Seluruh form terkunci: layanan, nama model, kunci, urutan pakai,
+  // Simpan, dan Tes koneksi. Alamat layanan tidak bisa dibuka karena
+  // pilihan layanannya sendiri terkunci.
+  await expect(panel.locator('select').nth(0)).toBeDisabled();
+  await expect(panel.locator('select').nth(1)).toBeDisabled();
+  await expect(panel.locator('input').nth(0)).toBeDisabled();
+  await expect(panel.locator('input[type="password"]')).toBeDisabled();
+  await expect(panel.getByRole('button', { name: /^Simpan$/ })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: /Tes koneksi/ })).toBeDisabled();
+  // Klik paksa lewat DOM pun tidak mengirim apa pun.
+  await panel.evaluate((el) => {
+    el.querySelectorAll('button').forEach((b) => b.click());
+  });
+  await page.waitForTimeout(300);
+  expect(requests.filter((r) => r.method !== 'GET')).toEqual([]);
+  expect(requests.map((r) => r.body).join(' '))
+    .not.toContain('kunci-contoh-palsu-offline');
+  // HP 360px: pesan terkunci tidak meluber.
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(
+    () => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // English: pesan yang sama, tetap terkunci.
+  await page.locator('.sidebar-foot select').selectOption('en');
+  await page.getByRole('button', { name: /Settings/ }).click();
+  await expect(panel.getByText(/This section is locked because the local app engine is not running yet/))
+    .toBeVisible();
+  await expect(panel.locator('input[type="password"]')).toBeDisabled();
+  await expect(panel.getByRole('button', { name: /Test connection/ }))
+    .toBeDisabled();
+  expect(requests.filter((r) => r.method !== 'GET')).toEqual([]);
+});
+
+test('mesin mati di tengah jalan mengunci alamat dan hapus, tanpa 405 mentah', async ({ page }) => {
+  // Status awal termuat (layanan custom terpasang), lalu tes koneksi
+  // dijawab 405 seperti hosting statis/mesin mati: panel beralih
+  // terkunci, kunci yang belum terkirim dibuang dari kolom, dan kode
+  // mentah tidak ditampilkan.
+  await page.route('**/api/settings/external-provider**', async (route) => {
+    const req = route.request();
+    if (req.method() === 'GET') {
+      await route.fulfill({ json: {
+        configured: true, source: 'settings', service: 'custom',
+        service_label: 'Layanan lain yang kompatibel',
+        base_url: 'https://contoh.invalid/v1', model: 'model-contoh',
+        key_installed: true, key_masked: '••••', prefer_external: false,
+        saved_in_settings: true,
+        gemini_base_url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+        gemini_default_model: 'gemini-3.5-flash-lite', can_edit: true,
+      } });
+    } else {
+      await route.fulfill({
+        status: 405, contentType: 'text/html', body: 'Method Not Allowed',
+      });
+    }
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Pengaturan/ }).click();
+  const panel = page.locator('#settings-external-provider');
+  await expect(panel.getByText(/sudah terpasang/).first()).toBeVisible();
+  const keyField = panel.locator('input[type="password"]');
+  await keyField.fill('kunci-contoh-palsu-transisi');
+  await panel.getByRole('button', { name: /Tes koneksi/ }).click();
+  await expect(panel.getByText(/Bagian ini terkunci karena mesin aplikasi lokal belum menyala/))
+    .toBeVisible();
+  await expect(panel).not.toContainText('405');
+  await expect(panel).not.toContainText('Permintaan gagal');
+  await expect(keyField).toHaveValue('');
+  // Layanan, alamat, model, kunci, urutan, simpan, tes, hapus: semua
+  // terkunci.
+  await expect(panel.locator('select').nth(0)).toBeDisabled();
+  await expect(panel.locator('select').nth(1)).toBeDisabled();
+  for (const input of await panel.locator('input').all()) {
+    await expect(input).toBeDisabled();
+  }
+  await expect(panel.getByRole('button', { name: /^Simpan$/ })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: /Tes koneksi/ })).toBeDisabled();
+  await expect(panel.getByRole('button',
+    { name: /Hapus kunci dari mesin ini/ })).toBeDisabled();
+});
+
+test('tes koneksi berhasil sebelum simpan dinyatakan baru tes', async ({ page }) => {
+  // Kebingungan nyata: tes model berhasil, tetapi tool masih bilang
+  // belum ada model karena isian belum disimpan. Pesan sukses tes
+  // atas isian belum tersimpan harus menyuruh klik Simpan, bukan
+  // terdengar seperti layanan sudah aktif dipakai tool.
+  let saved = false;
+  await page.route('**/api/settings/external-provider**', async (route) => {
+    const req = route.request();
+    const status = saved ? {
+      configured: true, source: 'settings', service: 'gemini',
+      service_label: 'Gemini (Google)',
+      base_url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      model: 'gemini-3.5-flash-lite', key_installed: true,
+      key_masked: '••••', prefer_external: true,
+      saved_in_settings: true,
+      gemini_base_url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      gemini_default_model: 'gemini-3.5-flash-lite', can_edit: true,
+    } : {
+      configured: false, source: 'none', service: '', service_label: '',
+      base_url: '', model: '', key_installed: false, key_masked: '',
+      prefer_external: false, saved_in_settings: false,
+      gemini_base_url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      gemini_default_model: 'gemini-3.5-flash-lite', can_edit: true,
+    };
+    if (req.method() === 'GET') {
+      await route.fulfill({ json: status });
+    } else if (req.url().endsWith('/test')) {
+      await route.fulfill({ json: {
+        ok: true, code: 'ok', message: '',
+        service_label: 'Gemini (Google)',
+        model: 'gemini-3.5-flash-lite',
+      } });
+    } else if (req.method() === 'PUT') {
+      saved = true;
+      await route.fulfill({ json: { ...status, configured: true,
+        source: 'settings', service: 'gemini',
+        service_label: 'Gemini (Google)',
+        model: 'gemini-3.5-flash-lite', key_installed: true,
+        key_masked: '••••', prefer_external: true,
+        saved_in_settings: true } });
+    } else {
+      await route.fulfill({ json: status });
+    }
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Pengaturan/ }).click();
+  const panel = page.locator('#settings-external-provider');
+  await panel.locator('input[type="password"]')
+    .fill('kunci-contoh-palsu-tes-dulu');
+  // Peringatan belum disimpan tampil sebelum tes pun.
+  await expect(panel.getByText(/Ada isian yang belum disimpan/))
+    .toBeVisible();
+  await panel.getByRole('button', { name: /Tes koneksi/ }).click();
+  await expect(panel.getByText(/ini baru tes — belum tersimpan/))
+    .toBeVisible();
+  await expect(panel.getByText(/Klik Simpan sekarang/)).toBeVisible();
+  await expect(panel).not.toContainText('Tool AI siap memakai');
+  await expect(page.locator('body')).not.toContainText(
+    'kunci-contoh-palsu-tes-dulu');
+  // Simpan: peringatan hilang, status terpasang tampil.
+  await panel.getByRole('button', { name: /^Simpan$/ }).click();
+  await expect(panel.getByText(/Tersimpan di mesin ini/)).toBeVisible();
+  await expect(panel.getByText(/Ada isian yang belum disimpan/))
+    .toHaveCount(0);
+  // Tes lagi sesudah tersimpan: barulah dinyatakan siap dipakai tool.
+  await panel.getByRole('button', { name: /Tes koneksi/ }).click();
+  await expect(panel.getByText(/Tool AI siap memakai layanan ini/))
+    .toBeVisible();
+  // English: peringatan yang sama saat model diubah belum disimpan.
+  await page.locator('.sidebar-foot select').selectOption('en');
+  await page.getByRole('button', { name: /Settings/ }).click();
+  await panel.getByLabel(/Model name/).fill('gemini-model-lain');
+  await expect(panel.getByText(/You have unsaved entries/)).toBeVisible();
+});
+
+
+test('home chat without model suggests tools, persists, and clears', async ({ page }) => {
+  await page.route('**/api/models', async (route) => {
+    await route.fulfill({ json: {
+      ollama: { available: false, models: [] },
+      external: { available: false }, ram_gb: 8, recommendations: [],
+    } });
+  });
+  await page.route('**/api/chat', async (route) => {
+    await route.fulfill({ json: {
+      ok: false, code: 'no_model', reply: '', provider: '', model: '',
+      service_label: '', external: false,
+      message: 'Belum ada model AI yang siap menjawab.',
+    } });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading',
+    { name: /Ngobrol dulu, mau buat apa/ })).toBeVisible();
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  await box.fill('aku mau jualan di tiktok');
+  await box.press('Enter');
+  await expect(page.locator('.chat-row.user').last())
+    .toContainText('aku mau jualan di tiktok');
+  await expect(page.locator('.chat-row.assistant').last())
+    .toContainText('Saran aturan tetap, bukan AI');
+  await expect(page.locator('.chat-row.assistant').last()
+    .getByText('Affiliate Caption Generator')).toBeVisible();
+  // Shift+Enter membuat baris baru, bukan mengirim.
+  await box.fill('baris pertama');
+  await box.press('Shift+Enter');
+  await box.type('baris kedua');
+  await expect(box).toHaveValue(/baris pertama\nbaris kedua/);
+  await page.reload();
+  await expect(page.locator('.chat-row.user').last())
+    .toContainText('aku mau jualan di tiktok');
+  await page.getByRole('button', { name: /Percakapan baru/ }).click();
+  await page.getByRole('button', { name: /Ya, hapus/ }).click();
+  await expect(page.locator('.chat-row')).toHaveCount(0);
+  await expect(page.getByText(/Ceritakan kebutuhanmu/)).toBeVisible();
+  // Permintaan bantuan samar mendapat pilihan penjelas yang bisa diklik.
+  await page.getByRole('button', { name: /bantuin dong/ }).click();
+  await expect(page.locator('.chat-row.assistant').last())
+    .toContainText(/Biar sarannya pas/);
+});
+
+test('home chat labels an external model answer honestly', async ({ page }) => {
+  await page.route('**/api/models', async (route) => {
+    await route.fulfill({ json: {
+      ollama: { available: false, models: [] },
+      external: { available: true, service_label: 'Gemini (Google)' },
+      ram_gb: 8, recommendations: [],
+    } });
+  });
+  await page.route('**/api/chat', async (route) => {
+    await route.fulfill({ json: {
+      ok: true, code: 'ok',
+      reply: 'Mulai dari hook yang jelas, lalu buka tool di bawah.',
+      provider: 'openai-compatible', model: 'gemini-3.5-flash-lite',
+      service_label: 'Gemini (Google)', external: true, message: '',
+    } });
+  });
+  await page.goto('/');
+  await expect(page.getByText(/Siap menjawab dengan Gemini/)).toBeVisible();
+  await page.getByPlaceholder(/aku mau jualan di tiktok/)
+    .fill('bikinin hook jualan kopi');
+  await page.getByRole('button', { name: /Kirim pesan/ }).click();
+  await expect(page.locator('.chat-row.assistant').last())
+    .toContainText('Mulai dari hook yang jelas');
+  await expect(page.locator('.chat-row.assistant').last())
+    .toContainText('Pesanmu dikirim ke layanan internet itu');
+});
+
+test('custom theme preset and own background photo persist locally', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Pengaturan/ }).click();
+  const panel = page.locator('#settings-theme');
+  await expect(panel.getByText('Tema & foto latar')).toBeVisible();
+  await panel.getByRole('radio', { name: /Samudra/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-preset', 'ocean-dark');
+  const input = panel.locator('input[type="file"]');
+  await input.setInputFiles({
+    name: 'bukan-gambar.txt', mimeType: 'text/plain',
+    buffer: Buffer.from('ini bukan gambar'),
+  });
+  await expect(panel.getByText(/File itu bukan gambar/)).toBeVisible();
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  await input.setInputFiles({
+    name: 'foto-latar.png', mimeType: 'image/png', buffer: png,
+  });
+  await expect(panel.getByText(/Foto latar diterapkan/)).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-custom-bg', 'on');
+  await expect(panel.locator('.theme-preview img')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-preset', 'ocean-dark');
+  await expect(page.locator('html')).toHaveAttribute('data-custom-bg', 'on');
+  await page.getByRole('button', { name: /Pengaturan/ }).click();
+  await panel.getByRole('button', { name: /Hapus foto/ }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-custom-bg', 'on');
+  await panel.getByRole('button', { name: /Kembali ke bawaan/ }).click();
+  await expect(page.locator('html'))
+    .toHaveAttribute('data-preset', 'premium-dark');
+});
+
+test('media lab previews image and audio results beside download', async ({ page }) => {
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64');
+  const rate = 8000; const samples = rate;
+  const wav = Buffer.alloc(44 + samples * 2);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + samples * 2, 4);
+  wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+  wav.write('data', 36); wav.writeUInt32LE(samples * 2, 40);
+  await page.route('**/api/media/convert', async (route) => {
+    const body = route.request().postDataBuffer()?.toString('latin1') ?? '';
+    if (body.includes('extract-audio-mp3')) {
+      await route.fulfill({
+        contentType: 'audio/wav', body: wav,
+        headers: { 'Content-Disposition': 'attachment; filename="ace-hasil.wav"' },
+      });
+    } else {
+      await route.fulfill({
+        contentType: 'image/png', body: png,
+        headers: { 'Content-Disposition': 'attachment; filename="ace-hasil.png"' },
+      });
+    }
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await page.locator('#media-panel-main input[type="file"]').setInputFiles({
+    name: 'foto.png', mimeType: 'image/png', buffer: png,
+  });
+  const operation = page.locator(
+    'select:has(option[value="image-convert-png"])');
+  await operation.selectOption('image-convert-png');
+  const imageDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Proses & Unduh Hasil/ }).click();
+  await imageDownload;
+  const results = page.locator('#media-results-panel');
+  await expect(results.getByText('Hasil Media Terakhir')).toBeVisible();
+  await expect(results.locator('img')).toBeVisible();
+  await expect(results.getByRole('link', { name: /Lihat ukuran penuh/ }))
+    .toBeVisible();
+  await operation.selectOption('extract-audio-mp3');
+  const audioDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Proses & Unduh Hasil/ }).click();
+  await audioDownload;
+  const audio = results.locator('audio').first();
+  await expect(audio).toBeVisible();
+  await expect(audio).toHaveJSProperty('controls', true);
+  // Antrean batch juga bisa melihat hasil tanpa mengunduh lagi.
+  const batch = page.locator('#media-panel-batch-queue');
+  await operation.selectOption('image-convert-png');
+  await batch.locator('input[type="file"]').setInputFiles({
+    name: 'foto-batch.png', mimeType: 'image/png', buffer: png,
+  });
+  await expect(batch.getByText('selesai')).toBeVisible();
+  await batch.getByRole('button', { name: /Lihat hasil/ }).click();
+  await expect(batch.locator('.media-preview img')).toBeVisible();
+});
+
+test('chat theme and media preview fit a 360px phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await expect(page.locator('.home-chat')).toBeVisible();
+  const overflow = await page.evaluate(() =>
+    document.documentElement.scrollWidth
+      - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: /Buka menu|Menu/ }).first().click()
+    .catch(() => {});
+  await page.getByRole('button', { name: /Pengaturan/ }).click();
+  await expect(page.locator('#settings-theme')).toBeVisible();
+  const settingsOverflow = await page.evaluate(() =>
+    document.documentElement.scrollWidth
+      - document.documentElement.clientWidth);
+  expect(settingsOverflow).toBeLessThanOrEqual(0);
 });

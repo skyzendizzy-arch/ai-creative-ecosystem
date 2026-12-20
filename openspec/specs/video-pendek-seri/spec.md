@@ -67,3 +67,11 @@ Diam, sama seperti tampilan aslinya.
 #### Scenario: Membuka resep lama
 - WHEN pengguna membuka resep dari sebelum gaya teks ada
 - THEN resep terbuka normal dengan gaya Diam dan pengaturan lain tidak berubah
+
+### Requirement: Riwayat render bisa diputar di aplikasi
+Tiap Hasil Render Terakhir yang file-nya tersimpan HARUS punya
+tombol Putar/Lihat yang membuka pemutar video inline dari blob
+riwayat tanpa render ulang dan tanpa mengunduh dulu. Tombol Unduh
+Lagi, Periksa Ulang, dan Hapus tetap ada; menutup pemutar atau
+menghapus item membersihkan object URL. Pemutaran tidak boleh
+autoplay bersuara.

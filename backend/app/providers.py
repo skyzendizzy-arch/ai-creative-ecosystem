@@ -1,7 +1,8 @@
 """AI model providers.
 
 Priority is local-first: Ollama on the user's own machine. An external
-OpenAI-compatible endpoint (e.g. Gemini) is strictly optional and
+internet endpoint (Gemini native or another OpenAI-compatible
+service) is strictly optional and
 user-configured, either via environment variables or from the
 Settings page (see external_provider.py). The user may explicitly
 choose "internet service first" in Settings to try tools with it;
@@ -12,6 +13,8 @@ instructions instead. Error messages never contain the API key.
 """
 from __future__ import annotations
 
+from urllib.parse import quote, urlparse
+
 import httpx
 
 from . import external_provider
@@ -19,9 +22,10 @@ from .config import settings
 
 
 class ProviderUnavailable(Exception):
-    def __init__(self, message: str):
+    def __init__(self, message: str, code: str = ""):
         super().__init__(message)
         self.message = message
+        self.code = code
 
 
 async def ollama_status() -> dict:
@@ -87,37 +91,167 @@ async def _generate_ollama(system: str, user: str,
         raise ProviderUnavailable(f"Ollama gagal merespons: {exc}") from exc
 
 
+def _is_gemini(cfg: dict) -> bool:
+    host = urlparse(cfg["base_url"]).hostname or ""
+    return (cfg.get("service") == "gemini"
+            or host == "generativelanguage.googleapis.com")
+
+
+def _gemini_native_url(cfg: dict, model: str) -> str:
+    """Native Gemini generateContent URL for the configured model.
+
+    Settings stores Google's OpenAI-compatible base URL for backward
+    compatibility, but current AI Studio authorization keys (AQ....)
+    are not reliably accepted by that layer. The native endpoint is
+    the documented route for x-goog-api-key authentication.
+    """
+    parsed = urlparse(cfg["base_url"])
+    path = parsed.path.rstrip("/")
+    if path.endswith("/openai"):
+        path = path[:-len("/openai")]
+    if not path:
+        path = "/v1beta"
+    model_name = model.removeprefix("models/")
+    return (f"{parsed.scheme}://{parsed.netloc}{path}/models/"
+            f"{quote(model_name, safe='')}:generateContent")
+
+
+def _provider_error_code(resp) -> str:
+    """Classify a provider HTTP error without exposing its body/key."""
+    try:
+        body = resp.json()
+    except Exception:
+        body = {}
+    if isinstance(body, list) and body:
+        body = body[0]
+    error = body.get("error", {}) if isinstance(body, dict) else {}
+    if isinstance(error, dict):
+        details = error.get("details", [])
+        reasons = {
+            str(detail.get("reason", ""))
+            for detail in details if isinstance(detail, dict)
+        } if isinstance(details, list) else set()
+        message = str(error.get("message", "")).lower()
+        if "API_KEY_INVALID" in reasons or "api key not valid" in message:
+            return "invalid_key"
+        if "API_KEY_SERVICE_BLOCKED" in reasons:
+            return "invalid_key"
+    return external_provider.classify_error(resp.status_code, None)
+
+
+def _provider_error_detail(resp) -> str:
+    """Safe diagnostic label: HTTP status + Google status/reason only.
+
+    Never includes the provider's raw message or the API key. This is
+    enough for a user screenshot to distinguish a bad request, a
+    blocked key, and a service-side failure.
+    """
+    labels = []
+    try:
+        body = resp.json()
+    except Exception:
+        body = {}
+    if isinstance(body, list) and body:
+        body = body[0]
+    error = body.get("error", {}) if isinstance(body, dict) else {}
+    if isinstance(error, dict):
+        status = str(error.get("status", "")).strip()
+        if status and all(c.isalnum() or c in "_-" for c in status):
+            labels.append(status)
+        details = error.get("details", [])
+        if isinstance(details, list):
+            for detail in details:
+                if not isinstance(detail, dict):
+                    continue
+                reason = str(detail.get("reason", "")).strip()
+                if reason and all(c.isalnum() or c in "_-" for c in reason):
+                    labels.append(reason)
+    unique = list(dict.fromkeys(labels))
+    suffix = f", {', '.join(unique)}" if unique else ""
+    return f"Kode layanan: HTTP {resp.status_code}{suffix}."
+
+
 async def _chat_external(cfg: dict, system: str, user: str,
                          model: str = "", timeout: float = 300.0,
                          max_tokens: int | None = None) -> str:
-    """One chat-completions call. Raises ProviderUnavailable with a
-    plain message that never contains the key or raw provider body."""
+    """One external-provider call.
+
+    Gemini uses Google's native generateContent endpoint with the
+    x-goog-api-key header; other services use OpenAI-compatible chat
+    completions with Bearer auth. Raises ProviderUnavailable with a
+    plain message that never contains the key or raw provider body.
+    """
+    chosen_model = model or cfg["model"]
     headers = {"Content-Type": "application/json"}
-    if cfg["api_key"]:
-        headers["Authorization"] = f"Bearer {cfg['api_key']}"
-    payload: dict = {"model": model or cfg["model"], "messages": [
-        {"role": "system", "content": system},
-        {"role": "user", "content": user}]}
-    if max_tokens:
-        payload["max_tokens"] = max_tokens
+    if _is_gemini(cfg):
+        if cfg["api_key"]:
+            headers["x-goog-api-key"] = cfg["api_key"]
+        url = _gemini_native_url(cfg, chosen_model)
+        payload: dict = {
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{
+                "role": "user",
+                "parts": [{"text": user}],
+            }],
+        }
+        if max_tokens:
+            payload["generationConfig"] = {
+                "maxOutputTokens": max_tokens,
+            }
+    else:
+        if cfg["api_key"]:
+            headers["Authorization"] = f"Bearer {cfg['api_key']}"
+        url = f"{cfg['base_url']}/chat/completions"
+        payload = {"model": chosen_model, "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user}]}
+        if max_tokens:
+            payload["max_tokens"] = max_tokens
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
-            resp = await client.post(
-                f"{cfg['base_url']}/chat/completions",
-                headers=headers, json=payload)
+            resp = await client.post(url, headers=headers, json=payload)
     except Exception as exc:
         code = external_provider.classify_error(None, exc)
         raise ProviderUnavailable(
-            external_provider.ERROR_MESSAGES_ID[code]) from exc
+            external_provider.ERROR_MESSAGES_ID[code], code=code) from exc
     if resp.status_code >= 400:
-        code = external_provider.classify_error(resp.status_code, None)
-        raise ProviderUnavailable(
-            external_provider.ERROR_MESSAGES_ID[code])
+        code = _provider_error_code(resp)
+        message = external_provider.ERROR_MESSAGES_ID[code]
+        if code == "provider_error":
+            # Unknown code on purpose: older frontends fall back to
+            # this backend message, so the safe diagnostic label is
+            # visible in the user's screenshot.
+            code = "provider_error_detail"
+            message = f"{message} {_provider_error_detail(resp)}"
+        raise ProviderUnavailable(message, code=code)
     try:
-        return resp.json()["choices"][0]["message"]["content"]
+        body = resp.json()
+        if _is_gemini(cfg):
+            parts = body["candidates"][0]["content"]["parts"]
+            text = "".join(
+                str(part.get("text", ""))
+                for part in parts
+                if isinstance(part, dict) and not part.get("thought")
+            ).strip()
+            if not text:
+                finish = str(body["candidates"][0].get(
+                    "finishReason", "")).strip()
+                detail = (f" Kode layanan: jawaban kosong ({finish})."
+                          if finish and all(
+                              c.isalnum() or c in "_-" for c in finish)
+                          else " Kode layanan: jawaban kosong.")
+                raise ProviderUnavailable(
+                    external_provider.ERROR_MESSAGES_ID["provider_error"]
+                    + detail,
+                    code="provider_error_detail")
+            return text
+        return body["choices"][0]["message"]["content"]
+    except ProviderUnavailable:
+        raise
     except Exception as exc:
         raise ProviderUnavailable(
-            external_provider.ERROR_MESSAGES_ID["provider_error"]) from exc
+            external_provider.ERROR_MESSAGES_ID["provider_error"],
+            code="provider_error") from exc
 
 
 async def _generate_external(system: str, user: str,
@@ -175,10 +309,12 @@ async def test_external(cfg: dict | None = None) -> dict:
                 "service_label": "", "model": ""}
     label = external_provider.SERVICE_LABELS.get(cfg["service"], "")
     try:
+        # Gemini thinking models spend output budget on hidden
+        # reasoning first; 64 tokens can end with no visible text.
         await _chat_external(cfg, "Jawab singkat saja.", "Balas: ok",
-                             timeout=30.0, max_tokens=64)
+                             timeout=30.0, max_tokens=2048)
     except ProviderUnavailable as exc:
-        code = next((c for c, m in
+        code = exc.code or next((c for c, m in
                      external_provider.ERROR_MESSAGES_ID.items()
                      if m == exc.message), "provider_error")
         return {"ok": False, "code": code, "message": exc.message,

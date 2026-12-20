@@ -1,6 +1,6 @@
 # Tool AI, AI Skill, dan Model Lokal
 
-> Spec hidup perilaku saat ini (v5.51.0, ditulis v5.44.0). Bahasa
+> Spec hidup perilaku saat ini (v5.52.0, ditulis v5.44.0). Bahasa
 > Indonesia sederhana karena ini dokumen internal pengembang, bukan
 > teks antarmuka (antarmuka tetap id/en).
 > Tujuan: 97 tool di 6 studio, tiap tool punya AI Skill sendiri, berjalan local-first Rp0.
@@ -92,6 +92,14 @@ yang boleh mengubah/menghapus/menguji.
 #### Scenario: Cadangan data
 - WHEN pengguna mengunduh cadangan ZIP
 - THEN file cadangan tidak memuat kunci API
+
+#### Scenario: Mesin lokal belum menyala di alamat web
+- WHEN panel provider dibuka di hosting web statis dan status mesin
+  lokal gagal dimuat
+- THEN seluruh form provider terkunci, tidak ada request
+  simpan/tes/hapus berisi kunci ke origin hosting, dan pesan bahasa
+  awam menyatakan kunci hanya dipasang setelah aplikasi lokal
+  menyala (tanpa kode error mentah seperti 405)
 
 ### Requirement: Environment lama mengalahkan simpanan Pengaturan
 Bila `ACE_EXTERNAL_BASE_URL` + `ACE_EXTERNAL_MODEL` terisi di

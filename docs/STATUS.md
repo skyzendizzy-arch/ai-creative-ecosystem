@@ -1,4 +1,4 @@
-# Status Proyek — v5.51.0 (2026-12-20)
+# Status Proyek — v5.52.0 (2026-12-20)
 
 AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
 97 tools · 6 studio · 97 AI Skills (92 dengan persona + metrik sukses) · Media Lab 87 operasi lokal ·
@@ -21,6 +21,56 @@ otomatis kembali ke Bahasa Indonesia. Label Media Lab dan tagline
 Beranda mulai dari kebutuhan, pintasan tools tersering, lanjutkan
 pekerjaan, contoh isian satu klik, Media Lab berpanduan 3 langkah +
 pencarian, bahasa awam di seluruh aplikasi. Prinsip: docs/PRINSIP_PRODUK.md.
+
+## UI premium + chat Beranda + tema sendiri + pratinjau media (v5.52.0 lokal)
+Arah visual gabungan prinsip Krea (studio gelap premium, aksen
+terkendali), Linear (katalog/pencarian rapi cepat dipindai), dan
+Framer (hero Beranda premium) dengan implementasi sendiri tanpa
+aset/kode/teks referensi. Beranda kini punya kolom percakapan
+utama: bubble pengguna/asisten, composer Enter/Shift+Enter,
+contoh bisa diklik, pertanyaan penjelas, kartu tool per kelompok
+kebutuhan, percakapan baru/hapus, dan riwayat hanya di browser
+ini. Bila Ollama/provider eksternal yang dipasang pengguna siap,
+jawaban datang dari model lewat backend lokal dan layanan/modelnya
+disebut apa adanya (pesan ke layanan internet dinyatakan bila
+provider eksternal dipakai); bila tidak ada model, balasan aturan
+tetap berlabel bukan AI. Pengaturan punya lima tema bawaan dan
+foto latar sendiri yang diproses/diperkecil serta disimpan hanya
+di IndexedDB browser (overlay/blur, ganti/hapus/reset, tidak
+diunggah dan tidak ikut cadangan). Hasil Media Lab utama, antrean
+batch, hasil perbaikan, QR, dan riwayat render Video Pendek kini
+bisa diputar/dilihat di aplikasi di samping unduhan lama; video/
+audio memakai controls tanpa autoplay, foto bisa dibuka ukuran
+penuh, format yang tidak bisa diputar browser dijelaskan apa
+adanya. Katalog tetap 97 tools.
+
+## Panel API terkunci offline + peluncur Windows (v5.52.0)
+Di alamat web statis tanpa mesin aplikasi lokal, panel
+"Model AI dari internet" terkunci penuh sampai status mesin
+lokal terbukti termuat: layanan, alamat, nama model, kunci API,
+urutan pakai, Simpan, Tes koneksi, dan hapus tidak bisa dipakai,
+dengan pesan bahasa awam bahwa kunci hanya dipasang setelah
+aplikasi lokal menyala dan hanya dikirim ke mesin lokal. Tidak
+ada request simpan/tes berisi kunci ke origin hosting dan tidak
+ada error mentah 405; mesin yang mati di tengah jalan juga
+mengunci panel dan membuang kunci yang belum terkirim dari
+kolom. `mulai.bat` diperbaiki: tanda kurung prompt fitur media
+ter-escape (tidak lagi "? was unexpected at this time"),
+kegagalan penyiapan/`npm run dev` berhenti dengan pesan jelas
++ pause, catatan FFmpeg absen dinyatakan bukan error. Upgrade
+pip lewat pip.exe dihapus (kebutuhan dipasang lewat
+`python -m pip`) dan penyiapan bisa dilanjutkan setelah gagal
+sebagian lewat penanda nyata uvicorn.exe/vite.cmd. Error
+`npm install` tidak disembunyikan `--silent`.
+`@vitejs/plugin-react` diperbaiki `^5.3.0` (tidak pernah ada,
+penyebab ETARGET) -> `^4.7.0`, package-lock disinkronkan.
+Gemini dipanggil lewat endpoint native `generateContent` +
+`x-goog-api-key` (kunci AI Studio jenis baru ditolak lapisan
+OpenAI-compatible), model bawaan `gemini-3.5-flash-lite`.
+Tes koneksi yang berhasil atas isian yang belum disimpan kini
+dinyatakan apa adanya sebagai baru tes dengan peringatan belum
+disimpan id/en — tool AI hanya memakai konfigurasi tersimpan,
+jadi sukses tes tidak lagi terdengar seperti sudah aktif.
 
 ## Pasang API Gemini dari Pengaturan (v5.51.0)
 Provider internet opsional (Gemini siap pakai / layanan kompatibel
@@ -102,8 +152,9 @@ rilis mikro tidak wajib delta. Cara pakai: `openspec/README.md`.
 Dokumen internal Bahasa Indonesia; antarmuka tetap id/en.
 
 ## Kualitas
-126 tes backend + 97 tes E2E Playwright (termasuk audit 97 halaman
-tool) + build frontend bersih. Rilis v0.1.0–v5.51.0,
+141 tes backend + 105 tes E2E Playwright (termasuk audit 97 halaman
+tool; 104 lulus dalam satu jalan penuh, 1 tes proyek lulus saat
+rerun terpisah setelah mesin lokal sesaat tak terjangkau di jalan penuh) + build frontend bersih. Rilis v0.1.0–v5.52.0,
 zip tiap rilis, repo publik github.com/skyzendizzy-arch/ai-creative-ecosystem.
 
 ## Yang sengaja tidak dikerjakan (pilihan pemilik)

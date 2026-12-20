@@ -42,3 +42,12 @@ dinyatakan apa adanya.
 #### Scenario: Batalkan sisa antrean
 - WHEN pengguna membatalkan antrean di tengah jalan
 - THEN file yang sudah selesai tetap bisa diunduh dan sisanya berhenti
+
+### Requirement: Hasil Media Lab ditampilkan di aplikasi
+Hasil operasi utama Media Lab yang berupa video, audio, atau foto
+HARUS ditampilkan di panel Hasil Media Terakhir di samping unduhan
+alur lama: video/audio dengan pemutar controls tanpa autoplay,
+foto sebagai pratinjau besar yang bisa dibuka ukuran penuh.
+Antrean batch dan hasil perbaikan HARUS menyediakan pratinjau yang
+sama. Format yang tidak bisa diputar browser dijelaskan apa
+adanya dan file tetap bisa diunduh.

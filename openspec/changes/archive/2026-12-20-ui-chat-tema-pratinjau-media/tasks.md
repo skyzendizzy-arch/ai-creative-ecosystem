@@ -1,0 +1,6 @@
+- [x] UI Beranda/katalog/tool/Pengaturan diperbarui, id/en, 360px.
+- [x] Chat Beranda model vs aturan tetap, persist/hapus lokal.
+- [x] Tema preset + foto latar IndexedDB, overlay/blur/reset.
+- [x] Pratinjau Media Lab, batch, perbaikan, riwayat render.
+- [x] Tes backend chat dan E2E chat/tema/media.
+- [x] Screenshot sebelum/sesudah desktop + 360px.

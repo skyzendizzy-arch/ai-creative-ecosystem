@@ -7,6 +7,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, apiUrl, downloadName, fetchPlain, getToken } from './api';
 import { L, Lf, currentLang } from './i18n';
+import { makeMediaResult, mediaKind, MediaPreview,
+  type MediaResult } from './media-preview';
 import { clarifyPanel, suggestShortVideoSections,
   type ClarifyChoice, type NeedClarification,
   type ShortVideoSuggestion } from './awam';
@@ -204,7 +206,15 @@ export function BrowserImageStudio() {
         <>
           <canvas ref={canvasRef}
                   style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 12 }} />
-          <div className="actions">
+          <div className="actions wrap">
+            <button className="btn" onClick={() => {
+              canvasRef.current?.toBlob((blob) => {
+                if (!blob) return;
+                const url = URL.createObjectURL(blob);
+                window.open(url, '_blank', 'noopener,noreferrer');
+                window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+              }, 'image/png');
+            }}>{L('Lihat ukuran penuh')}</button>
             <button className="btn primary" onClick={download}>{L('Unduh Gambar PNG')}</button>
           </div>
         </>
@@ -686,6 +696,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [historyReviews, setHistoryReviews] =
     useState<Record<string, Review>>({});
   const [historyBusy, setHistoryBusy] = useState('');
+  const [historyPreview, setHistoryPreview] =
+    useState<{ itemId: string; result: MediaResult } | null>(null);
+  const historyPreviewRef = useRef<MediaResult | null>(null);
   // '' = semua seri, '__none__' = render tanpa preset, otherwise a
   // preset name. The list and the series summary follow this filter.
   const [historyFilter, setHistoryFilter] = useState('');
@@ -743,6 +756,12 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       document.getElementById(sectionId)?.focus();
     }, 350);
   };
+
+  useEffect(() => () => {
+    if (historyPreviewRef.current) {
+      URL.revokeObjectURL(historyPreviewRef.current.url);
+    }
+  }, []);
 
   useEffect(() => {
     loadRenderHistory().then(setHistory)
@@ -1019,6 +1038,28 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     } finally { setHistoryBusy(''); }
   };
 
+  const closeHistoryPreview = () => {
+    if (historyPreviewRef.current) {
+      URL.revokeObjectURL(historyPreviewRef.current.url);
+      historyPreviewRef.current = null;
+    }
+    setHistoryPreview(null);
+  };
+
+  const toggleHistoryPreview = (item: RenderHistoryItem) => {
+    if (historyPreview?.itemId === item.id) {
+      closeHistoryPreview();
+      return;
+    }
+    if (historyPreviewRef.current) {
+      URL.revokeObjectURL(historyPreviewRef.current.url);
+    }
+    const result = makeMediaResult(item.blob, 'ace-video-pendek.mp4',
+      item.title || L('Video hasil render'));
+    historyPreviewRef.current = result;
+    setHistoryPreview({ itemId: item.id, result });
+  };
+
   const downloadHistoryItem = (item: RenderHistoryItem) => {
     const url = URL.createObjectURL(item.blob);
     const a = document.createElement('a');
@@ -1029,6 +1070,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   };
 
   const removeHistoryItem = async (item: RenderHistoryItem) => {
+    if (historyPreview?.itemId === item.id) closeHistoryPreview();
     setHistory((prev) => prev.filter((h) => h.id !== item.id));
     await deleteRenderHistory(item.id);
   };
@@ -2155,8 +2197,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                       onClick={() => setMusicSeed(musicSeed + 1)}>{L('Ganti Variasi Musik')}</button>
             </div>
             {musicPreviewUrl && (
-              <audio controls src={musicPreviewUrl}
-                     style={{ width: '100%', marginTop: 8 }} />
+              <audio className="media-preview-audio" controls
+                     src={musicPreviewUrl} preload="metadata"
+                     aria-label={L('Pemutar contoh musik latar')} />
             )}
             <p className="muted small">{L('Musiknya dirangkai dari aturan teori musik di perangkat ini — bukan AI, tanpa unduhan, dan aman dipakai untuk videomu. Di video akhir, musik menyesuaikan durasi dan memudar halus di akhir.')}</p>
           </>
@@ -2189,8 +2232,9 @@ export function ShortVideoPage({ goToTool, initialScript = '',
         </div>
         {resultUrl && (
           <>
-            <video src={resultUrl} controls
-                   style={{ maxWidth: '100%', maxHeight: 480, borderRadius: 12, marginTop: 14 }} />
+            <video className="media-preview-video" src={resultUrl} controls
+                   playsInline preload="metadata"
+                   aria-label={L('Pemutar video hasil render')} />
             <div className="actions wrap">
               <a className="btn primary" href={resultUrl}
                  download="ace-video-pendek.mp4">{L('Unduh Video')}</a>
@@ -2345,6 +2389,11 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   </div>
                   {!item.recordOnly && (
                     <>
+                      <button className="btn small primary"
+                              aria-expanded={historyPreview?.itemId === item.id}
+                              onClick={() => toggleHistoryPreview(item)}>
+                        {historyPreview?.itemId === item.id
+                          ? L('Tutup Pemutar') : L('Putar / Lihat')}</button>
                       <button className="btn small"
                               onClick={() => downloadHistoryItem(item)}>{L('Unduh Lagi')}</button>
                       <button className="btn small"
@@ -2401,6 +2450,10 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                       onFocus={(e) => e.target.select()} />
                   </label>
                 )}
+                {historyPreview?.itemId === item.id && (
+                  <MediaPreview result={historyPreview.result} compact
+                                onClose={closeHistoryPreview} />
+                )}
                 {historyReviews[item.id] &&
                   <ReviewResult review={historyReviews[item.id]} />}
               </div>
@@ -2417,6 +2470,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
 interface QueueItem {
   name: string; status: 'menunggu' | 'proses' | 'selesai' | 'gagal' | 'dibatalkan';
   url?: string; downloadName?: string; message?: string;
+  mime?: string; size?: number;
 }
 
 export function BatchQueue({ operation, operationLabel, focused }: {
@@ -2424,24 +2478,39 @@ export function BatchQueue({ operation, operationLabel, focused }: {
 }) {
   const [items, setItems] = useState<QueueItem[]>([]);
   const [running, setRunning] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState(-1);
   const cancelRef = useRef(false);
+  const itemsRef = useRef<QueueItem[]>([]);
+  useEffect(() => () => {
+    itemsRef.current.forEach((item) => {
+      if (item.url) URL.revokeObjectURL(item.url);
+    });
+  }, []);
 
   const run = async (files: File[]) => {
     if (!files.length || running) return;
     cancelRef.current = false;
+    itemsRef.current.forEach((item) => {
+      if (item.url) URL.revokeObjectURL(item.url);
+    });
+    setPreviewIndex(-1);
     setRunning(true);
     const queue: QueueItem[] = files.map((f) => ({
       name: f.name, status: 'menunggu',
     }));
+    itemsRef.current = [...queue];
+    itemsRef.current = [...queue];
     setItems([...queue]);
     for (let i = 0; i < files.length; i += 1) {
       if (cancelRef.current) {
         queue[i] = { ...queue[i], status: 'dibatalkan' };
-        setItems([...queue]);
+        itemsRef.current = [...queue];
+    setItems([...queue]);
         continue;
       }
       queue[i] = { ...queue[i], status: 'proses' };
-      setItems([...queue]);
+      itemsRef.current = [...queue];
+    setItems([...queue]);
       try {
         const form = new FormData();
         form.append('file', files[i]);
@@ -2456,6 +2525,7 @@ export function BatchQueue({ operation, operationLabel, focused }: {
           ...queue[i], status: 'selesai',
           url: URL.createObjectURL(blob),
           downloadName: `ace-${operation}-${i + 1}.${ext}`,
+          mime: blob.type, size: blob.size,
         };
       } catch (e) {
         queue[i] = {
@@ -2463,7 +2533,8 @@ export function BatchQueue({ operation, operationLabel, focused }: {
           message: e instanceof Error ? e.message : L('Gagal diproses.'),
         };
       }
-      setItems([...queue]);
+      itemsRef.current = [...queue];
+    setItems([...queue]);
     }
     setRunning(false);
   };
@@ -2491,12 +2562,37 @@ export function BatchQueue({ operation, operationLabel, focused }: {
                   <div className="muted small">{item.message}</div>}</div>
               <span className={`mode-badge ${item.status === 'selesai' ? 'local' : 'media'}`}>
                 {L(item.status)}</span>
-              {item.url && (
-                <a className="btn small" href={item.url}
-                   download={item.downloadName}>{L('Unduh')}</a>
+              {item.url && item.downloadName && (
+                <>
+                  <button className="btn small primary"
+                          aria-expanded={previewIndex === i}
+                          onClick={() => setPreviewIndex(
+                            previewIndex === i ? -1 : i)}>
+                    {previewIndex === i
+                      ? L('Tutup pratinjau')
+                      : mediaKind(item.mime ?? '', item.downloadName) === 'image'
+                        ? L('Lihat hasil') : L('Putar / Lihat')}</button>
+                  <a className="btn small" href={item.url}
+                     download={item.downloadName}>{L('Unduh')}</a>
+                </>
               )}
             </div>
           ))}
+          {previewIndex >= 0 && items[previewIndex]?.url
+            && items[previewIndex]?.downloadName && (
+            <MediaPreview compact
+              result={{
+                id: `batch-${previewIndex}`,
+                title: items[previewIndex].name,
+                url: items[previewIndex].url as string,
+                downloadName: items[previewIndex].downloadName as string,
+                mime: items[previewIndex].mime ?? '',
+                kind: mediaKind(items[previewIndex].mime ?? '',
+                  items[previewIndex].downloadName as string),
+                size: items[previewIndex].size ?? 0,
+              }}
+              onClose={() => setPreviewIndex(-1)} />
+          )}
         </div>
       )}
     </div>
@@ -2716,13 +2812,20 @@ export function ReviewPanel({ file, focused }:
           {fixedLines.map((line) => <div key={line}>{line}</div>)}
         </div>
       )}
-      {fixedUrl && (
-        <div className="actions wrap" style={{ marginTop: 10 }}>
-          <a className="btn primary" href={fixedUrl}
-             download="ace-video-diperbaiki.mp4">{L('Unduh Hasil Perbaikan')}</a>
-          <button className="btn" disabled={busy || !fixedBlob}
-                  onClick={() => fixedBlob && run(fixedBlob)}>{L('Periksa Hasil Perbaikan')}</button>
-        </div>
+      {fixedUrl && fixedBlob && (
+        <>
+          <MediaPreview compact result={{
+            id: 'fixed-result', title: L('Video hasil perbaikan'),
+            url: fixedUrl, downloadName: 'ace-video-diperbaiki.mp4',
+            mime: fixedBlob.type,
+            kind: mediaKind(fixedBlob.type, 'ace-video-diperbaiki.mp4'),
+            size: fixedBlob.size,
+          }} />
+          <div className="actions wrap" style={{ marginTop: 10 }}>
+            <button className="btn" disabled={busy}
+                    onClick={() => run(fixedBlob)}>{L('Periksa Hasil Perbaikan')}</button>
+          </div>
+        </>
       )}
     </div>
   );

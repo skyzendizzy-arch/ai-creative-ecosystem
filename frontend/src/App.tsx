@@ -9,11 +9,16 @@ import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, sh
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
 import { DocQaPage } from './docqa';
 import { ExternalProviderPanel } from './external-provider';
+import { HomeChat } from './home-chat';
+import { makeMediaResult, MediaPreview,
+  type MediaResult } from './media-preview';
+import { applyThemePreset, initCustomTheme, savedThemePreset,
+  ThemeCustomizerPanel } from './theme-customizer';
 import { activeKonteksku, activeKontekskuId, formatKonteksku,
   loadKonteksku, saveKonteksku, setActiveKontekskuId,
   type Konteks } from './konteksku';
-import { analyzeBrief, clarifyNeed, clarifyPanel, matchesAwam, suggestMediaOps,
-  suggestPageSections, suggestToolGroups, wantsDocQa, wantsExternalProvider, type ClarifyChoice,
+import { analyzeBrief, clarifyPanel, matchesAwam, suggestMediaOps,
+  suggestPageSections, type ClarifyChoice,
   type MediaOpSuggestion, type NeedClarification, type PageKind,
   type PageSectionSuggestion, type ToolSuggestionGroup } from './awam';
 
@@ -181,7 +186,7 @@ function AuthGate({ onDone }: { onDone: () => void }) {
 export default function App() {
   const [view, setView] = useState<View>({ kind: 'dashboard' });
   const [theme, setTheme] = useState<'dark' | 'light'>(
-    () => (localStorage.getItem('ace-theme') as 'dark' | 'light') || 'dark');
+    () => savedThemePreset().mode);
   const [query, setQuery] = useState('');
   const [backend, setBackend] = useState<'checking' | 'online' | 'offline'>('checking');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -192,6 +197,8 @@ export default function App() {
       .catch(() => setAuthState('open'));
   }, []);
   useEffect(checkAuth, [checkAuth]);
+
+  useEffect(() => { initCustomTheme(); }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -229,8 +236,11 @@ export default function App() {
   };
 
   const navItem = (label: string, icon: string, target: View, active: boolean) => (
-    <button key={label} className={`nav-item ${active ? 'active' : ''}`} onClick={() => go(target)}>
-      <span className="nav-icon">{icon}</span>{label}
+    <button key={label} className={`nav-item ${active ? 'active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => go(target)}>
+      <span className="nav-icon" aria-hidden="true">{icon}</span>
+      <span className="nav-label">{label}</span>
     </button>
   );
 
@@ -238,13 +248,14 @@ export default function App() {
   return (
     <div className="shell">
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
-        <div className="brand" onClick={() => go({ kind: 'dashboard' })}>
-          <div className="brand-mark">✦</div>
-          <div>
+        <button className="brand" onClick={() => go({ kind: 'dashboard' })}
+                aria-label={L('Ke Beranda')}>
+          <span className="brand-mark" aria-hidden="true">✦</span>
+          <span className="brand-copy">
             <strong>AI Creative</strong>
             <span>Ecosystem · open-source</span>
-          </div>
-        </div>
+          </span>
+        </button>
         <nav>
           {navItem(t('home'), '⌂', { kind: 'dashboard' }, view.kind === 'dashboard')}
           {navItem(t('allTools'), '⌕', { kind: 'explore' }, view.kind === 'explore')}
@@ -274,10 +285,12 @@ export default function App() {
               {LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>{l.label}</option>))}
             </select></label>
-          <span className={`dot ${backend}`} />
-          {backend === 'online' ? t('backendOn')
-            : backend === 'checking' ? t('backendCheck')
-            : t('backendOff')}
+          <span className={`engine-status ${backend}`} role="status">
+            <span className={`dot ${backend}`} aria-hidden="true" />
+            {backend === 'online' ? t('backendOn')
+              : backend === 'checking' ? t('backendCheck')
+              : t('backendOff')}
+          </span>
         </div>
       </aside>
 
@@ -285,13 +298,20 @@ export default function App() {
         <header className="topbar">
           <button className="icon-btn menu-btn" onClick={() => setSidebarOpen(!sidebarOpen)}
                   aria-label={L('Buka menu')}>☰</button>
-          <div className="search">
-            <span>⌕</span>
-            <input id="ace-search" value={query} placeholder={`${t('searchTools')} (Ctrl+K)`}
+          <label className="search">
+            <span className="search-icon" aria-hidden="true">⌕</span>
+            <input id="ace-search" value={query} placeholder={t('searchTools')}
+                   aria-label={t('searchTools')}
                    onChange={(e) => { setQuery(e.target.value); if (view.kind !== 'explore') go({ kind: 'explore' }); }} />
-          </div>
+            <kbd>Ctrl K</kbd>
+          </label>
           <button className="icon-btn" aria-label={L('Ganti tema')}
-                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                  title={L('Ganti tema')}
+                  onClick={() => {
+                    const preset = applyThemePreset(
+                      theme === 'dark' ? 'clean-light' : 'premium-dark');
+                    setTheme(preset.mode);
+                  }}>
             {theme === 'dark' ? '☀' : '☾'}
           </button>
         </header>
@@ -333,6 +353,7 @@ function ToolCard({ tool, go }: { tool: Tool; go: Go }) {
       </div>
       <h3>{tool.name}</h3>
       <p>{toolDescription(tool)}</p>
+      <span className="card-arrow" aria-hidden="true">→</span>
     </button>
   );
 }
@@ -342,6 +363,11 @@ function QuickUtilities() {
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
   const [campaign, setCampaign] = useState('');
+  const [qrResult, setQrResult] = useState<MediaResult | null>(null);
+  const qrResultRef = useRef<MediaResult | null>(null);
+  useEffect(() => () => {
+    if (qrResultRef.current) URL.revokeObjectURL(qrResultRef.current.url);
+  }, []);
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const sentences = text.split(/[.!?]+/).filter((s) => s.trim()).length;
   const avgSentence = sentences ? (words / sentences).toFixed(1) : '0';
@@ -393,138 +419,24 @@ function QuickUtilities() {
               apiUrl(`/api/qr?text=${encodeURIComponent(target)}`),
               { headers: token ? { Authorization: `Bearer ${token}` } : {} });
             const blob = await resp.blob();
-            const objUrl = URL.createObjectURL(blob);
+            if (qrResultRef.current) {
+              URL.revokeObjectURL(qrResultRef.current.url);
+            }
+            const result = makeMediaResult(blob, 'ace-qr.png',
+              L('QR Code tautan'));
+            qrResultRef.current = result;
+            setQrResult(result);
             const link = document.createElement('a');
-            link.href = objUrl; link.download = 'ace-qr.png'; link.click();
-            URL.revokeObjectURL(objUrl);
-          }}>{L('Unduh QR Code Link')}</button>)}
+            link.href = result.url; link.download = 'ace-qr.png'; link.click();
+          }}>{L('Buat & Unduh QR Code Link')}</button>)}
       </div>
-    </div>
-  );
-}
-
-// Saran tool dari kalimat kebutuhan bebas (v5.27.0; dua kebutuhan
-// dipisah per kelompok sejak v5.28.0, tanpa kata penghubung pun
-// sejak v5.29.0; kalimat samar ditanya dulu dengan pilihan bisa
-// diklik sejak v5.40.0): pengguna menulis apa adanya,
-// aturan tetap (bukan AI) menyarankan tool.
-function NeedFinder({ go }: { go: Go }) {
-  const [sentence, setSentence] = useState('');
-  const [groups, setGroups] = useState<ToolSuggestionGroup[] | null>(null);
-  const [clarify, setClarify] = useState<NeedClarification | null>(null);
-  const [docQa, setDocQa] = useState(false);
-  const [externalProvider, setExternalProvider] = useState(false);
-  const examples = [
-    'aku mau jualan di tiktok',
-    'pengen bikin lagu buat ultah pacar',
-    'vidio panjangku mau dipotong jadi klip',
-    'jualan tiktok lagu ultah',
-    'tanya dokumenku',
-  ];
-  const run = (text: string) => {
-    setSentence(text);
-    const ids = new Set(tools.map((tool) => tool.id));
-    setGroups(suggestToolGroups(text, ids));
-    setClarify(clarifyNeed(text, ids));
-    setDocQa(wantsDocQa(text));
-    setExternalProvider(wantsExternalProvider(text));
-  };
-  // Klik pilihan penjelas: kata pengguna yang sudah ada digabung
-  // dengan kata pilihan itu, lalu saran dicarikan untuk gabungannya
-  // (mis. "pengen promosi" + video pendek -> saran video promosi).
-  const choose = (choice: ClarifyChoice) => {
-    const combined = `${sentence.trim()} ${choice.query}`.trim();
-    setSentence(combined);
-    setGroups(suggestToolGroups(combined,
-      new Set(tools.map((tool) => tool.id))));
-    setClarify(null);
-    setDocQa(wantsDocQa(combined));
-    setExternalProvider(wantsExternalProvider(combined));
-  };
-  return (
-    <div className="panel need-finder">
-      <h3>🧭 {L('Ceritakan kebutuhanmu, kami carikan tool-nya')}</h3>
-      <p className="muted">{L('Tulis saja apa adanya — santai, singkatan, salah ketik dikit, campur Inggris juga boleh. Dua sampai tujuh kebutuhan sekaligus juga boleh, bahkan tanpa kata penghubung, mis. "jualan tiktok lagu ultah caption ig logo toko email kantor artikel blog palet warna". Belum tahu mau apa? Tulis "bantuin dong" saja — nanti kami tanya pilihannya.')}</p>
-      <div className="actions wrap">
-        <input className="grow" value={sentence}
-               placeholder={L('Mis. aku mau jualan di tiktok…')}
-               onChange={(e) => setSentence(e.target.value)}
-               onKeyDown={(e) => { if (e.key === 'Enter') run(sentence); }} />
-        <button className="btn primary" onClick={() => run(sentence)}>
-          {L('Carikan tool-nya')}</button>
-      </div>
-      <div className="filters">
-        {examples.map((ex) => (
-          <button key={ex} className="chip" onClick={() => run(L(ex))}>
-            “{L(ex)}”</button>))}
-      </div>
-      {clarify && (
-        <div className="clarify-box">
-          <h4 className="clarify-question">
-            {L('Biar sarannya pas, kamu mau yang mana?')}</h4>
-          <p className="muted small">{L('Kalimatmu masih umum, jadi kami tanya dulu — klik salah satu, nanti kami carikan tool-nya. Pertanyaan ini dari aturan tetap, bukan AI.')}</p>
-          <div className="filters clarify-choices">
-            {clarify.choices.map((choice) => (
-              <button key={choice.key} className="chip"
-                      onClick={() => choose(choice)}>
-                {currentLang() === 'en' ? choice.labelEn : choice.labelId}
-              </button>))}
-          </div>
-        </div>)}
-      {groups !== null && groups.length > 0 && (
-        <>
-          {clarify && (
-            <p className="muted small clarify-first">
-              {L('Atau langsung lihat saran awal ini:')}</p>)}
-          {groups.map((group) => (
-            <div key={group.label}>
-              {groups.length > 1 && (
-                <h4>{L('Untuk kebutuhan:')} “{group.label}”</h4>)}
-              <div className="tool-grid">
-                {group.suggestions.map((s) => {
-                  const tool = toolOf(s.toolId);
-                  if (!tool) return null;
-                  const studio = studioOf(tool.studio);
-                  return (
-                    <button key={s.toolId} className="tool-card"
-                            onClick={() => go({ kind: 'tool', id: tool.id })}
-                            style={{ '--accent': studio?.color } as React.CSSProperties}>
-                      <div className="tool-card-top">
-                        <span className="studio-chip">{studio?.icon} {studio?.name}</span>
-                        <span className={`mode-badge ${tool.execution_mode}`}>{MODE_LABEL[tool.execution_mode]}</span>
-                      </div>
-                      <h3>{tool.name}</h3>
-                      <p>{currentLang() === 'en' ? s.reasonEn : s.reasonId}</p>
-                    </button>);
-                })}
-              </div>
-            </div>))}
-          <p className="muted small">{L('Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI, dan tidak ada yang dikarang.')}</p>
-        </>)}
-      {docQa && (
-        <div className="tool-grid">
-          <button className="tool-card" onClick={() => go({ kind: 'docqa' })}>
-            <div className="tool-card-top">
-              <span className="studio-chip">📄 {L('Halaman khusus')}</span>
-              <span className="mode-badge llm">{L('Model AI lokal')}</span>
-            </div>
-            <h3>{L('Tanya Dokumenku')}</h3>
-            <p>{L('Unggah PDF, Word, teks, atau Markdown milikmu, lalu tanyakan isinya — jawaban dari model lokal hanya berdasarkan potongan dokumenmu, sumbernya ditampilkan. Bawaan tidak disimpan; bisa kamu simpan di browser ini saja kalau mau.')}</p>
-          </button>
-        </div>)}
-      {externalProvider && (
-        <div className="tool-grid">
-          <button className="tool-card" onClick={() => go({ kind: 'settings', focusExternal: true })}>
-            <div className="tool-card-top">
-              <span className="studio-chip">⚙ {L('Pengaturan')}</span>
-              <span className="mode-badge llm">{L('Opsional')}</span>
-            </div>
-            <h3>{L('Model AI dari internet (opsional)')}</h3>
-            <p>{L('Pasang kunci Gemini gratis dari halaman Pengaturan — tempel kunci, tes koneksi, lalu tool AI bisa memakainya. Tidak wajib: Ollama lokal tetap pilihan paling privat.')}</p>
-          </button>
-        </div>)}
-      {groups !== null && groups.length === 0 && !clarify && !docQa && !externalProvider && (
-        <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan mau membuat apa, atau klik salah satu contoh ini:')}</p>)}
+      {qrResult && (
+        <MediaPreview result={qrResult} compact onClose={() => {
+          URL.revokeObjectURL(qrResult.url);
+          qrResultRef.current = null;
+          setQrResult(null);
+        }} />
+      )}
     </div>
   );
 }
@@ -832,11 +744,25 @@ function Dashboard({ go }: { go: Go }) {
   return (
     <section>
       <div className="hero">
-        <h1>{t('heroTitle')}<br /><span className="grad">{t('heroSub')}</span></h1>
-<p>{t('heroText')}</p>
-        <div className="hero-actions">
-          <button className="btn primary" onClick={() => go({ kind: 'explore' })}>{t('exploreBtn')}</button>
-          <button className="btn" onClick={() => go({ kind: 'models' })}>{t('setupBtn')}</button>
+        <div className="hero-copy">
+          <span className="hero-kicker">{tools.length} tools · {studios.length} studio · {L('gratis & lokal')}</span>
+          <h1>{t('heroTitle')}<br /><span className="grad">{t('heroSub')}</span></h1>
+          <p>{t('heroText')}</p>
+          <div className="hero-actions">
+            <button className="btn primary" onClick={() => go({ kind: 'explore' })}>{t('exploreBtn')} <span aria-hidden="true">→</span></button>
+            <button className="btn" onClick={() => go({ kind: 'models' })}>{t('setupBtn')}</button>
+          </div>
+        </div>
+        <div className="hero-studios" aria-label={L('Pilih studio')}>
+          {studios.map((studio) => (
+            <button key={studio.id} className="hero-studio"
+                    style={{ '--accent': studio.color } as React.CSSProperties}
+                    onClick={() => go({ kind: 'studio', id: studio.id })}>
+              <span className="hero-studio-icon" aria-hidden="true">{studio.icon}</span>
+              <span>{studio.name.replace('AI ', '').replace(' Studio', '')}</span>
+              <small>{tools.filter((tool) => tool.studio === studio.id).length} tools</small>
+            </button>
+          ))}
         </div>
         <div className="stat-row">
           <div><strong>{tools.length}</strong><span>tools</span></div>
@@ -848,7 +774,7 @@ function Dashboard({ go }: { go: Go }) {
         </div>
       </div>
 
-      <NeedFinder go={go} />
+      <HomeChat go={go} tools={tools} studios={studios} />
 
       <HabitPanel go={go} />
 
@@ -964,10 +890,13 @@ function Explore({ go, query }: { go: Go; query: string }) {
       `${t.name} ${t.id} ${t.studio} ${t.description} ${t.description_en ?? ''} ${t.deliverable} ${t.deliverable_en ?? ''}`)),
   [studio, mode, query]);
   return (
-    <section>
-      <h1 className="page-title">{t('allTools')}</h1>
+    <section className="catalog-page">
+      <div className="page-head">
+        <span className="page-eyebrow">{tools.length} tools · {studios.length} studio</span>
+        <h1 className="page-title">{t('allTools')}</h1>
+      </div>
       <p className="muted">{Lf('Menampilkan {0} dari {1} tools. Saring berdasarkan studio atau cara kerjanya, atau cari lewat kotak pencarian di atas.', filtered.length, tools.length)}</p>
-      <div className="filters">
+      <div className="filters catalog-filters">
         <button className={studio === 'all' ? 'chip active' : 'chip'} onClick={() => setStudio('all')}>{L('Semua studio')}</button>
         {studios.map((s) => (
           <button key={s.id} className={studio === s.id ? 'chip active' : 'chip'}
@@ -2456,6 +2385,40 @@ function MediaPage() {
   }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Hasil media terakhir ditampilkan dulu di aplikasi (pemutar video/
+  // audio atau pratinjau foto) di samping unduhan otomatis alur lama,
+  // supaya pengguna bisa memeriksa hasilnya tanpa membuka file.
+  const [mediaResults, setMediaResults] = useState<MediaResult[]>([]);
+  const mediaResultsRef = useRef<MediaResult[]>([]);
+  const showMediaResult = (blob: Blob, downloadName: string,
+      title: string, download = true) => {
+    const result = makeMediaResult(blob, downloadName, title);
+    const previous = mediaResultsRef.current;
+    const next = [result, ...previous].slice(0, 4);
+    previous.slice(3).forEach((old) => URL.revokeObjectURL(old.url));
+    mediaResultsRef.current = next;
+    setMediaResults(next);
+    if (download) {
+      const link = document.createElement('a');
+      link.href = result.url;
+      link.download = downloadName;
+      link.click();
+    }
+    window.setTimeout(() => {
+      document.getElementById('media-results-panel')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+    return result;
+  };
+  const closeMediaResult = (result: MediaResult) => {
+    URL.revokeObjectURL(result.url);
+    const next = mediaResultsRef.current.filter((r) => r.id !== result.id);
+    mediaResultsRef.current = next;
+    setMediaResults(next);
+  };
+  useEffect(() => () => {
+    mediaResultsRef.current.forEach((r) => URL.revokeObjectURL(r.url));
+  }, []);
   const operations: [string, string][] = [
     ['vertical-9-16', 'Video → vertikal 9:16 (1080×1920)'],
     ['square-1-1', 'Video → persegi 1:1 (1080×1080)'],
@@ -2612,12 +2575,8 @@ function MediaPage() {
         { start: String(clip.start), end: String(clip.end), aspect: '9:16' });
       if (resp) {
         const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `ace-clip-${clip.rank}.mp4`;
-        a.click();
-        URL.revokeObjectURL(url);
+        showMediaResult(blob, `ace-clip-${clip.rank}.mp4`,
+          L('Klip hasil Auto-Clipper'));
         downloadText(`ace-clip-${clip.rank}.srt`, clip.srt, 'text/plain');
       }
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
@@ -2634,10 +2593,8 @@ function MediaPage() {
       const resp = await upload('/api/media/smart-crop');
       if (resp) {
         const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = 'ace-smart-crop-9x16.mp4'; a.click();
-        URL.revokeObjectURL(url);
+        showMediaResult(blob, 'ace-smart-crop-9x16.mp4',
+          L('Video hasil Smart Crop 9:16'));
         if (resp.headers.get('X-Fallback-Center') === 'true') {
           setError(L('Tidak ada wajah terdeteksi — crop memakai tengah frame.'));
         }
@@ -2719,10 +2676,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal menambah musik latar.')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-music.mp4'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-music.mp4', L('Video dengan musik latar'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2739,10 +2693,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat slideshow (butuh 2-20 gambar).')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-slideshow.mp4'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-slideshow.mp4', L('Video slideshow'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2759,10 +2710,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat kolase (butuh 2-9 gambar).')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-kolase.jpg'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-kolase.jpg', L('Foto kolase'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2778,10 +2726,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat PiP (kedua file harus video).')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-pip.mp4'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-pip.mp4', L('Video PiP'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2797,10 +2742,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal ekstrak frame (file harus video).')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-frames.zip'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-frames.zip', L('Ekstrak frame (ZIP)'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2816,10 +2758,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal memotong video (file harus video).')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-bagian-video.zip'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-bagian-video.zip', L('Potongan video (ZIP)'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2839,10 +2778,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat meme (file harus gambar).')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-meme.jpg'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-meme.jpg', L('Gambar meme'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2858,10 +2794,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat perbandingan (kedua file harus gambar).')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-sebelum-sesudah.jpg'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-sebelum-sesudah.jpg', L('Gambar sebelum/sesudah'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2879,10 +2812,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat kartu kutipan.')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-quote-card.jpg'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-quote-card.jpg', L('Kartu kutipan'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2898,10 +2828,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal membuat audiogram (file utama harus audio, file kedua gambar).')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-audiogram.mp4'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-audiogram.mp4', L('Video audiogram'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2917,10 +2844,7 @@ function MediaPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!resp.ok) { const d = await resp.json().catch(() => ({})); throw new Error(typeof d.detail === 'string' ? L(d.detail) : L('Gagal menggabungkan video.')); }
       const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = 'ace-merged.mp4'; link.click();
-      URL.revokeObjectURL(url);
+      showMediaResult(blob, 'ace-merged.mp4', L('Video gabungan'));
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
   };
@@ -2933,10 +2857,8 @@ function MediaPage() {
         { start: trimStart, end: trimEnd });
       if (resp) {
         const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url; link.download = downloadName(resp, 'ace-trim.mp4'); link.click();
-        URL.revokeObjectURL(url);
+        showMediaResult(blob, downloadName(resp, 'ace-trim.mp4'),
+          L('Video hasil potongan'));
       }
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
@@ -2968,10 +2890,7 @@ function MediaPage() {
         { text: wmText, position: wmPos });
       if (resp) {
         const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url; link.download = 'ace-watermarked.mp4'; link.click();
-        URL.revokeObjectURL(url);
+        showMediaResult(blob, 'ace-watermarked.mp4', L('Video dengan watermark'));
       }
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
@@ -2982,10 +2901,7 @@ function MediaPage() {
       const resp = await upload('/api/media/burn-subtitles', { srt: srtText });
       if (resp) {
         const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = 'ace-captioned.mp4'; a.click();
-        URL.revokeObjectURL(url);
+        showMediaResult(blob, 'ace-captioned.mp4', L('Video dengan caption terbakar'));
       }
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
@@ -3009,10 +2925,7 @@ function MediaPage() {
       const resp = await upload('/api/media/remove-background');
       if (resp) {
         const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = 'ace-no-background.png'; a.click();
-        URL.revokeObjectURL(url);
+        showMediaResult(blob, 'ace-no-background.png', L('Gambar tanpa latar'));
       }
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
@@ -3023,12 +2936,9 @@ function MediaPage() {
       const resp = await upload('/api/media/convert', { operation });
       if (resp) {
         const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = downloadName(resp, `ace-${operation}`);
-        a.click();
-        URL.revokeObjectURL(url);
+        showMediaResult(blob, downloadName(resp, `ace-${operation}`),
+          opLabel(operation,
+            operations.find(([v]) => v === operation)?.[1] ?? operation));
       }
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal.')); }
     finally { setBusy(false); }
@@ -3038,7 +2948,20 @@ function MediaPage() {
       <h1 className="page-title">{t('mediaLab')}</h1>
       <p className="muted">{L('Ubah video, audio, dan gambar langsung di perangkat Anda — tanpa unggah ke internet, tanpa biaya. Caranya 3 langkah:')}<strong> 1)</strong>{L(' pilih file, ')}<strong>2)</strong>{L(' pilih mau diapakan, ')}<strong>3)</strong>{L(' klik "Proses & Unduh Hasil".')}</p>
       {error && <div className="banner warn">{error}</div>}
-      <div className={`panel${focusedPanel === 'panel:probe' ? ' focused-panel' : ''}`}
+      {mediaResults.length > 0 && (
+        <div className="panel media-results-panel" id="media-results-panel"
+             tabIndex={-1}>
+          <h3>{L('Hasil Media Terakhir')}</h3>
+          <p className="muted small">{L('Putar video/audio atau lihat foto hasilmu langsung di sini. File yang sama juga tetap diunduh seperti sebelumnya; tombol Unduh hasil ada di tiap pratinjau bila kamu membutuhkannya lagi.')}</p>
+          <div className="media-results-list">
+            {mediaResults.map((result) => (
+              <MediaPreview key={result.id} result={result}
+                            onClose={() => closeMediaResult(result)} />
+            ))}
+          </div>
+        </div>
+      )}
+      <div className={`panel${focusedPanel === 'panel:probe'  ? ' focused-panel' : ''}`}
            id="media-panel-main" tabIndex={-1}>
         <label className="field"><span>{L('File video / audio / gambar / PDF')}</span>
           <input type="file" accept="video/*,audio/*,image/*,application/pdf,.pdf"
@@ -3276,7 +3199,7 @@ function MediaPage() {
           {musicUrl && <a className="btn" href={musicUrl}
                           download={`ace-musik-${musicStyle}-${musicKey}.wav`}>{L('Unduh WAV')}</a>}
         </div>
-        {musicUrl && <audio controls src={musicUrl} style={{ width: '100%', marginTop: 8 }} />}
+        {musicUrl && <audio className="media-preview-audio" controls src={musicUrl} preload="metadata" aria-label={L('Pemutar backing track hasil')} />}
       </div>
       <div className={`panel${focusedPanel === 'panel:ocr' ? ' focused-panel' : ''}`}
            id="media-panel-ocr" tabIndex={-1}>
@@ -3344,15 +3267,7 @@ function SettingsPage({ theme, setTheme, focusExternal }: {
   return (
     <section>
       <h1 className="page-title">{t('settings')}</h1>
-      <div className="panel">
-        <h3>{L('Tampilan')}</h3>
-        <div className="actions">
-          <button className={`btn ${theme === 'dark' ? 'primary' : ''}`}
-                  onClick={() => setTheme('dark')}>{L('Mode gelap')}</button>
-          <button className={`btn ${theme === 'light' ? 'primary' : ''}`}
-                  onClick={() => setTheme('light')}>{L('Mode terang')}</button>
-        </div>
-      </div>
+      <ThemeCustomizerPanel key={theme} onModeChange={setTheme} />
       <ExternalProviderPanel focused={focusExternal} />
       <div className="panel">
         <h3>{L('Mode web — alamat mesin aplikasi')}</h3>

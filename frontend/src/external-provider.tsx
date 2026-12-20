@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from './api';
+import { ApiError, api } from './api';
 import { L, Lf } from './i18n';
 
 // "Model AI dari internet (opsional)" (v5.51.0): pasang kunci API
@@ -7,6 +7,13 @@ import { L, Lf } from './i18n';
 // Kunci hanya dikirim sekali ke mesin aplikasi lokal saat disimpan/
 // dites; status yang kembali tidak pernah memuat kunci (hanya
 // "sudah terpasang ••••"). Kolom kunci selalu kosong sesudah simpan.
+// v5.52.0: form terkunci sampai status mesin lokal terbukti termuat;
+// di alamat web tanpa mesin lokal, kunci tidak bisa diisi/dikirim ke
+// origin hosting (bug 405 dari screenshot pengguna). Tes koneksi
+// yang berhasil atas isian yang belum disimpan juga dinyatakan
+// apa adanya sebagai baru tes — tool AI hanya memakai simpanan,
+// jadi pesan sukses tes tidak boleh terdengar seperti sudah aktif
+// (kebingungan nyata pengguna sesudah tes model Lite berhasil).
 
 interface ExternalStatus {
   configured: boolean;
@@ -32,6 +39,9 @@ interface TestResult {
   model: string;
 }
 
+const OFFLINE_MESSAGE =
+  'Bagian ini terkunci karena mesin aplikasi lokal belum menyala. Jangan isi kunci API di alamat web ini. Buka aplikasi lokal lewat file mulai di folder proyek, lalu pasang kuncinya di sana — kunci hanya dikirim ke mesin lokalmu.';
+
 const TEST_MESSAGES: Record<string, string> = {
   invalid_key: 'Kunci API ditolak layanan. Periksa kuncinya sudah tersalin utuh, atau buat kunci baru di Google AI Studio.',
   quota: 'Kuota layanan sedang habis atau terlalu sering dipakai. Tunggu sebentar lalu coba lagi; kuota gratis memang ada batasnya.',
@@ -43,12 +53,13 @@ const TEST_MESSAGES: Record<string, string> = {
 
 export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
   const [status, setStatus] = useState<ExternalStatus | null>(null);
-  const [loadError, setLoadError] = useState('');
+  const [engineState, setEngineState] =
+    useState<'loading' | 'online' | 'offline'>('loading');
   const [service, setService] = useState<'gemini' | 'custom'>('gemini');
   const [baseUrl, setBaseUrl] = useState('');
   // Model bawaan terisi sejak awal supaya form siap dipakai bahkan
   // sebelum status dari mesin aplikasi tiba.
-  const [model, setModel] = useState('gemini-3.8-flash');
+  const [model, setModel] = useState('gemini-3.5-flash-lite');
   const [apiKey, setApiKey] = useState('');
   const [preferExternal, setPreferExternal] = useState(false);
   const [busy, setBusy] = useState('');
@@ -64,6 +75,7 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
 
   const applyStatus = (s: ExternalStatus, fromLoad = false) => {
     setStatus(s);
+    setEngineState('online');
     if (fromLoad && dirtyRef.current) return;
     if (s.configured && s.source === 'settings') {
       setService(s.service === 'custom' ? 'custom' : 'gemini');
@@ -76,10 +88,22 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
     setApiKey('');
   };
 
+  // Mesin lokal bisa mati di tengah jalan (atau halaman ini dibuka
+  // dari hosting web statis): kunci form, buang kunci yang belum
+  // terkirim dari memori halaman, dan jangan tampilkan kode mentah
+  // seperti 405 dari origin web.
+  const markOffline = () => {
+    setEngineState('offline');
+    setApiKey('');
+    setConfirmDelete(false);
+    setError('');
+    setNotice('');
+  };
+
   useEffect(() => {
     api<ExternalStatus>('/api/settings/external-provider')
       .then((s) => applyStatus(s, true))
-      .catch(() => setLoadError(L('Mesin aplikasi belum menyala, jadi bagian ini belum bisa dipakai. Nyalakan lewat file mulai di folder proyek, lalu muat ulang halaman ini.')));
+      .catch(markOffline);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -91,7 +115,18 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
     prefer_external: preferExternal,
   });
 
+  const handleActionError = (e: unknown, fallback: string) => {
+    // 404/405 dari hosting statis / mesin mati bukan pesan untuk
+    // pengguna: kunci form dan jelaskan dengan bahasa awam.
+    if (!(e instanceof ApiError) || e.status === 404 || e.status === 405) {
+      markOffline();
+      return;
+    }
+    setError(e.message || L(fallback));
+  };
+
   const save = async () => {
+    if (!canEdit) return;
     setBusy('save'); setError(''); setNotice('');
     try {
       const s = await api<ExternalStatus>('/api/settings/external-provider', {
@@ -100,28 +135,38 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
       applyStatus(s);
       setNotice(L('Tersimpan di mesin ini. Kuncinya tidak ditampilkan lagi di halaman ini — statusnya hanya menunjukkan sudah terpasang.'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : L('Gagal menyimpan. Coba lagi sebentar lagi.'));
+      handleActionError(e, 'Gagal menyimpan. Coba lagi sebentar lagi.');
     } finally { setBusy(''); }
   };
 
   const test = async () => {
+    if (!canEdit) return;
+    const unsaved = hasUnsavedChanges;
+    const envOverride = status?.source === 'environment';
     setBusy('test'); setError(''); setNotice('');
     try {
       const r = await api<TestResult>('/api/settings/external-provider/test', {
         method: 'POST', body: JSON.stringify(payload()),
       });
-      if (r.ok) {
+      if (r.ok && unsaved && envOverride) {
+        setNotice(Lf('Berhasil terhubung ke {0} (model {1}). Tapi yang barusan diuji bukan pengaturan mesin (environment) yang sedang dipakai tool AI, jadi tool tetap memakai pengaturan mesin itu.',
+          L(r.service_label), r.model));
+      } else if (r.ok && unsaved) {
+        setNotice(Lf('Berhasil terhubung ke {0} (model {1}). Tapi ini baru tes — belum tersimpan, jadi tool AI belum bisa memakainya. Klik Simpan sekarang, lalu coba tool AI-nya.',
+          L(r.service_label), r.model));
+      } else if (r.ok) {
         setNotice(Lf('Berhasil terhubung ke {0} (model {1}). Tool AI siap memakai layanan ini sesuai pilihan urutan pakaimu.',
           L(r.service_label), r.model));
       } else {
         setError(L(TEST_MESSAGES[r.code] ?? r.message));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : L('Tes koneksi gagal. Coba lagi sebentar lagi.'));
+      handleActionError(e, 'Tes koneksi gagal. Coba lagi sebentar lagi.');
     } finally { setBusy(''); }
   };
 
   const remove = async () => {
+    if (!canEdit) return;
     setBusy('delete'); setError(''); setNotice('');
     try {
       const s = await api<ExternalStatus>('/api/settings/external-provider', {
@@ -133,18 +178,39 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
         ? L('Simpanan halaman ini dihapus. Layanan dari pengaturan mesin (environment) masih aktif, jadi tool AI tetap bisa memakainya.')
         : L('Kunci dihapus dari mesin ini. Tool AI kembali memakai Ollama lokal, atau menampilkan prompt siap pakai bila belum ada model.'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : L('Gagal menghapus. Coba lagi sebentar lagi.'));
+      handleActionError(e, 'Gagal menghapus. Coba lagi sebentar lagi.');
     } finally { setBusy(''); }
   };
 
-  const canEdit = status?.can_edit ?? true;
+  // Terkunci selama status belum terbukti termuat dari mesin lokal,
+  // dan tetap terkunci bila pemuatan/aksi gagal karena mesin mati.
+  const canEdit = engineState === 'online' && (status?.can_edit ?? false);
+  const offline = engineState === 'offline';
+  // Isian form berbeda dari konfigurasi yang benar-benar dipakai
+  // tool AI (simpanan Pengaturan, atau environment yang mengalahkan
+  // simpanan): kunci baru yang belum disimpan, atau layanan/alamat/
+  // model/urutan yang diubah sesudah simpan terakhir.
+  const hasUnsavedChanges = canEdit && status !== null && (
+    apiKey.trim() !== '' ||
+    (status.configured && (
+      service !== status.service ||
+      model.trim() !== status.model ||
+      preferExternal !== status.prefer_external ||
+      (service === 'custom' &&
+        baseUrl.trim().replace(/\/$/, '') !==
+          status.base_url.replace(/\/$/, '')))));
 
   return (
     <div className={`panel${focused ? ' focused-panel' : ''}`}
          id="settings-external-provider" tabIndex={-1}>
       <h3>{L('Model AI dari internet (opsional)')}</h3>
       <p className="muted small">{L('Tidak wajib. Aplikasi ini tetap gratis dan bisa dipakai penuh dengan Ollama lokal di perangkatmu. Bagian ini hanya kalau kamu mau mencoba layanan AI internet, misalnya Gemini dengan kunci gratis dari Google — tempel kuncinya di sini, tanpa utak-atik pengaturan teknis.')}</p>
-      {loadError && <div className="banner warn">{loadError}</div>}
+      {offline && (
+        <div className="banner warn" role="alert">{L(OFFLINE_MESSAGE)}</div>
+      )}
+      {engineState === 'loading' && (
+        <p className="muted small">{L('Memeriksa mesin aplikasi lokal…')}</p>
+      )}
       {status && status.configured && (
         <p>
           <span className="mode-badge local">{L('sudah terpasang')}</span>{' '}
@@ -164,16 +230,18 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
             : L(' Kalau mau memakai simpanan halaman ini, kosongkan pengaturan mesin itu dulu lalu nyalakan ulang mesin aplikasi.')}
         </div>
       )}
-      {status && !canEdit && (
+      {status && engineState === 'online' && !status.can_edit && (
         <div className="banner warn">{L('Hanya admin yang boleh mengubah bagian ini. Masuk sebagai admin dulu ya.')}</div>
       )}
+      {!offline && (
       <ol className="muted small">
         <li>{L('Ambil kunci gratis: buka')}{' '}
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>
           {L(', masuk dengan akun Google, lalu klik "Create API key". Jangan kirim kuncimu ke siapa pun.')}</li>
-        <li>{L('Tempel kuncinya di kolom di bawah, lalu klik Simpan.')}</li>
-        <li>{L('Klik Tes koneksi untuk memastikan berhasil, lalu coba tool AI mana pun.')}</li>
+        <li>{L('Tempel kuncinya di kolom di bawah.')}</li>
+        <li>{L('Klik Tes koneksi untuk memastikan berhasil. Kalau berhasil, klik Simpan — tool AI hanya memakai yang sudah disimpan. Sesudah tersimpan, coba tool AI mana pun.')}</li>
       </ol>
+      )}
       <label className="field"><span>{L('Layanan')}</span>
         <select value={service} disabled={!canEdit}
                 onChange={(e) => {
@@ -196,7 +264,7 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
       <label className="field"><span>{L('Nama model')}</span>
         <input value={model} disabled={!canEdit}
                onChange={(e) => { markDirty(); setModel(e.target.value); }}
-               placeholder={status?.gemini_default_model ?? 'gemini-3.8-flash'} />
+               placeholder={status?.gemini_default_model ?? 'gemini-3.5-flash-lite'} />
         <span className="muted small">{L('Boleh diganti bila Google mengganti nama modelnya atau akunmu memakai model lain.')}</span></label>
       <label className="field"><span>{L('Kunci API')}</span>
         <input type="password" value={apiKey} disabled={!canEdit}
@@ -211,6 +279,16 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
           <option value="auto">{L('Otomatis — Ollama lokal dulu (paling privat)')}</option>
           <option value="external">{L('Layanan internet ini dulu — untuk mencoba Gemini')}</option>
         </select></label>
+      {hasUnsavedChanges && status?.source !== 'environment' && (
+        <div className="banner warn" role="alert">
+          {L('Ada isian yang belum disimpan. Tes koneksi yang berhasil belum membuat tool AI bisa memakainya — klik Simpan dulu ya.')}
+        </div>
+      )}
+      {hasUnsavedChanges && status?.source === 'environment' && (
+        <div className="banner warn" role="alert">
+          {L('Isian di halaman ini berbeda dari pengaturan mesin (environment) yang sedang dipakai tool AI. Selama pengaturan mesin itu aktif, tool tetap memakai pengaturan mesin, bukan isian halaman ini.')}
+        </div>
+      )}
       <div className="actions wrap">
         <button className="btn primary" disabled={!canEdit || busy !== ''}
                 onClick={save}>
@@ -228,9 +306,9 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
         <div className="banner warn">
           <p>{L('Kunci yang tersimpan di mesin ini akan dihapus dan tidak bisa dikembalikan. Tool AI tetap bisa memakai Ollama lokal. Lanjutkan?')}</p>
           <div className="actions wrap">
-            <button className="btn primary" disabled={busy !== ''} onClick={remove}>
+            <button className="btn primary" disabled={!canEdit || busy !== ''} onClick={remove}>
               {busy === 'delete' ? L('Menghapus…') : L('Ya, hapus kunci')}</button>
-            <button className="btn" disabled={busy !== ''}
+            <button className="btn" disabled={!canEdit || busy !== ''}
                     onClick={() => setConfirmDelete(false)}>{L('Batal')}</button>
           </div>
         </div>

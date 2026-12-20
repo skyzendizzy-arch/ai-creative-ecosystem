@@ -13,7 +13,12 @@ Panduan ini untuk kreator pemula. Tidak perlu bisa coding.
 4. Klik dua kali **`mulai.bat`** (Windows) atau jalankan **`./mulai.sh`**
    (macOS/Linux). Saat ditanya fitur media AI lokal, jawab `y` bila ingin
    transkripsi, hapus latar, dan OCR.
-5. Browser membuka http://localhost:5173. Selesai.
+5. Browser membuka http://localhost:5173. Selesai. Bila ada langkah
+   yang gagal, jendela `mulai.bat` berhenti dengan pesan jelas dan
+   tidak langsung tertutup — baca pesan errornya, bereskan, lalu
+   jalankan lagi — penyiapan yang gagal sebagian dilanjutkan,
+   bukan dilewati. Catatan FFmpeg belum terpasang bukan error; hanya
+   fitur media yang nonaktif, tool AI/Gemini tetap bisa dipakai.
 
 ## 2. Menyiapkan model AI lokal (gratis, sekali pasang)
 
@@ -37,8 +42,11 @@ mencoba layanan AI internet (mis. Gemini):
 1. Ambil kunci gratis di https://aistudio.google.com/apikey (masuk
    dengan akun Google, klik "Create API key"). Jangan kirim kuncimu
    ke siapa pun.
-2. Di aplikasi, buka **Pengaturan → Model AI dari internet
-   (opsional)**, tempel kuncinya, klik **Simpan**.
+2. Di aplikasi lokal (http://localhost:5173 setelah `mulai.bat`/
+   `mulai.sh` menyala), buka **Pengaturan → Model AI dari internet
+   (opsional)**, tempel kuncinya, klik **Simpan**. Di alamat web
+   publik bagian ini sengaja terkunci selama mesin lokal belum
+   menyala — jangan isi kunci API di alamat web.
 3. Klik **Tes koneksi**. Kalau berhasil, coba tool AI mana pun.
    Pilih "Layanan internet ini dulu" di bagian itu bila mau tool AI
    memakai Gemini sebelum Ollama lokal.
@@ -51,7 +59,37 @@ simpanan itu tidak dienkripsi tambahan, jadi jaga perangkatmu.
 Tanya Dokumenku tetap tidak mengirim potongan dokumenmu ke layanan
 internet.
 
-## 3. Alur kerja kreator (contoh)
+## 3. Ngobrol di Beranda, tema, dan melihat hasil
+
+Di Beranda ada kolom **“Ngobrol dulu, mau buat apa?”**. Tulis saja
+kebutuhanmu dengan kata-katamu sendiri, misalnya “aku mau jualan
+di tiktok” atau “bantuin dong”. Enter mengirim pesan,
+Shift+Enter membuat baris baru. Kalau model Ollama lokal atau
+Gemini/layanan internet yang kamu pasang sendiri siap, chat
+dijawab model itu dan namanya ditampilkan; kalau layanan internet
+dipakai, pesanmu memang dikirim ke layanan itu. Kalau belum ada
+model, chat tetap mencarikan tool dengan aturan tetap yang
+dilabeli bukan AI — tidak ada jawaban karangan. Riwayat chat
+hanya tersimpan di browser ini dan bisa dihapus lewat
+**Percakapan baru**.
+
+Tema bisa diganti di **Pengaturan → Tema & foto latar**: pilih
+Gelap Premium, Samudra, Senja, Terang Bersih, atau Mint Segar,
+atau pasang foto sendiri sebagai latar. Foto hanya diproses dan
+disimpan di browser ini, tidak diunggah dan tidak ikut cadangan;
+atur **Penutup agar teks terbaca** dan **Blur foto** supaya teks
+tetap nyaman dibaca.
+
+Hasil video, audio, dan foto sekarang bisa diperiksa langsung di
+aplikasi: Media Lab menampilkan **Hasil Media Terakhir** dengan
+pemutar/pratinjau di samping unduhan, antrean batch punya tombol
+**Lihat hasil/Putar / Lihat**, dan **Hasil Render Terakhir** di
+Video Pendek punya tombol **Putar / Lihat** tanpa render ulang
+atau mengunduh dulu. Foto bisa dibuka ukuran penuh. Kalau browser
+tidak bisa memutar formatnya, aplikasi mengatakannya apa adanya
+dan file tetap bisa diunduh.
+
+## 4. Alur kerja kreator (contoh)
 
 **Video pendek dari video panjang**
 Media Lab → pilih video → panel Auto-Clipper → dapat usulan klip
@@ -73,7 +111,7 @@ Music Studio → lirik & struktur via model lokal → Chord Assistant
 (tanpa model) → BPM Analyzer untuk mencocokkan tempo → pemisahan
 vokal/instrumental klasik untuk latihan/karaoke.
 
-## 4. Label kejujuran di aplikasi
+## 5. Label kejujuran di aplikasi
 
 - **Lokal · tanpa model** — algoritma deterministik, bukan AI.
 - **Model AI lokal** — dijalankan Ollama di perangkat Anda.
@@ -81,7 +119,7 @@ vokal/instrumental klasik untuk latihan/karaoke.
 - Fitur bertanda "klasik/estimasi" (stem mid/side, label pembicara,
   upscaler Lanczos) memang bukan AI dan dilabeli apa adanya.
 
-## 5. Data & privasi
+## 6. Data & privasi
 
 Semua proyek, riwayat, dan file tersimpan lokal (SQLite + folder data).
 Tidak ada akun, tidak ada telemetri, tidak ada API berbayar wajib.
@@ -92,7 +130,7 @@ data mesin lokal (di luar database, tidak ikut cadangan), tidak
 pernah dikembalikan ke halaman web, dan bisa dihapus kapan pun;
 simpanan itu tidak dienkripsi tambahan.
 
-## 6. Masalah umum
+## 7. Masalah umum
 
 - **Banner backend offline** — jalankan lagi `mulai.bat`/`mulai.sh`,
   atau backend manual: `cd backend && .venv/bin/uvicorn app.main:app --port 8000`.
@@ -103,7 +141,7 @@ simpanan itu tidak dienkripsi tambahan.
 - **Transkripsi pertama lambat** — model Whisper terunduh sekali
   (±145 MB untuk `base`), setelah itu offline dan lebih cepat.
 
-## 7. Media Lab — operasi cepat
+## 8. Media Lab — operasi cepat
 
 Semua operasi berikut berjalan lokal di perangkatmu. Sebagian memakai model lokal sekali unduh (hapus latar, baca teks gambar/OCR, transkripsi); sisanya aturan tetap tanpa model AI:
 
@@ -120,7 +158,7 @@ Semua operasi berikut berjalan lokal di perangkatmu. Sebagian memakai model loka
 - Kreasi: audiogram (audio+sampul), slideshow gambar, generator musik
   prosedural (backing track WAV).
 
-## 8. Akun, jadwal, cadangan
+## 9. Akun, jadwal, cadangan
 
 - **Akun (opsional)**: buat akun pertama dari layar masuk untuk
   mengaktifkan autentikasi multi-pengguna; tanpa akun, aplikasi terbuka
