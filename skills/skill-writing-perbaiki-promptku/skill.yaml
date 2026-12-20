@@ -1,0 +1,47 @@
+# AI Creative Ecosystem — declarative skill manifest.
+# Skills contain instructions only, never executable code.
+id: skill-writing-perbaiki-promptku
+name: "Perbaiki Promptku Skill"
+tool_id: writing-perbaiki-promptku
+studio: writing
+version: "1.0.0"
+description: "Rapikan prompt AI-mu supaya hasilnya lebih pas: tujuan, bahan, batasan, dan bentuk hasil dibuat jelas."
+purpose: "Menghasilkan: Prompt versi rapi siap salin + maksimal 5 penjelasan singkat kenapa diubah."
+execution_mode: llm
+supported_models:
+  - ollama:*          # any local model pulled via Ollama
+  - openai-compatible:*  # optional, user-configured, never required
+dependencies: []
+permissions:
+  - llm:generate
+  - project:save
+input_schema:
+  - name: brief
+    type: textarea
+    required: true
+  - name: audience
+    type: text
+    required: false
+  - name: platform
+    type: select
+    required: false
+  - name: tone
+    type: text
+    required: false
+  - name: language
+    type: select
+    required: false
+  - name: extra
+    type: textarea
+    required: false
+output_schema:
+  type: markdown
+  description: "Prompt versi rapi siap salin + maksimal 5 penjelasan singkat kenapa diubah."
+constraints:
+  - "Bahan dan fakta di prompt hanya dari tulisan pengguna; bagian yang kurang ditandai [isi sendiri: ...], bukan dikarang."
+  - "Bila tujuan pengguna tidak terbaca, nyatakan tafsiran terbaikmu di awal."
+error_handling:
+  - "Jika tidak ada model AI yang tersedia, kembalikan prompt yang sudah dirender dan instruksi memasang Ollama — jangan mengarang hasil."
+  - "Jika input wajib kosong, minta pengguna melengkapinya."
+examples:
+  - brief: "Contoh brief untuk Perbaiki Promptku"

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Generate shared/tools.json and one declarative Skill folder per tool.
 
-Single source of truth for the catalog. Re-run after editing STUDIOS below:
-    python3 scripts/generate_catalog.py
+Catalog seed. WARNING: re-running regenerates shared/tools.json and
+every SKILL.md from scratch, wiping description_en/deliverable_en and
+the persona/metrik/anti-patterns sections added since. Edit
+shared/tools.json + skills/ directly (as v5.45.0 did); keep STUDIOS
+below in sync only as a record.
 Skills are declarative (metadata + instructions). They never contain code,
 so importing a skill cannot execute arbitrary code on the user's machine.
 """
@@ -43,6 +46,7 @@ STUDIOS = [
             ("AI Blog Writer", "Artikel blog terstruktur dengan heading dan FAQ.", "Artikel lengkap dengan intro, subjudul, kesimpulan, dan meta description.", "llm"),
             ("AI Article Rewriter", "Tulis ulang artikel tanpa mengubah fakta dan makna.", "Versi baru dengan gaya berbeda + catatan perubahan utama.", "llm"),
             ("AI Content Analyzer", "Analisis kekuatan hook, struktur, dan potensi retensi konten.", "Skor per aspek, temuan masalah, dan rekomendasi perbaikan konkret.", "llm"),
+            ("Nilai Kontenku", "Nilai caption, naskah, atau ide kontenmu per aspek dengan alasan dan perbaikan paling berdampak.", "Nilai 1-5 untuk maksimal 5 aspek (pembuka, kejelasan, emosi, ajakan, kesesuaian platform), alasan singkat, dan maksimal 3 perbaikan prioritas. Penilaian model, bukan jaminan viral.", "llm"),
         ],
     },
     {
@@ -174,6 +178,10 @@ STUDIOS = [
             ("AI Email Writer", "Email profesional sesuai tujuan dan nada.", "Subjek + isi email + variasi nada.", "llm"),
             ("AI Task Planner", "Pecah tujuan menjadi tugas terjadwal realistis.", "Daftar tugas berprioritas dengan estimasi dan dependensi.", "llm"),
             ("AI Knowledge Assistant", "Jelaskan konsep kompleks secara bertahap.", "Penjelasan berlapis: inti, contoh, analogi, latihan.", "llm"),
+            ("Ambil Wawasan", "Ambil intisari dan wawasan terpenting dari artikel, catatan, atau teks panjangmu.", "Maksimal 5 wawasan terpenting, masing-masing dengan kutipan pendek pendukung dari teksmu dan satu kalimat kenapa penting.", "llm"),
+            ("Bedah Klaim", "Bedah klaim dalam teks: mana yang didukung bahanmu, mana yang belum terverifikasi, mana yang berlebihan.", "Tabel klaim (maksimal 8): bunyi klaim, statusnya dari bahanmu, dan apa yang perlu dicek. Tanpa mengarang benar/salah.", "llm"),
+            ("Perbaiki Tulisanku", "Rapikan tulisanmu: lebih jelas, mengalir, dan enak dibaca, tanpa mengubah maksud dan faktanya.", "Versi rapi siap pakai + maksimal 5 catatan perubahan terpenting dan alasannya.", "llm"),
+            ("Perbaiki Promptku", "Rapikan prompt AI-mu supaya hasilnya lebih pas: tujuan, bahan, batasan, dan bentuk hasil dibuat jelas.", "Prompt versi rapi siap salin + maksimal 5 penjelasan singkat kenapa diubah.", "llm"),
         ],
     },
 ]

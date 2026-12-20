@@ -5,7 +5,7 @@ Persiapan publikasi repo publik AI Creative Ecosystem.
 ## Identitas repo (usulan)
 
 - **Nama repo:** `ai-creative-ecosystem`
-- **Deskripsi:** Open-source, local-first AI creative platform — 92 tools, 92 AI Skills,
+- **Deskripsi:** Open-source, local-first AI creative platform — 97 tools, 97 AI Skills,
   Ollama + FFmpeg, no paid API required. (Bahasa Inggris agar mudah ditemukan komunitas global;
   dokumentasi utama berbahasa Indonesia.)
 - **Website:** kosong untuk saat ini (Mode B menyusul).
@@ -56,10 +56,10 @@ Persiapan publikasi repo publik AI Creative Ecosystem.
 > ## AI Creative Ecosystem v0.1.0 — Phase 1 Foundation
 >
 > Rilis publik pertama. Platform AI kreatif open-source dan local-first:
-> **92 tools, 6 studio, 92 AI Skills khusus**, tanpa API berbayar wajib.
+> **97 tools, 6 studio, 97 AI Skills khusus**, tanpa API berbayar wajib.
 >
 > ### Yang sudah bekerja
-> - Katalog 92 tools dengan halaman kerja per tool (Creator, Clipper, Affiliate,
+> - Katalog 97 tools dengan halaman kerja per tool (Creator, Clipper, Affiliate,
 >   Music, Design, Writing & Productivity)
 > - Skill Engine deklaratif: validasi, enable/disable, impor/ekspor, pratinjau prompt
 > - Integrasi model lokal Ollama + rekomendasi model per RAM perangkat

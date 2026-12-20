@@ -16,10 +16,10 @@ ada di [`SECURITY.md`](SECURITY.md).
 | Project Service | Modul backend `services/` | CRUD proyek, riwayat eksekusi, ekspor hasil (TXT/Markdown/JSON/CSV pada phase awal). |
 | Media Service | FFmpeg/ffprobe | Probe metadata media pada Phase 1. Pemrosesan berat adalah phase berikutnya. |
 | Database | SQLite via stdlib `sqlite3` | Proyek, riwayat, konfigurasi. PostgreSQL adalah opsi deployment nanti, bukan kebutuhan Phase 1. |
-| Skill Registry (data) | Folder `skills/<skill-id>/` | 92 skill deklaratif: `skill.yaml` (metadata + schema + permission) dan `SKILL.md` (instruksi). Skill tidak menjalankan kode arbitrer. |
+| Skill Registry (data) | Folder `skills/<skill-id>/` | 97 skill deklaratif: `skill.yaml` (metadata + schema + permission) dan `SKILL.md` (instruksi). Skill tidak menjalankan kode arbitrer. |
 
-Enam studio dan jumlah tools: Content Creator 16, Clipper 15, Affiliate
-15, Music 16, Design 18, Writing & Productivity 12 — total 92 tools,
+Enam studio dan jumlah tools: Content Creator 17, Clipper 15, Affiliate
+15, Music 16, Design 18, Writing & Productivity 16 — total 97 tools,
 masing-masing dengan skill khusus.
 
 ## 2. Diagram Komponen dan Aliran Data
@@ -86,7 +86,7 @@ tersedia dari FastAPI (OpenAPI) saat backend berjalan lokal.
 | --- | --- | --- |
 | `GET` | `/api/health` | Status backend dan ketersediaan provider |
 | `GET` | `/api/studios` | Daftar 6 studio beserta tools-nya |
-| `GET` | `/api/tools` | Daftar 92 tools (mendukung pencarian) |
+| `GET` | `/api/tools` | Daftar 97 tools (mendukung pencarian) |
 | `GET` | `/api/skills` | Daftar skill terdaftar beserta status enable/disable |
 | `GET` | `/api/skills/{skill_id}` | Detail skill: metadata, schema, permission, contoh |
 | `POST` | `/api/skills/{skill_id}/execute` | Eksekusi skill dengan input tervalidasi |

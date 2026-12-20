@@ -6108,6 +6108,329 @@
           "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
         }
       ]
+    },
+    {
+      "id": "writing-ambil-wawasan",
+      "studio": "writing",
+      "name": "Ambil Wawasan",
+      "description": "Ambil intisari dan wawasan terpenting dari artikel, catatan, atau teks panjangmu.",
+      "description_en": "Pull the core insights out of your article, notes, or long text.",
+      "deliverable": "Maksimal 5 wawasan terpenting, masing-masing dengan kutipan pendek pendukung dari teksmu dan satu kalimat kenapa penting.",
+      "deliverable_en": "At most 5 key insights, each with a short supporting quote from your text and one sentence on why it matters.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-ambil-wawasan",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Tempel artikel/catatan/teks panjangmu di sini. Wawasan hanya diambil dari teks ini, tidak ditambah karangan."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-bedah-klaim",
+      "studio": "writing",
+      "name": "Bedah Klaim",
+      "description": "Bedah klaim dalam teks: mana yang didukung bahanmu, mana yang belum terverifikasi, mana yang berlebihan.",
+      "description_en": "Break down claims in a text: which your material supports, which are unverified, which are overstated.",
+      "deliverable": "Tabel klaim (maksimal 8): bunyi klaim, statusnya dari bahanmu, dan apa yang perlu dicek. Tanpa mengarang benar/salah.",
+      "deliverable_en": "A claim table (at most 8): the claim, its status based on your material, and what to check. No invented verdicts.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-bedah-klaim",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Tempel teks/klaim yang mau dibedah, plus bahan pendukung yang kamu punya bila ada."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "creator-nilai-kontenku",
+      "studio": "creator",
+      "name": "Nilai Kontenku",
+      "description": "Nilai caption, naskah, atau ide kontenmu per aspek dengan alasan dan perbaikan paling berdampak.",
+      "description_en": "Rate your caption, script, or content idea per aspect, with reasons and the highest-impact fixes.",
+      "deliverable": "Nilai 1-5 untuk maksimal 5 aspek (pembuka, kejelasan, emosi, ajakan, kesesuaian platform), alasan singkat, dan maksimal 3 perbaikan prioritas. Penilaian model, bukan jaminan viral.",
+      "deliverable_en": "1-5 scores for at most 5 aspects (opening, clarity, emotion, call to action, platform fit), short reasons, and at most 3 priority fixes. A model judgment, not a viral guarantee.",
+      "execution_mode": "llm",
+      "skill_id": "skill-creator-nilai-kontenku",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Tempel caption/naskah/ide kontenmu di sini, sebut platform tujuannya bila ada."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "TikTok",
+            "Instagram",
+            "YouTube",
+            "YouTube Shorts",
+            "X/Twitter",
+            "LinkedIn",
+            "Blog",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-perbaiki-tulisanku",
+      "studio": "writing",
+      "name": "Perbaiki Tulisanku",
+      "description": "Rapikan tulisanmu: lebih jelas, mengalir, dan enak dibaca, tanpa mengubah maksud dan faktanya.",
+      "description_en": "Polish your writing: clearer, smoother, easier to read, without changing its meaning or facts.",
+      "deliverable": "Versi rapi siap pakai + maksimal 5 catatan perubahan terpenting dan alasannya.",
+      "deliverable_en": "A ready-to-use polished version + at most 5 notes on the most important changes and why.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-perbaiki-tulisanku",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Tempel tulisan yang mau dirapikan. Sebut mau dipakai untuk apa bila ada (email, caption, tugas, dll.)."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
+    },
+    {
+      "id": "writing-perbaiki-promptku",
+      "studio": "writing",
+      "name": "Perbaiki Promptku",
+      "description": "Rapikan prompt AI-mu supaya hasilnya lebih pas: tujuan, bahan, batasan, dan bentuk hasil dibuat jelas.",
+      "description_en": "Improve your AI prompt so results land better: goal, material, limits, and output shape made clear.",
+      "deliverable": "Prompt versi rapi siap salin + maksimal 5 penjelasan singkat kenapa diubah.",
+      "deliverable_en": "A polished, copy-ready prompt + at most 5 short notes on why it changed.",
+      "execution_mode": "llm",
+      "skill_id": "skill-writing-perbaiki-promptku",
+      "inputs": [
+        {
+          "name": "brief",
+          "label": "Brief / topik / bahan utama",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Tempel prompt yang mau dirapikan, dan ceritakan hasil seperti apa yang kamu harapkan."
+        },
+        {
+          "name": "audience",
+          "label": "Target audiens",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. kreator pemula usia 20-30, ibu muda, pemilik UMKM"
+        },
+        {
+          "name": "platform",
+          "label": "Platform / konteks",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Formal",
+            "Santai",
+            "Akademik",
+            "Bisnis",
+            "Umum"
+          ]
+        },
+        {
+          "name": "tone",
+          "label": "Gaya bahasa / suasana",
+          "type": "text",
+          "required": false,
+          "placeholder": "Mis. santai dan lucu, profesional, emosional"
+        },
+        {
+          "name": "language",
+          "label": "Bahasa output",
+          "type": "select",
+          "required": false,
+          "options": [
+            "Bahasa Indonesia",
+            "English"
+          ]
+        },
+        {
+          "name": "extra",
+          "label": "Instruksi tambahan",
+          "type": "textarea",
+          "required": false,
+          "placeholder": "Batasan, kata yang harus dihindari, contoh gaya, dll."
+        }
+      ]
     }
   ]
 }

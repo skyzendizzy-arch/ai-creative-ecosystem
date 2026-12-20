@@ -4,14 +4,14 @@ import { expect, test } from '@playwright/test';
 test('dashboard loads with studios and stats', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('AI Creative')).toBeVisible();
-  await expect(page.getByText('92').first()).toBeVisible();
+  await expect(page.getByText('97').first()).toBeVisible();
 });
 
 test('explore tools and open a tool workspace', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await expect(page.getByPlaceholder(/Cari 92 tools/)).toBeVisible();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
+  await expect(page.getByPlaceholder(/Cari 97 tools/)).toBeVisible();
+  await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first()).toBeVisible();
 });
@@ -19,7 +19,7 @@ test('explore tools and open a tool workspace', async ({ page }) => {
 test('local hashtag tool runs without a model', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
+  await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   const brief = page.locator('textarea').first();
   await brief.fill('kopi rumahan untuk pemula');
@@ -61,7 +61,7 @@ test('media lab opens with search', async ({ page }) => {
 test('recently used tool appears on home', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
+  await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await page.getByRole('button', { name: /Beranda/ }).click();
   await expect(page.getByText('Tool terakhir dipakai')).toBeVisible();
@@ -71,7 +71,7 @@ test('recently used tool appears on home', async ({ page }) => {
 test('favorite tool appears on home', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
+  await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await page.getByRole('button', { name: /Jadikan favorit/ }).click();
   await page.getByRole('button', { name: /Beranda/ }).click();
@@ -93,8 +93,8 @@ test('empty states give a next step', async ({ page }) => {
   await page.getByPlaceholder(/Cari riwayat/).fill('zzzqqq');
   await expect(page.getByText(/Tidak ada riwayat yang cocok|Belum ada riwayat/)).toBeVisible();
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await expect(page.getByText('Menampilkan 92 dari 92 tools')).toBeVisible();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('zzzqqq');
+  await expect(page.getByText('Menampilkan 97 dari 97 tools')).toBeVisible();
+  await page.getByPlaceholder(/Cari 97 tools/).fill('zzzqqq');
   await expect(page.getByText('Tidak ada tool yang cocok')).toBeVisible();
   await expect(page.getByRole('button', { name: /Tampilkan semua studio/ })).toBeVisible();
 });
@@ -153,7 +153,7 @@ test('script tool result sends to short video with music choices', async ({ page
     });
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('Video Script');
+  await page.getByPlaceholder(/Cari 97 tools/).fill('Video Script');
   await page.getByText('AI Video Script Generator').first().click();
   await page.locator('textarea').first()
     .fill('Video 30 detik tentang kopi rumahan untuk pemula');
@@ -190,7 +190,7 @@ test('prompt-only script result offers no send button', async ({ page }) => {
     });
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('Video Script');
+  await page.getByPlaceholder(/Cari 97 tools/).fill('Video Script');
   await page.getByText('AI Video Script Generator').first().click();
   await page.locator('textarea').first().fill('Video tentang kopi rumahan');
   await page.getByRole('button', { name: /Buat Hasilnya/ }).first().click();
@@ -970,7 +970,7 @@ test('backup reminder appears only when series data is not backed up', async ({ 
 test('audit: tool page fits a 360px phone without sideways scroll', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('summarizer');
+  await page.getByPlaceholder(/Cari 97 tools/).fill('summarizer');
   await page.getByText('Summarizer').first().click();
   await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first()).toBeVisible();
   await page.setViewportSize({ width: 360, height: 740 });
@@ -982,7 +982,7 @@ test('audit: tool page fits a 360px phone without sideways scroll', async ({ pag
 test('audit: empty brief shows an in-app plain message on both buttons', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('hashtag');
+  await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await page.getByRole('button', { name: /Buat \+ Simpan ke Proyek/ }).click();
   await expect(page.getByText('Isi dulu kolom brief')).toBeVisible();
@@ -991,7 +991,7 @@ test('audit: empty brief shows an in-app plain message on both buttons', async (
 test('audit: media tool directs to Media Lab instead of inventing results', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('Automatic Video Clipper');
+  await page.getByPlaceholder(/Cari 97 tools/).fill('Automatic Video Clipper');
   await page.getByText('Automatic Video Clipper').first().click();
   await page.locator('textarea').first()
     .fill('Saya punya file podcast.mp4 durasi 45 menit tentang kuliner.');
@@ -1003,7 +1003,7 @@ test('audit: media tool directs to Media Lab instead of inventing results', asyn
 test('search understands casual words, abbreviations, and light typos', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  const search = page.getByPlaceholder(/Cari 92 tools/);
+  const search = page.getByPlaceholder(/Cari 97 tools/);
   await search.fill('bikin vidio pendek');
   await expect(page.getByText('Long Video to Short Video').first())
     .toBeVisible();
@@ -1026,7 +1026,7 @@ test('search understands casual words, abbreviations, and light typos', async ({
 test('brief check reads casual writing and suggests what is missing', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 92 tools/).fill('caption ig');
+  await page.getByPlaceholder(/Cari 97 tools/).fill('caption ig');
   await page.getByText('AI Caption Generator').first().click();
   await page.locator('textarea').first()
     .fill('bikinin caption buat jualan kopi dong, yg lucu2 aja');
@@ -1215,7 +1215,7 @@ test('media lab panel finder works in English', async ({ page }) => {
 test('local tools understand casual key and color words', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  const search = page.getByPlaceholder(/Cari 92 tools/);
+  const search = page.getByPlaceholder(/Cari 97 tools/);
   await search.fill('akor gitar');
   await page.getByText('Chord Progression Assistant').first().click();
   await page.locator('textarea').first().fill('akor gitar la minor yg galau');
@@ -1233,7 +1233,7 @@ test('local tools understand casual key and color words', async ({ page }) => {
 test('search understands more everyday words', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  const search = page.getByPlaceholder(/Cari 92 tools/);
+  const search = page.getByPlaceholder(/Cari 97 tools/);
   await search.fill('rangkumin artikel');
   await expect(page.getByText('AI Summarizer').first()).toBeVisible();
   await search.fill('lagu ultah');
@@ -1263,7 +1263,7 @@ test('english mode covers the main pages without Indonesian leftovers', async ({
   await checkPage('home');
 
   await page.getByRole('button', { name: /All Tools/ }).click();
-  await expect(page.getByText('Showing 92 of 92 tools')).toBeVisible();
+  await expect(page.getByText('Showing 97 of 97 tools')).toBeVisible();
   await expect(page.getByText(
     'Generate content ideas from niche, audience, and goals.')).toBeVisible();
   await checkPage('all tools');
@@ -1274,7 +1274,7 @@ test('english mode covers the main pages without Indonesian leftovers', async ({
   await checkPage('studio');
 
   await page.getByRole('button', { name: /All Tools/ }).click();
-  await page.getByPlaceholder(/Search 92 tools/).fill('hashtag');
+  await page.getByPlaceholder(/Search 97 tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await expect(page.getByText('What you get:')).toBeVisible();
   await expect(page.getByText('Brief / topic / main material')).toBeVisible();
@@ -1531,11 +1531,11 @@ test('short video sentence finder works in English', async ({ page }) => {
   await find('captions on top please', /Step 1/, '#sv-langkah1');
 });
 
-test('audit final: every one of the 92 tool pages opens with its form', async ({ page }) => {
+test('audit final: every one of the 97 tool pages opens with its form', async ({ page }) => {
   test.setTimeout(600_000);
   const catalog = JSON.parse(
     await readFile(new URL('../../shared/tools.json', import.meta.url), 'utf8'));
-  expect(catalog.tools).toHaveLength(92);
+  expect(catalog.tools).toHaveLength(97);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (msg) => {
@@ -1544,7 +1544,7 @@ test('audit final: every one of the 92 tool pages opens with its form', async ({
   await page.goto('/');
   for (const tool of catalog.tools) {
     await page.getByRole('button', { name: /Semua Tools/ }).click();
-    await page.getByPlaceholder(/Cari 92 tools/).fill(tool.name);
+    await page.getByPlaceholder(/Cari 97 tools/).fill(tool.name);
     await page.getByText(tool.name, { exact: true }).first().click();
     await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first(),
       tool.name).toBeVisible();
@@ -1576,7 +1576,7 @@ test('audit final: english leftovers in guide, workflow, models, media tool', as
 
   // Tool media mode English: langkahnya English, bukan campuran Indonesia.
   await page.getByRole('button', { name: /All Tools/ }).click();
-  await page.getByPlaceholder(/Search 92 tools/).fill('Automatic Video Clipper');
+  await page.getByPlaceholder(/Search 97 tools/).fill('Automatic Video Clipper');
   await page.getByText('Automatic Video Clipper', { exact: true }).first().click();
   await page.locator('textarea').first().fill('my long podcast video');
   await page.getByRole('button', { name: /Create Result/ }).first().click();
@@ -2757,4 +2757,126 @@ test('habit panel in English, hidden when no pattern or engine off', async ({ pa
   await expect(page.locator('.habit-panel')).toHaveCount(0);
   await expect(page.getByText('What do you want to create today?'))
     .toBeVisible();
+});
+
+test('konteksku saves once, joins AI tools transparently, can be turned off and deleted', async ({ page }) => {
+  await page.goto('/');
+  const panel = page.locator('.konteksku-panel');
+  await expect(panel.getByRole('heading', { name: /Konteksku/ })).toBeVisible();
+  const inputs = panel.locator('.konteksku-form input');
+  await inputs.nth(0).fill('Kedai Kopiku');
+  await inputs.nth(1).fill('santai dan hangat');
+  await inputs.nth(2).fill('mahasiswa');
+  await inputs.nth(3).fill('kopi susu Rp18.000');
+  await panel.getByRole('button', { name: /Simpan Konteksku/ }).click();
+  await expect(panel.getByText('Sedang dipakai')).toBeVisible();
+  await expect(panel.getByText(/tersimpan dan langsung dipakai/)).toBeVisible();
+  // Buka tool model AI: konteks terlihat, isi bisa dilihat, ikut prompt.
+  await page.getByPlaceholder(/Cari 97 tools/).fill('caption ig');
+  await page.getByText('AI Caption Generator').first().click();
+  await expect(page.getByText(/Ikutkan Konteksku "Kedai Kopiku"/)).toBeVisible();
+  await page.getByText('Lihat isi latar yang ikut').click();
+  await expect(page.locator('.konteksku-isi')).toContainText('kopi susu Rp18.000');
+  await page.locator('textarea').first().fill('caption promo kopi susu buat mahasiswa');
+  await page.getByRole('button', { name: /Lihat Prompt/ }).click();
+  await expect(page.locator('body')).toContainText('Konteksku (latar dari pengguna)');
+  await expect(page.locator('body')).toContainText('Kedai Kopiku');
+  // Matikan sekali pakai: prompt berikutnya tanpa latar.
+  await page.locator('.konteksku-check input').uncheck();
+  await page.getByRole('button', { name: /Lihat Prompt/ }).click();
+  await expect(page.locator('.prompt-box')).not.toContainText('Kedai Kopiku');
+  // Hapus dengan konfirmasi di Beranda.
+  await page.getByRole('button', { name: /Beranda/ }).click();
+  await panel.getByRole('button', { name: /^Hapus$/ }).click();
+  await expect(panel.getByText(/Hapus Konteksku "Kedai Kopiku"\?/)).toBeVisible();
+  await panel.getByRole('button', { name: /Batal/ }).click();
+  await expect(panel.getByText('Kedai Kopiku').first()).toBeVisible();
+  await panel.getByRole('button', { name: /^Hapus$/ }).click();
+  await panel.getByRole('button', { name: /Ya, hapus/ }).click();
+  await expect(panel.getByText(/dihapus/)).toBeVisible();
+  await expect(panel.getByText('Sedang dipakai')).toHaveCount(0);
+});
+
+test('home panel and search understand new tool categories in casual words', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByPlaceholder(/aku mau jualan di tiktok/);
+  const cases: [string, string][] = [
+    ['ambil intisari artikel ini', 'Ambil Wawasan'],
+    ['cek klaim ini bener ga', 'Bedah Klaim'],
+    ['nilai captionku dong', 'Nilai Kontenku'],
+    ['rapikan tulisanku', 'Perbaiki Tulisanku'],
+    ['rapikan promptku', 'Perbaiki Promptku'],
+  ];
+  for (const [sentence, toolName] of cases) {
+    await box.fill(sentence);
+    await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+    await expect(page.getByText(toolName).first()).toBeVisible();
+  }
+  // Klik saran terakhir membuka tool-nya.
+  await page.getByText('Perbaiki Promptku').first().click();
+  await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first()).toBeVisible();
+  // Pencarian kata awam juga menemukan tool baru.
+  await page.getByPlaceholder(/Cari 97 tools/).fill('nilai captionku');
+  await expect(page.getByText('Nilai Kontenku').first()).toBeVisible();
+});
+
+test('konteksku panel is fully English in English mode', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
+  await page.goto('/');
+  const panel = page.locator('.konteksku-panel');
+  await expect(panel.getByRole('heading', { name: /My Context/ })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /Save My Context/ })).toBeVisible();
+  const panelText = await panel.innerText();
+  expect(panelText).not.toMatch(/Simpan latar|Sedang dipakai|Nama konteks|Gaya brand|Catatan lain/);
+});
+
+test('moving caption text styles: choice, preview, recipe round-trip', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  // Resep lama tanpa gaya teks terbuka sebagai Diam, seperti dulu.
+  const oldRecipe = JSON.stringify({
+    title: 'Resep Lama', aspect: '9:16',
+    script: 'Halo dunia ini caption bergerak\nAdegan kedua tampil di sini',
+  });
+  await page.getByLabel(/Buka Resep/).setInputFiles({
+    name: 'resep-video-pendek.json', mimeType: 'application/json',
+    buffer: Buffer.from(oldRecipe),
+  });
+  await expect(page.getByLabel(/Gaya teks caption/)).toHaveValue('diam');
+  await expect(page.getByTestId('caption-preview'))
+    .toHaveAttribute('data-style', 'diam');
+  // Pilih Sorot kata per kata: pratinjau mengikuti dan satu kata
+  // benar-benar tersorot kuning.
+  await page.getByLabel(/Gaya teks caption/).selectOption('kata');
+  await expect(page.getByTestId('caption-preview'))
+    .toHaveAttribute('data-style', 'kata');
+  await expect(page.getByText(/template gerakan tetap/)).toBeVisible();
+  await expect(page.getByText(/bukan AI/).first()).toBeVisible();
+  const lit = page.getByTestId('caption-preview-band')
+    .locator('span[style*="255, 209, 102"]');
+  await expect(lit).toHaveCount(1);
+  // Gaya lain juga tercermin di pratinjau.
+  await page.getByLabel(/Gaya teks caption/).selectOption('naik');
+  await expect(page.getByTestId('caption-preview'))
+    .toHaveAttribute('data-style', 'naik');
+  await expect(page.getByTestId('caption-preview-band'))
+    .toHaveClass(/caption-anim-naik/);
+  // Resep baru membawa gayanya kembali saat dibuka.
+  const newRecipe = JSON.stringify({
+    title: 'Resep Bergerak', aspect: '9:16',
+    script: 'Halo dunia ini caption bergerak\nAdegan kedua tampil di sini',
+    captionStyle: 'muncul',
+  });
+  await page.getByLabel(/Buka Resep/).setInputFiles({
+    name: 'resep-video-pendek.json', mimeType: 'application/json',
+    buffer: Buffer.from(newRecipe),
+  });
+  await expect(page.getByLabel(/Gaya teks caption/)).toHaveValue('muncul');
+  await expect(page.getByTestId('caption-preview-band'))
+    .toHaveClass(/caption-anim-muncul/);
+  // Kalimat bebas soal teks bergerak mengarahkan ke Langkah 1.
+  await page.getByPlaceholder(/captionnya pengen di atas/)
+    .fill('captionnya pengen kata per kata');
+  await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
+  await expect(page.getByText(/gaya gerak caption/)).toBeVisible();
 });

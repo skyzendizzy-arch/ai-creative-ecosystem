@@ -20,8 +20,8 @@ client = TestClient(app)
 def test_health_and_catalog():
     health = client.get("/api/health").json()
     assert health["status"] == "ok"
-    assert health["tools"] == 92
-    assert health["skills"] == 92
+    assert health["tools"] == 97
+    assert health["skills"] == 97
     catalog = client.get("/api/catalog").json()
     assert len(catalog["studios"]) == 6
     modes = {t["execution_mode"] for t in catalog["tools"]}
@@ -30,7 +30,7 @@ def test_health_and_catalog():
 
 def test_every_tool_has_a_valid_skill():
     skills = client.get("/api/skills").json()["skills"]
-    assert len(skills) == 92
+    assert len(skills) == 97
     invalid = [s for s in skills if not s["valid"]]
     assert invalid == [], invalid[:3]
 
@@ -1521,6 +1521,72 @@ def test_execution_patterns_learn_from_history():
     assert client.post("/api/executions/delete",
                        json={"all": True}).status_code == 200
     assert client.get("/api/executions/patterns").json()["patterns"] == []
+
+
+def test_short_video_moving_text_styles(tmp_path):
+    """HyperFrames ringan (v5.46.0): gaya teks bergerak dirender lokal."""
+    import hashlib
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg"):
+        return
+    from PIL import Image
+    from app import guided, media
+    img = tmp_path / "foto.jpg"
+    Image.new("RGB", (640, 800), (40, 90, 160)).save(img)
+    script = "Halo dunia ini caption bergerak"
+    # Sorot kata per kata lewat endpoint: header jujur, file valid,
+    # dimensi/durasi benar, dan sorotan benar-benar berpindah antar
+    # frame (bukan gambar diam yang diklaim bergerak).
+    with open(img, "rb") as f:
+        resp = client.post(
+            "/api/media/short-video",
+            files=[("files", ("foto.jpg", f, "image/jpeg"))],
+            data={"script": script, "aspect": "9:16",
+                  "text_style": "kata"})
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["x-text-style"] == "kata"
+    out = tmp_path / "kata.mp4"
+    out.write_bytes(resp.content)
+    info = media.probe(out)
+    video = next(s for s in info["streams"] if s["type"] == "video")
+    assert (video["width"], video["height"]) == (1080, 1920)
+    assert 2.0 < info["duration_seconds"] < 4.5
+    hashes = []
+    for at in (0.3, 1.8):
+        frame = tmp_path / f"frame-{at}.png"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(at),
+                        "-i", str(out), "-frames:v", "1", str(frame)],
+                       check=True)
+        band = Image.open(frame).crop((0, 1500, 1080, 1920))
+        hashes.append(hashlib.md5(band.tobytes()).hexdigest())
+    assert hashes[0] != hashes[1]
+    # Muncul perlahan dan bergeser naik juga menghasilkan video valid.
+    for style in ("muncul", "naik"):
+        result = guided.short_video([img], script, "9:16", "",
+                                    text_style=style)
+        assert result["text_style"] == style
+        info = media.probe(result["path"])
+        video = next(s for s in info["streams"] if s["type"] == "video")
+        assert (video["width"], video["height"]) == (1080, 1920)
+        assert info["duration_seconds"] > 2.0
+        result["path"].unlink(missing_ok=True)
+    # Tanpa text_style (resep/klien lama) tetap Diam seperti dulu,
+    # dan gaya tidak dikenal ditolak dengan pesan bahasa awam.
+    with open(img, "rb") as f:
+        resp = client.post(
+            "/api/media/short-video",
+            files=[("files", ("foto.jpg", f, "image/jpeg"))],
+            data={"script": script, "aspect": "9:16"})
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["x-text-style"] == "diam"
+    with open(img, "rb") as f:
+        bad = client.post(
+            "/api/media/short-video",
+            files=[("files", ("foto.jpg", f, "image/jpeg"))],
+            data={"script": script, "text_style": "terbang"})
+    assert bad.status_code == 422
+    assert "sorot kata per kata" in bad.json()["detail"]
 
 
 def test_auth_flow_locks_api_after_first_registration():

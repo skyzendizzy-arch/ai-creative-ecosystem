@@ -1,0 +1,47 @@
+# AI Creative Ecosystem — declarative skill manifest.
+# Skills contain instructions only, never executable code.
+id: skill-creator-nilai-kontenku
+name: "Nilai Kontenku Skill"
+tool_id: creator-nilai-kontenku
+studio: creator
+version: "1.0.0"
+description: "Nilai caption, naskah, atau ide kontenmu per aspek dengan alasan dan perbaikan paling berdampak."
+purpose: "Menghasilkan: Nilai 1-5 untuk maksimal 5 aspek (pembuka, kejelasan, emosi, ajakan, kesesuaian platform), alasan singkat, dan maksimal 3 perbaikan prioritas. Penilaian model, bukan jaminan viral."
+execution_mode: llm
+supported_models:
+  - ollama:*          # any local model pulled via Ollama
+  - openai-compatible:*  # optional, user-configured, never required
+dependencies: []
+permissions:
+  - llm:generate
+  - project:save
+input_schema:
+  - name: brief
+    type: textarea
+    required: true
+  - name: audience
+    type: text
+    required: false
+  - name: platform
+    type: select
+    required: false
+  - name: tone
+    type: text
+    required: false
+  - name: language
+    type: select
+    required: false
+  - name: extra
+    type: textarea
+    required: false
+output_schema:
+  type: markdown
+  description: "Nilai 1-5 untuk maksimal 5 aspek (pembuka, kejelasan, emosi, ajakan, kesesuaian platform), alasan singkat, dan maksimal 3 perbaikan prioritas. Penilaian model, bukan jaminan viral."
+constraints:
+  - "Nilai adalah penilaian Anda sebagai model dari bahan pengguna; nyatakan apa adanya, tanpa janji viral/FYP."
+  - "Bila konten terlalu pendek untuk dinilai, katakan bahannya kurang dan nilai yang bisa saja."
+error_handling:
+  - "Jika tidak ada model AI yang tersedia, kembalikan prompt yang sudah dirender dan instruksi memasang Ollama — jangan mengarang hasil."
+  - "Jika input wajib kosong, minta pengguna melengkapinya."
+examples:
+  - brief: "Contoh brief untuk Nilai Kontenku"

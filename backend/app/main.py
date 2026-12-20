@@ -44,7 +44,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.43.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.46.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -60,7 +60,7 @@ _hits: dict[str, deque] = defaultdict(deque)
 async def guard(request: Request, call_next):
     now = time.time()
     # Hanya permintaan API yang dihitung; aset statis antarmuka tidak
-    # boleh menghabiskan jatah (audit 92 halaman tool memuat banyak aset).
+    # boleh menghabiskan jatah (audit 97 halaman tool memuat banyak aset).
     bucket = _hits[request.client.host if request.client else "local"]
     while bucket and bucket[0] < now - 60:
         bucket.popleft()
@@ -220,7 +220,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.43.0",
+            {"app": "ai-creative-ecosystem", "version": "5.46.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -1665,7 +1665,8 @@ async def media_short_video(files: list[UploadFile] = File(...),
                             music_seed: int = Form(42),
                             captions_json: str = Form(""),
                             caption_position: str = Form("bawah"),
-                            caption_size: str = Form("sedang")):
+                            caption_size: str = Form("sedang"),
+                            text_style: str = Form("diam")):
     """Guided short video from the user's own images + script (local).
 
     Scene splitting and timing are rule-based, not AI; the text shown is
@@ -1713,7 +1714,8 @@ async def media_short_video(files: list[UploadFile] = File(...),
                                     audio_path, music=music,
                                     captions=captions,
                                     caption_position=caption_position,
-                                    caption_size=caption_size)
+                                    caption_size=caption_size,
+                                    text_style=text_style)
     except media.MediaError as exc:
         raise HTTPException(422, str(exc))
     finally:
@@ -1724,6 +1726,7 @@ async def media_short_video(files: list[UploadFile] = File(...),
                "X-Caption-Count": str(len(result.get("captions") or [])),
                "X-Caption-Position": result.get("caption_position", "bawah"),
                "X-Caption-Size": result.get("caption_size", "sedang"),
+               "X-Text-Style": result.get("text_style", "diam"),
                "X-Duration-Seconds": str(result["duration_seconds"]),
                "X-Background-Music": (result["music"]["style"]
                                       if result.get("music") else "none")}

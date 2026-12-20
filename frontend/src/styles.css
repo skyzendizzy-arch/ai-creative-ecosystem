@@ -261,6 +261,18 @@ body {
 .habit-card p { margin: 0; }
 .habit-card .actions.wrap { margin: 10px 0 0; }
 .habit-panel .link-btn.small { font-size: 13px; }
+/* Panel Konteksku (v5.45.0): form dua kolom di layar lebar, satu
+   kolom di HP; isi latar di halaman tool membungkus, tidak meluber. */
+.konteksku-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 14px; }
+.konteksku-form .field { min-width: 0; }
+.konteksku-panel .list-row .actions.wrap { flex-wrap: wrap; }
+.konteksku-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.konteksku-check input[type="checkbox"] { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--accent, #7c5cff); }
+.konteksku-box details { margin-top: 10px; }
+.konteksku-isi { white-space: pre-wrap; word-break: break-word; font-size: 13px;
+  background: var(--bg-soft); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; }
+@media (max-width: 640px) { .konteksku-form { grid-template-columns: 1fr; } }
 .chip:hover { border-color: var(--accent); color: var(--text); }
 .btn { padding: 11px 20px; }
 .btn.primary { box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -297,3 +309,23 @@ html { scroll-behavior: smooth; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 999px; border: 2px solid var(--bg); }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* Pratinjau gaya teks caption Video Pendek (v5.46.0): sketsa gerak
+   template tetap, bukan AI. Memakai properti translate terpisah
+   supaya posisi tengah (transform) tidak tertimpa animasi. */
+@keyframes ace-caption-muncul {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ace-caption-naik {
+  from { opacity: 0; translate: 0 18px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.caption-anim-muncul { animation: ace-caption-muncul .9s ease both; }
+.caption-anim-naik { animation: ace-caption-naik .9s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .caption-anim-muncul, .caption-anim-naik { animation: none; }
+}
+/* Pilihan caption Video Pendek (posisi/ukuran/gaya) membungkus rapi
+   di HP sempit, tidak saling menumpuk. */
+.actions.wrap > label.field.grow { flex: 1 1 150px; min-width: 0; }

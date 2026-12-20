@@ -34,6 +34,16 @@ ASPECTS = {"9:16": (1080, 1920), "1:1": (1080, 1080), "16:9": (1920, 1080)}
 # look recipes from before these choices existed.
 CAPTION_POSITIONS = ("atas", "tengah", "bawah")
 CAPTION_SIZES = {"kecil": 0.04, "sedang": 0.052, "besar": 0.068}
+# Moving caption text styles (v5.46.0, lightweight lesson from
+# HyperFrames' "video as an editable document" idea — Apache 2.0,
+# written from scratch, no HTML/Chrome/Node): fixed templates drawn
+# as a transparent text layer with Pillow and animated per scene by
+# FFmpeg. Rule-based, NOT AI. "diam" is the long-standing static look
+# and the default, so old recipes render exactly as before.
+TEXT_STYLES = ("diam", "muncul", "naik", "kata")
+# Word-highlight steps per scene are capped so a long caption does
+# not turn into dozens of overlay layers; words are grouped instead.
+MAX_HIGHLIGHT_STEPS = 24
 # One-click fixes the review can offer, all local rule-based operations.
 FIXES = ("naikkan-volume", "rapikan-volume", "potong-hening")
 MAX_SCENES = 12
@@ -159,6 +169,194 @@ def _scene_image(src: Path, text: str, title: str, width: int,
     return dst
 
 
+def _base_scene_image(src: Path, title: str, width: int,
+                      height: int) -> Path:
+    """Cover-crop one user image and draw only the title band.
+
+    The caption itself is a separate transparent layer (see
+    ``_caption_overlay``) so FFmpeg can move/fade/highlight it.
+    """
+    from PIL import Image, ImageDraw
+    img = Image.open(src).convert("RGB")
+    scale = max(width / img.width, height / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)),
+                     Image.LANCZOS)
+    left = (img.width - width) // 2
+    top = (img.height - height) // 2
+    img = img.crop((left, top, left + width, top + height))
+    if title.strip():
+        draw = ImageDraw.Draw(img, "RGBA")
+        title_font = _font(max(30, round(width * 0.045)))
+        title_text = title.strip()[:60]
+        tw = draw.textlength(title_text, font=title_font)
+        tx = (width - tw) / 2
+        ty = round(height * 0.05)
+        draw.rounded_rectangle(
+            [tx - 24, ty - 14, tx + tw + 24, ty + round(width * 0.07)],
+            radius=20, fill=(10, 10, 16, 178))
+        draw.text((width / 2, ty + round(width * 0.028)), title_text,
+                  font=title_font, fill=(255, 255, 255), anchor="mm")
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.jpg"
+    img.save(dst, quality=90, optimize=True)
+    return dst
+
+
+def _caption_overlay(text: str, width: int, height: int,
+                     caption_position: str, caption_size: str,
+                     has_title: bool,
+                     highlight: tuple[int, int] | None = None
+                     ) -> tuple[Path, int, int] | None:
+    """Transparent PNG of just the caption band, plus its position.
+
+    ``highlight`` is a (first, last) word-index range drawn in amber
+    for the word-by-word style; ``None`` draws every word white.
+    Returns ``None`` when the scene has no caption text. The PNG is
+    cropped to the band so FFmpeg decodes a small layer per frame
+    instead of a full frame.
+    """
+    from PIL import Image, ImageDraw
+    words = text.split()
+    if not words:
+        return None
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img, "RGBA")
+    margin = round(width * 0.07)
+    font_size = max(28, round(width * CAPTION_SIZES[caption_size]))
+    font = _font(font_size)
+    space_w = draw.textlength(" ", font=font)
+    # Wrap words into centered lines, keeping each word's position so
+    # a single word (or group) can be highlighted in place.
+    lines: list[list[tuple[int, str, float]]] = []
+    current: list[tuple[int, str, float]] = []
+    current_w = 0.0
+    for index, word in enumerate(words):
+        word_w = draw.textlength(word, font=font)
+        added = word_w if not current else current_w + space_w + word_w
+        if current and added > width - 2 * margin:
+            lines.append(current)
+            current, current_w = [(index, word, word_w)], word_w
+        else:
+            current.append((index, word, word_w))
+            current_w = added
+    if current:
+        lines.append(current)
+    lines = lines[:6]
+    line_h = round(font_size * 1.3)
+    band_h = line_h * len(lines) + round(font_size * 1.2)
+    if caption_position == "atas":
+        band_top = round(height * 0.06)
+        if has_title:
+            band_top = max(band_top, round(height * 0.05)
+                           + round(width * 0.07) + round(height * 0.02))
+    elif caption_position == "tengah":
+        band_top = round((height - band_h) / 2)
+    else:  # bawah
+        band_top = height - band_h - round(height * 0.06)
+    draw.rounded_rectangle(
+        [margin // 2, band_top, width - margin // 2, band_top + band_h],
+        radius=28, fill=(10, 10, 16, 178))
+    y = band_top + round(font_size * 0.6)
+    for line in lines:
+        line_w = sum(w for _, _, w in line) + space_w * (len(line) - 1)
+        x = (width - line_w) / 2
+        for index, word, word_w in line:
+            lit = highlight is not None and highlight[0] <= index <= highlight[1]
+            draw.text((x + word_w / 2, y + line_h / 2), word, font=font,
+                      fill=(255, 209, 102, 255) if lit
+                      else (255, 255, 255, 255), anchor="mm")
+            x += word_w + space_w
+        y += line_h
+    band_x = margin // 2
+    cropped = img.crop((band_x, band_top, width - margin // 2,
+                        band_top + band_h))
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.png"
+    cropped.save(dst, optimize=True)
+    return dst, band_x, band_top
+
+
+def _scene_segment(base: Path, caption: str, duration: float,
+                   width: int, height: int, caption_position: str,
+                   caption_size: str, has_title: bool,
+                   text_style: str, temp_files: list[Path]) -> Path:
+    """Render one scene as a silent video segment with moving text.
+
+    Fixed templates only (rule-based, not AI): ``muncul`` fades the
+    caption layer in, ``naik`` slides it up while fading, ``kata``
+    highlights the caption word by word, splitting the scene time
+    evenly across the words (not synced to any voice recording).
+    """
+    overlays: list[tuple[Path, int, int, str]] = []  # png, x, y, enable
+    if text_style == "kata":
+        words = caption.split()
+        if words:
+            group = max(1, math.ceil(len(words) / MAX_HIGHLIGHT_STEPS))
+            steps = math.ceil(len(words) / group)
+            step_seconds = duration / steps
+            for step in range(steps):
+                first = step * group
+                last = min(first + group, len(words)) - 1
+                made = _caption_overlay(
+                    caption, width, height, caption_position,
+                    caption_size, has_title, highlight=(first, last))
+                if made is not None:
+                    png, ox, oy = made
+                    temp_files.append(png)
+                    start = step * step_seconds
+                    end = duration + 0.1 if step == steps - 1 \
+                        else (step + 1) * step_seconds
+                    overlays.append(
+                        (png, ox, oy,
+                         f"enable='between(t,{start:.3f},{end:.3f})'"))
+    else:
+        made = _caption_overlay(caption, width, height, caption_position,
+                                caption_size, has_title)
+        if made is not None:
+            png, ox, oy = made
+            temp_files.append(png)
+            overlays.append((png, ox, oy, ""))
+    dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
+    temp_files.append(dst)
+    cmd = ["ffmpeg", "-y", "-v", "error",
+           "-loop", "1", "-framerate", "30", "-t", f"{duration:.2f}",
+           "-i", str(base)]
+    for png, _, _, _ in overlays:
+        cmd += ["-loop", "1", "-framerate", "30", "-t", f"{duration:.2f}",
+                "-i", str(png)]
+    if not overlays:
+        cmd += ["-vf", "fps=30,format=yuv420p"]
+    else:
+        chain = ["[0:v]fps=30[base]"]
+        current = "base"
+        for i, (_, ox, oy, enable) in enumerate(overlays, start=1):
+            layer = f"ov{i}"
+            if text_style == "muncul":
+                chain.append(
+                    f"[{i}:v]format=rgba,fade=t=in:st=0:d=0.6:alpha=1[{layer}]")
+                chain.append(f"[{current}][{layer}]overlay={ox}:{oy}[v{i}]")
+            elif text_style == "naik":
+                chain.append(
+                    f"[{i}:v]format=rgba,fade=t=in:st=0:d=0.6:alpha=1[{layer}]")
+                chain.append(
+                    f"[{current}][{layer}]"
+                    f"overlay={ox}:'{oy}+90*(1-min(t/0.6,1))'[v{i}]")
+            else:  # kata
+                chain.append(f"[{i}:v]format=rgba[{layer}]")
+                chain.append(
+                    f"[{current}][{layer}]overlay={ox}:{oy}:{enable}[v{i}]")
+            current = f"v{i}"
+        chain.append(f"[{current}]format=yuv420p[vout]")
+        cmd += ["-filter_complex", ";".join(chain), "-map", "[vout]"]
+    cmd += ["-t", f"{duration:.2f}", "-c:v", "libx264",
+            "-preset", "veryfast", "-crf", "20",
+            "-an", str(dst)]
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    if result.returncode != 0 or not dst.exists():
+        raise media.MediaError(
+            "Video gagal dibuat. Periksa gambar dan file suaranya, "
+            "lalu coba lagi.")
+    return dst
+
+
 def _background_music(music: dict, total_seconds: float) -> tuple[Path, dict]:
     """Generate a local procedural backing track sized to the video.
 
@@ -202,7 +400,8 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
                 music: dict | None = None,
                 captions: list[str] | None = None,
                 caption_position: str = "bawah",
-                caption_size: str = "sedang") -> dict:
+                caption_size: str = "sedang",
+                text_style: str = "diam") -> dict:
     """Assemble a short video from the user's own images + script.
 
     Returns {"path": Path, "scenes": [...], "duration_seconds": float}.
@@ -214,6 +413,8 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
     Optional ``captions`` is the on-screen text per scene, exactly as
     the user edited it (one entry per scene; an empty entry shows no
     caption band on that scene). Scene timing still follows the script.
+    ``text_style`` is a fixed moving-text template (diam/muncul/naik/
+    kata, rule-based, not AI); "diam" keeps the original static look.
     """
     if not media.ffmpeg_available():
         raise media.MediaError(
@@ -227,6 +428,10 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
     if caption_size not in CAPTION_SIZES:
         raise media.MediaError(
             "Ukuran teks caption harus kecil, sedang, atau besar.")
+    if text_style not in TEXT_STYLES:
+        raise media.MediaError(
+            "Gaya teks caption harus diam, muncul perlahan, bergeser "
+            "naik, atau sorot kata per kata.")
     if not 1 <= len(images) <= 12:
         raise media.MediaError("Pilih 1-12 gambar milikmu untuk video ini.")
     scenes = split_scenes(script)
@@ -258,20 +463,42 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
     try:
         if music:
             music_path, music_meta = _background_music(music, total)
-        for i, caption in enumerate(shown_captions):
-            try:
-                scene_files.append(_scene_image(
-                    images[i % len(images)], caption,
-                    title if i == 0 else "", width, height,
-                    caption_position, caption_size))
-            except Exception:
-                raise media.MediaError(
-                    "Salah satu gambar tidak bisa dibaca. Pilih gambar "
-                    "JPG atau PNG milikmu, lalu coba lagi.")
-        entries = []
-        for path, dur in zip(scene_files, durations):
-            entries.append(f"file '{path}'\nduration {dur}")
-        entries.append(f"file '{scene_files[-1]}'")
+        if text_style == "diam":
+            for i, caption in enumerate(shown_captions):
+                try:
+                    scene_files.append(_scene_image(
+                        images[i % len(images)], caption,
+                        title if i == 0 else "", width, height,
+                        caption_position, caption_size))
+                except Exception:
+                    raise media.MediaError(
+                        "Salah satu gambar tidak bisa dibaca. Pilih gambar "
+                        "JPG atau PNG milikmu, lalu coba lagi.")
+            entries = []
+            for path, dur in zip(scene_files, durations):
+                entries.append(f"file '{path}'\nduration {dur}")
+            entries.append(f"file '{scene_files[-1]}'")
+        else:
+            # Moving text: each scene is rendered as its own silent
+            # segment (base image + animated caption layer), then the
+            # segments are concatenated and the usual audio is muxed.
+            entries = []
+            for i, caption in enumerate(shown_captions):
+                try:
+                    base = _base_scene_image(
+                        images[i % len(images)],
+                        title if i == 0 else "", width, height)
+                except Exception:
+                    raise media.MediaError(
+                        "Salah satu gambar tidak bisa dibaca. Pilih gambar "
+                        "JPG atau PNG milikmu, lalu coba lagi.")
+                scene_files.append(base)
+                segment = _scene_segment(
+                    base, caption, durations[i], width, height,
+                    caption_position, caption_size,
+                    bool(title.strip()) and i == 0, text_style,
+                    scene_files)
+                entries.append(f"file '{segment}'")
         list_file.write_text("\n".join(entries), encoding="utf-8")
         cmd = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0",
                "-i", str(list_file)]
@@ -305,8 +532,14 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
             cmd += ["-f", "lavfi", "-t", str(total),
                     "-i", "anullsrc=r=48000:cl=stereo",
                     "-map", "0:v", "-map", "1:a"]
-        cmd += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264",
-                "-preset", "fast", "-c:a", "aac", "-shortest", str(dst)]
+        if text_style == "diam":
+            cmd += ["-vf", "fps=30,format=yuv420p", "-c:v", "libx264",
+                    "-preset", "fast"]
+        else:
+            # Scene segments are already encoded at the final size and
+            # frame rate; copying them avoids a second full encode.
+            cmd += ["-c:v", "copy"]
+        cmd += ["-c:a", "aac", "-shortest", str(dst)]
         result = subprocess.run(cmd, capture_output=True, text=True,
                                 timeout=900)
         if result.returncode != 0 or not dst.exists():
@@ -317,6 +550,7 @@ def short_video(images: list[Path], script: str, aspect: str = "9:16",
         return {"path": dst, "scenes": scenes, "captions": shown_captions,
                 "caption_position": caption_position,
                 "caption_size": caption_size,
+                "text_style": text_style,
                 "durations": durations, "duration_seconds": total,
                 "aspect": aspect, "has_audio": audio is not None,
                 "music": music_meta}

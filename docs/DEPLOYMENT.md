@@ -36,7 +36,7 @@ berbayar di belakang layar. Mode B yang jujur:
    `ACE_CORS_ORIGINS=https://situs-anda.example.com`.
 
 Tanpa backend yang terjangkau, frontend tetap bisa dijelajahi (katalog
-92 tools) dan menampilkan banner offline yang jujur — tidak ada hasil
+97 tools) dan menampilkan banner offline yang jujur — tidak ada hasil
 palsu.
 
 ## Keamanan deployment

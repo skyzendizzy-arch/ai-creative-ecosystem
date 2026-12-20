@@ -2,7 +2,7 @@
 
 Selain peluncur satu klik (`mulai.bat` / `mulai.sh`), proyek ini bisa
 dibungkus menjadi aplikasi desktop satu folder dengan PyInstaller:
-backend + frontend terbangun + katalog + 92 skill dalam satu binary.
+backend + frontend terbangun + katalog + 97 skill dalam satu binary.
 Data pengguna disimpan di `~/.ai-creative-ecosystem/data`.
 Ollama dan FFmpeg tetap opsional dan dideteksi saat runtime.
 

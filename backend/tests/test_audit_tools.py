@@ -69,7 +69,7 @@ def _reset_rate_limit():
 
 
 def test_audit_every_tool_behaves_honestly():
-    assert len(TOOLS) == 92
+    assert len(TOOLS) == 97
     assert len(CATALOG["studios"]) == 6
     failures = []
     for tool in TOOLS:

@@ -275,6 +275,114 @@ utilitas rule-based selalu dilabeli bukan AI.
   membaca nama tool dan urutannya, bukan isi tulisan pengguna),
   serta seluruh kode/teksnya.
 
+## 10. Fission-AI/OpenSpec
+
+- **Lisensi:** MIT. Pola/konsep saja dengan tulisan sendiri; tidak
+  ada kode, teks, atau CLI OpenSpec yang diambil/dipasang.
+- **Konsep:** spec hidup per kemampuan (`openspec/specs/`) yang
+  menggambarkan perilaku saat ini sebagai Requirement + Scenario,
+  dan usulan perubahan (`openspec/changes/<nama>/`: proposal, delta
+  spec, design, tasks) yang disepakati sebelum kode ditulis, lalu
+  di-archive dengan menggabungkan delta ke spec hidup
+  (explore → propose → review → apply → archive).
+- **Yang lebih unggul dari kita:** perilaku aplikasi tertulis ringkas
+  dan bisa diuji di satu tempat; selama ini perilaku kita tersebar
+  di CHANGELOG, `docs/BAHASA_PENGGUNA.md`, dan ingatan percakapan,
+  sehingga perubahan besar berisiko menggeser perilaku lama
+  diam-diam.
+- **Yang diadopsi (v5.44.0, versi ringan, tulisan sendiri, atas
+  persetujuan Sky 2026-12-20):**
+  - Spec hidup 8 kemampuan inti perilaku v5.43.0 yang nyata di
+    `openspec/specs/` (paham-bahasa-pengguna, panel-kalimat-bebas,
+    tool-ai-skill-model-lokal, media-lab, video-pendek-seri,
+    riwayat, workflow-terjadwal, belajar-dari-pola), Bahasa
+    Indonesia sederhana karena dokumen internal, lengkap dengan
+    batas jujur sebagai requirement dan rujukan bukti tes/dokumen.
+  - Delta ringan hanya untuk perubahan besar/berisiko: template siap
+    salin `openspec/changes/_template/`, gerbang setuju Sky sebelum
+    kode untuk perubahan besar, archive = gabung delta ke spec
+    hidup. Cara pakainya di `openspec/README.md`.
+  - Satu contoh delta retrospektif yang dilabeli jujur (belajar dari
+    pola v5.43.0, ditulis sesudahnya sebagai contoh).
+- **Yang sengaja tidak diadopsi:** CLI OpenSpec dan kewajiban delta
+  untuk setiap rilis mikro (tahap CLI ditunda; rilis mikro kita
+  tetap cukup CHANGELOG), format/istilah Inggrisnya apa adanya
+  (spec kita Bahasa Indonesia sederhana), serta spec untuk seluruh
+  92 tool sekaligus (kualitas di atas kuantitas: 8 kemampuan inti
+  dulu).
+
+---
+
+## 11. danielmiessler/Fabric
+
+- **Lisensi:** MIT. Pola/konsep saja dengan tulisan sendiri; tidak
+  ada isi pattern, kode, atau teks Fabric yang disalin.
+- **Konsep:** 240+ "Patterns" (instruksi terstruktur
+  IDENTITY→STEPS→OUTPUT→INPUT), piping antar-pattern, contexts
+  (latar tersimpan yang ikut ke pattern), dan strategies.
+- **Yang lebih unggul dari Fabric:** ketegasan struktur output,
+  kategori extract/analyze/rate/improve yang selama ini kosong di
+  katalog kita, pattern meta (memperbaiki prompt/pattern itu
+  sendiri), dan composability.
+- **Yang lebih unggul dari kita:** pemahaman bahasa awam pengguna
+  (santai/singkatan/typo/campur Inggris), UI pemula id/en,
+  anti-karang (tanpa model = prompt panduan, bukan hasil palsu),
+  media lokal, serta persona + metrik sukses + anti-patterns di
+  tiap skill.
+- **Yang diadopsi (v5.45.0, versi ringan, tulisan sendiri, atas
+  persetujuan Sky 2026-12-20 08:39 WIB):**
+  - Struktur output diperketat pada 5 skill baru + 12 skill lama:
+    batas maksimum tegas + "bahan kurang, bilang kurang" —
+    sengaja BUKAN minimum paksa ala Fabric.
+  - 5 tool baru kategori kosong: Ambil Wawasan (extract), Bedah
+    Klaim (analyze), Nilai Kontenku (rate; penilaian model,
+    bukan jaminan viral), Perbaiki Tulisanku (improve),
+    Perbaiki Promptku (meta). Katalog 92 → 97.
+  - Konteksku: latar tersimpan lokal (gaya brand/audiens/produk)
+    dipilih sekali, ikut transparan ke tool model AI, bisa
+    dimatikan per pemakaian dan dihapus dengan konfirmasi.
+  - Delta OpenSpec ringan `fabric-ringan` ditulis dan disetujui
+    sebelum kode, lalu di-archive ke spec hidup.
+- **Yang sengaja tidak diadopsi:** isi 240+ pattern-nya, piping
+  antar-tool, strategies, minimum output paksa, dan antarmuka
+  CLI-nya (pengguna kita pemula di web, bukan terminal).
+
+---
+
+## 12. heygen-com/hyperframes (HyperFrames)
+
+- **Lisensi:** Apache 2.0. Konsep saja dengan tulisan sendiri;
+  tidak ada kode, teks, skill, atau blok katalog HyperFrames yang
+  disalin.
+- **Konsep:** "video adalah file HTML" — HTML/CSS/JavaScript dan
+  animasi yang bisa di-seek dirender deterministik jadi MP4 oleh
+  Chrome headless + FFmpeg. Mengubah satu baris dialog hanya
+  mengubah bagian itu, bukan me-render ulang dari nol. Dilengkapi
+  Studio browser/desktop, skill untuk coding agent, katalog blok,
+  dan model premium berbayar di versi Pro.
+- **Yang lebih unggul dari HyperFrames:** video sebagai dokumen
+  yang bisa diedit per frame, caption animasi/kinetik, dan edit
+  berbasis naskah dengan hasil yang bisa diperiksa sebelum render.
+- **Yang lebih unggul dari kita:** jalan di perangkat sederhana
+  tanpa Node 22 + Chrome headless, Rp0 tanpa kredit/akun, bahasa
+  awam id/en untuk pemula, dan kejujuran label (aturan tetap
+  disebut bukan AI; tanpa model tidak mengarang hasil).
+- **Yang diadopsi (v5.46.0, versi ringan, tulisan sendiri, atas
+  persetujuan Sky 2026-12-20 08:48 WIB):** gaya teks adegan
+  bergerak di Video Pendek — Diam, Muncul perlahan, Bergeser
+  naik, Sorot kata per kata — sebagai template tetap yang
+  dirender lokal dengan FFmpeg + lapisan teks Pillow yang sudah
+  ada, tanpa dependency baru. Pratinjau mencerminkan gaya, gaya
+  ikut resep JSON/preset seri/pengaturan riwayat, dan data lama
+  tanpa gaya terbuka sebagai Diam. Delta OpenSpec ringan
+  `hyperframes-ringan` ditulis sesuai persetujuan itu lalu
+  di-archive ke spec hidup.
+- **Yang sengaja tidak diadopsi:** kredit/model premium HeyGen
+  (video/suara/musik berbayar), render cloud/AWS Lambda, akun
+  HeyGen, ketergantungan Node 22 + Chrome headless penuh, editor
+  HTML bebas dan katalog bloknya, serta remake video orang lain
+  (hak pakai media harus jelas).
+
 ---
 
 ## Ringkasan yang masuk ke v5.7.0

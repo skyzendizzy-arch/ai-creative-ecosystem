@@ -1,4 +1,4 @@
-# Roster Tim Kreatif — 92 AI Skill
+# Roster Tim Kreatif — 97 AI Skill
 
 Setiap tool punya AI Skill khusus dengan persona, gaya komunikasi,
 checklist kualitas, anti-pattern, dan metrik sukses (lihat folder `skills/`).
@@ -24,6 +24,7 @@ Ide, script, hook, dan kalender konten untuk semua platform.
 - **AI Blog Writer** — Artikel blog terstruktur dengan heading dan FAQ.
 - **AI Article Rewriter** — Tulis ulang artikel tanpa mengubah fakta dan makna.
 - **AI Content Analyzer** — Analisis kekuatan hook, struktur, dan potensi retensi konten.
+- **Nilai Kontenku** — Nilai caption, naskah, atau ide kontenmu per aspek dengan alasan dan perbaikan paling berdampak.
 
 ## ✂ AI Clipper Studio
 
@@ -125,3 +126,7 @@ Dokumen, ringkasan, terjemahan, dan perencanaan kerja berbantuan AI lokal.
 - **AI Email Writer** — Email profesional sesuai tujuan dan nada.
 - **AI Task Planner** — Pecah tujuan menjadi tugas terjadwal realistis.
 - **AI Knowledge Assistant** — Jelaskan konsep kompleks secara bertahap.
+- **Ambil Wawasan** — Ambil intisari dan wawasan terpenting dari artikel, catatan, atau teks panjangmu.
+- **Bedah Klaim** — Bedah klaim dalam teks: mana yang didukung bahanmu, mana yang belum terverifikasi, mana yang berlebihan.
+- **Perbaiki Tulisanku** — Rapikan tulisanmu: lebih jelas, mengalir, dan enak dibaca, tanpa mengubah maksud dan faktanya.
+- **Perbaiki Promptku** — Rapikan prompt AI-mu supaya hasilnya lebih pas: tujuan, bahan, batasan, dan bentuk hasil dibuat jelas.

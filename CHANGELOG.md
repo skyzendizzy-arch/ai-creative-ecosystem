@@ -5,6 +5,115 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.46.0] - 2026-12-20
+
+### Added
+- **HyperFrames versi ringan** (pola heygen-com/hyperframes,
+  lisensi Apache 2.0; konsep saja, semua isi tulisan sendiri —
+  catatan di `docs/BELAJAR_DARI_PROYEK_SERUPA.md` bagian 12, atas
+  persetujuan Sky 2026-12-20 08:48 WIB, ditulis dulu sebagai delta
+  OpenSpec `hyperframes-ringan`): **gaya teks adegan bergerak** di
+  halaman Video Pendek (Langkah 1, id/en) — Diam (seperti biasa),
+  Muncul perlahan, Bergeser naik, dan Sorot kata per kata.
+  Template gerakan tetap berlabel bukan AI, dirender lokal dengan
+  FFmpeg + lapisan teks Pillow yang sudah ada: tanpa Chrome
+  headless, tanpa Node, tanpa kredit/akun/cloud, tanpa dependency
+  baru. Pratinjau caption mencerminkan gaya terpilih (sorotan kata
+  benar-benar berpindah di pratinjau), kalimat bebas "captionnya
+  pengen kata per kata" mengarahkan ke Langkah 1, dan gaya ikut
+  tersimpan di resep JSON, preset seri, dan pengaturan render
+  riwayat — resep/preset lama tanpa gaya terbuka sebagai Diam,
+  persis tampilan aslinya. Batas jujur dinyatakan di UI: sorot
+  kata membagi waktu tiap adegan rata ke kata-katanya, bukan
+  mengikuti suara rekaman (sinkron suara asli lewat transkripsi
+  Media Lab). Yang sengaja tidak diambil: kredit/model premium
+  HeyGen, render cloud/AWS, akun HeyGen, editor HTML bebas,
+  katalog blok, dan remake video orang lain.
+- Delta `hyperframes-ringan` di-archive dan spec hidup
+  `video-pendek-seri` diperbarui sesuai aturan OpenSpec ringan.
+
+### Verified
+- 110 tes backend + build frontend bersih + 93 E2E Playwright
+  (termasuk render tiga gaya bergerak dengan dimensi/durasi benar
+  dan sorotan kata yang terbukti berpindah antar-frame, pilihan
+  gaya + pratinjau + resep lama/baru di UI).
+
+## [5.45.0] - 2026-12-20
+
+### Added
+- **Fabric versi ringan** (pola danielmiessler/Fabric, lisensi MIT;
+  konsep saja, semua isi tulisan sendiri — catatan di
+  `docs/BELAJAR_DARI_PROYEK_SERUPA.md` bagian 11, atas persetujuan
+  Sky 2026-12-20 08:39 WIB, ditulis dulu sebagai delta OpenSpec
+  `fabric-ringan`). Tiga hal:
+  - **Konteksku** di Beranda: simpan latar sekali (nama, gaya
+    brand, audiens, produk, catatan), pilih satu yang aktif, lalu
+    latar itu otomatis ikut ke tool model AI — terlihat di halaman
+    tool (centang + isi persisnya), bisa dimatikan untuk sekali
+    pakai tanpa menghapus, bisa diedit/dihapus dengan konfirmasi
+    (id/en). Tersimpan hanya di browser perangkat ini; konteks
+    yang ikut tercatat apa adanya di Riwayat pemakaian itu, dan
+    brief pengguna menang bila bertentangan dengan latar.
+  - **5 tool baru** kategori yang selama ini kosong, katalog
+    92 → **97 tools** (66 model AI, 7 lokal, 24 media): Ambil
+    Wawasan (extract, Writing), Bedah Klaim (analyze, Writing —
+    status klaim hanya dari bahan pengguna, sisanya "belum
+    terverifikasi", tanpa vonis karangan), Nilai Kontenku (rate,
+    Creator — nilai 1–5 per aspek sebagai penilaian model, bukan
+    jaminan viral/FYP), Perbaiki Tulisanku (improve, Writing),
+    Perbaiki Promptku (meta, Writing). Lengkap skill persona +
+    metrik sukses + anti-patterns, deskripsi id/en, dan kata
+    awamnya dikenali pencarian + panel kalimat bebas Beranda
+    ("ambil intisari artikel ini", "cek klaim ini bener ga",
+    "nilai captionku dong", "rapikan tulisanku", "rapikan
+    promptku"; aturan tetap, bukan AI). Tanpa model: prompt
+    panduan jujur seperti tool AI lain.
+  - **Struktur output diperketat pada tepat 17 skill** (5 baru +
+    12 lama yang hasilnya paling sering melebar: Content Idea,
+    Script Writer, Blog Writer, Content Planner, Content
+    Analyzer, Campaign Planner, Affiliate Copywriting, Brand
+    Identity, Visual Content Planner, Songwriter, Document
+    Writer, Research Assistant): batas maksimum tegas per tool +
+    "bahan kurang, bilang kurang" — bukan minimum paksa.
+- Spec hidup bertambah satu kemampuan (`konteksku`, total 9) dan
+  delta `fabric-ringan` di-archive sesuai aturan OpenSpec ringan.
+- Angka katalog 92 → 97 diperbarui di UI, tes, dan dokumen hidup;
+  catatan sejarah (CHANGELOG lama, checklist prioritas, laporan
+  audit lama) sengaja tetap menyebut 92 apa adanya.
+
+### Verified
+- 109 tes backend + build frontend bersih + 92 E2E Playwright
+  (termasuk audit 97 halaman tool dan Konteksku ujung-ke-ujung).
+
+## [5.44.0] - 2026-12-20
+
+### Added
+- **OpenSpec versi ringan** (pola Fission-AI/OpenSpec, lisensi MIT;
+  konsep saja, tulisan sendiri, tanpa memasang CLI — catatan di
+  `docs/BELAJAR_DARI_PROYEK_SERUPA.md` bagian 10, atas persetujuan
+  Sky 2026-12-20). Perilaku aplikasi yang sudah nyata kini tertulis
+  ringkas sebagai **spec hidup** 8 kemampuan inti di
+  `openspec/specs/` — paham-bahasa-pengguna, panel-kalimat-bebas,
+  tool-ai-skill-model-lokal, media-lab, video-pendek-seri, riwayat,
+  workflow-terjadwal, belajar-dari-pola — format Requirement
+  (HARUS/TIDAK BOLEH) + Scenario (WHEN/THEN), Bahasa Indonesia
+  sederhana karena dokumen internal (antarmuka tetap id/en), tiap
+  requirement menunjuk fitur/tes nyata dan batas jujur ditulis
+  sebagai requirement (panel hanya mengarahkan, delapan kebutuhan
+  masih gabungan, pola global satu mesin, tanpa model tampil prompt
+  + panduan, jadwal hanya saat mesin menyala, antrean Media Lab
+  tidak lanjut bila halaman ditutup, tanpa unggah otomatis).
+- `openspec/README.md`: cara pakai versi ringan — delta
+  `openspec/changes/<nama>/` (proposal + delta spec + tasks, design
+  opsional) hanya wajib untuk perubahan besar/berisiko, gerbang
+  setuju Sky sebelum kode untuk perubahan besar, archive = gabung
+  delta ke spec hidup; rilis mikro tidak wajib delta. Template siap
+  salin di `openspec/changes/_template/` dan satu contoh delta
+  retrospektif yang dilabeli jujur (belajar dari pola v5.43.0,
+  ditulis sesudahnya sebagai contoh) di `openspec/changes/archive/`.
+- Dokumen internal saja: tidak ada fitur, tampilan, atau perilaku
+  aplikasi yang berubah.
+
 ## [5.43.0] - 2026-12-20
 
 ### Added

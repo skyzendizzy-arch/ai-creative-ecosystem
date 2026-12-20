@@ -7,6 +7,9 @@ import {
 import { Markdown } from './markdown';
 import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
+import { activeKonteksku, activeKontekskuId, formatKonteksku,
+  loadKonteksku, saveKonteksku, setActiveKontekskuId,
+  type Konteks } from './konteksku';
 import { analyzeBrief, clarifyNeed, clarifyPanel, matchesAwam, suggestMediaOps,
   suggestPageSections, suggestToolGroups, type ClarifyChoice,
   type MediaOpSuggestion, type NeedClarification, type PageKind,
@@ -619,6 +622,110 @@ function HabitPanel({ go }: { go: Go }) {
   );
 }
 
+// "Konteksku" (v5.45.0): latar tersimpan lokal (gaya brand,
+// audiens, produk, catatan) yang dipilih sekali lalu otomatis ikut
+// ke tool model AI. Di halaman tool isinya terlihat dan bisa
+// dimatikan per pemakaian; hapus selalu dengan konfirmasi.
+function KontekskuPanel() {
+  const [list, setList] = useState<Konteks[]>(() => loadKonteksku());
+  const [activeId, setActiveId] = useState(() => activeKontekskuId());
+  const [form, setForm] = useState({ name: '', brand: '', audience: '', product: '', notes: '' });
+  const [editingId, setEditingId] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState<Konteks | null>(null);
+  const [notice, setNotice] = useState('');
+  const persist = (next: Konteks[], nextActive: string) => {
+    setList(next); saveKonteksku(next);
+    setActiveId(nextActive); setActiveKontekskuId(nextActive);
+  };
+  const submit = () => {
+    if (!form.name.trim()) {
+      setNotice(L('Beri nama dulu untuk konteks ini, mis. "Kedai Kopiku".'));
+      return;
+    }
+    setNotice('');
+    if (editingId) {
+      persist(list.map((k) => k.id === editingId ? { ...k, ...form, name: form.name.trim() } : k), activeId);
+      setNotice(Lf('Konteksku "{0}" diperbarui.', form.name.trim()));
+    } else {
+      const created: Konteks = { id: `k-${Date.now()}`, ...form, name: form.name.trim() };
+      persist([...list, created], created.id);
+      setNotice(Lf('Konteksku "{0}" tersimpan dan langsung dipakai. Latar ini akan ikut ke tool model AI.', created.name));
+    }
+    setForm({ name: '', brand: '', audience: '', product: '', notes: '' });
+    setEditingId('');
+  };
+  const field = (key: keyof typeof form, label: string, placeholder: string) => (
+    <label className="field"><span>{L(label)}</span>
+      <input value={form[key]} placeholder={L(placeholder)}
+             onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></label>
+  );
+  return (
+    <div className="panel konteksku-panel">
+      <h3>🧭 {L('Konteksku')}</h3>
+      <p className="muted small">{L('Simpan latar kamu sekali — gaya brand, audiens, produk — lalu latar itu otomatis ikut ke tool model AI, tidak perlu ditulis ulang tiap kali. Di halaman tool kamu bisa melihat isinya dan mematikannya untuk sekali pakai. Tersimpan hanya di browser perangkat ini; membersihkan data browser akan menghapusnya, dan konteks yang ikut tercatat apa adanya di Riwayat pemakaian itu.')}</p>
+      {list.length > 0 && (
+        <div className="list">
+          {list.map((k) => (
+            <div className="list-row" key={k.id}>
+              <div className="grow">
+                <strong>{k.name}</strong>
+                {k.id === activeId && <> <span className="mode-badge llm">{L('Sedang dipakai')}</span></>}
+                <div className="muted small">{formatKonteksku(k).split('\n').slice(1).join(' · ') || L('Belum ada isi latar.')}</div>
+              </div>
+              <div className="actions wrap">
+                {k.id !== activeId && (
+                  <button className="btn small" onClick={() => {
+                    persist(list, k.id);
+                    setNotice(Lf('Konteksku "{0}" sekarang yang dipakai.', k.name));
+                  }}>{L('Pakai konteks ini')}</button>)}
+                <button className="btn small" onClick={() => {
+                  setEditingId(k.id);
+                  setForm({ name: k.name, brand: k.brand, audience: k.audience, product: k.product, notes: k.notes });
+                }}>{L('Ubah')}</button>
+                <button className="btn small" onClick={() => setConfirmDelete(k)}>{L('Hapus')}</button>
+              </div>
+            </div>))}
+        </div>)}
+      {confirmDelete && (
+        <div className="banner info" role="alertdialog">
+          <p><strong>{Lf('Hapus Konteksku "{0}"?', confirmDelete.name)}</strong>{' '}
+            {L('Latar ini akan hilang dari browser ini dan tidak bisa dikembalikan. Riwayat lama yang sudah memakainya tidak berubah.')}</p>
+          <div className="actions">
+            <button className="btn small primary" onClick={() => {
+              persist(list.filter((k) => k.id !== confirmDelete.id),
+                activeId === confirmDelete.id ? '' : activeId);
+              setNotice(Lf('Konteksku "{0}" dihapus.', confirmDelete.name));
+              setConfirmDelete(null);
+            }}>{L('Ya, hapus')}</button>
+            <button className="btn small" onClick={() => setConfirmDelete(null)}>{L('Batal')}</button>
+          </div>
+        </div>)}
+      {activeId && (
+        <button className="link-btn small" onClick={() => {
+          persist(list, '');
+          setNotice(L('Tidak ada Konteksku yang dipakai. Tool model AI berjalan tanpa latar tambahan.'));
+        }}>{L('Tidak pakai konteks apa pun')}</button>)}
+      <div className="konteksku-form">
+        {field('name', 'Nama konteks *', 'Mis. Kedai Kopiku')}
+        {field('brand', 'Gaya brand', 'Mis. santai, hangat, banyak emoji secukupnya')}
+        {field('audience', 'Audiens', 'Mis. mahasiswa dan pekerja muda di kota ini')}
+        {field('product', 'Produk', 'Mis. kopi susu 18rb, biji arabika lokal — tulis fakta apa adanya')}
+        {field('notes', 'Catatan lain', 'Mis. jangan pakai kata "promo besar-besaran"')}
+      </div>
+      <div className="actions">
+        <button className="btn small primary" onClick={submit}>
+          {editingId ? L('Simpan perubahan') : L('Simpan Konteksku')}</button>
+        {editingId && (
+          <button className="btn small" onClick={() => {
+            setEditingId('');
+            setForm({ name: '', brand: '', audience: '', product: '', notes: '' });
+          }}>{L('Batal ubah')}</button>)}
+      </div>
+      {notice && <p className="muted small" role="status">{notice}</p>}
+    </div>
+  );
+}
+
 function Dashboard({ go }: { go: Go }) {
   const [system, setSystem] = useState<Record<string, unknown> | null>(null);
   const [apiUrlInput, setApiUrlInput] = useState(
@@ -665,6 +772,8 @@ function Dashboard({ go }: { go: Go }) {
       <NeedFinder go={go} />
 
       <HabitPanel go={go} />
+
+      <KontekskuPanel />
 
       {system && !ollama?.available && (
         <div className="banner info">
@@ -843,6 +952,14 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
     try { return (JSON.parse(localStorage.getItem('ace-fav-tools') ?? '[]') as string[]).includes(toolId); }
     catch { return false; }
   });
+  // Konteksku aktif (v5.45.0): ikut transparan ke tool model AI,
+  // bisa dimatikan untuk pemakaian ini tanpa menghapus konteksnya.
+  const [konteks] = useState(() => activeKonteksku());
+  const [pakaiKonteks, setPakaiKonteks] = useState(true);
+  const effectiveInputs = (): Record<string, string> =>
+    konteks && pakaiKonteks && tool?.execution_mode === 'llm'
+      ? { ...inputs, konteksku_latar: formatKonteksku(konteks) }
+      : inputs;
   const toggleFav = () => {
     try {
       const prev = JSON.parse(localStorage.getItem('ace-fav-tools') ?? '[]') as string[];
@@ -867,7 +984,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
     try {
       const data = await api<ExecuteResult>(`/api/skills/${tool.skill_id}/execute`, {
         method: 'POST',
-        body: JSON.stringify({ inputs, save_to_project: save }),
+        body: JSON.stringify({ inputs: effectiveInputs(), save_to_project: save }),
       });
       setResult(data);
       if (data.project_id) setNotice(L('Hasil tersimpan ke Proyek Saya.'));
@@ -886,7 +1003,7 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
     try {
       const data = await api<{ system: string; user: string }>(
         `/api/skills/${tool.skill_id}/preview`,
-        { method: 'POST', body: JSON.stringify({ inputs }) });
+        { method: 'POST', body: JSON.stringify({ inputs: effectiveInputs() }) });
       setPromptPreview(`${data.system}\n\n---\n\n${data.user}`);
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal membuat pratinjau.')); }
   };
@@ -947,6 +1064,20 @@ function ToolPage({ toolId, go }: { toolId: string; go: Go }) {
               )}
             </label>
           ))}
+          {konteks && tool.execution_mode === 'llm' && (
+            <div className="banner info konteksku-box">
+              <label className="konteksku-check">
+                <input type="checkbox" checked={pakaiKonteks}
+                       onChange={(e) => setPakaiKonteks(e.target.checked)} />
+                <span>{Lf('Ikutkan Konteksku "{0}" (gaya brand, audiens, produk yang kamu simpan di Beranda)', konteks.name)}</span>
+              </label>
+              <details>
+                <summary>{L('Lihat isi latar yang ikut')}</summary>
+                <pre className="konteksku-isi">{formatKonteksku(konteks)}</pre>
+                <p className="muted small">{L('Latar ini ikut persis seperti tertulis di atas dan tercatat di Riwayat pemakaian ini. Lepas centangnya bila tidak mau ikut sekali ini — konteks tersimpanmu tidak terhapus.')}</p>
+              </details>
+            </div>
+          )}
           <div className="actions">
             <button className="btn small" type="button" onClick={() => {
               if (!(inputs.brief ?? '').trim()) {
@@ -3208,7 +3339,7 @@ function DocsPage() {
      L('kamu tetap bisa menjelajahi katalog, tapi hasil belum bisa dibuat.')],
     [L('2. Pilih kebutuhanmu di Beranda'),
      L('Klik kartu kebutuhan (mis. buat naskah, potong video, promosi produk) ') +
-     L('atau cari tool lewat kolom pencarian. Ada 92 tools di 6 studio.')],
+     L('atau cari tool lewat kolom pencarian. Ada 97 tools di 6 studio.')],
     [L('3. Ceritakan kebutuhanmu'),
      L('Di halaman tool, isi kolom brief dengan kata-katamu sendiri: untuk siapa, ') +
      L('gaya apa, tujuannya apa. Bingung? Klik "Isi contoh, tinggal ubah".')],

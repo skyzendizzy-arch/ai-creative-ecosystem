@@ -1,7 +1,8 @@
-# Status Proyek — v5.2.0 (2026-12-18)
+# Status Proyek — v5.46.0 (2026-12-20)
 
 AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
-92 tools · 6 studio · 92 AI Skills (87 dengan persona + metrik sukses) · Media Lab 50+ operasi lokal ·
+97 tools · 6 studio · 97 AI Skills (92 dengan persona + metrik sukses) · Media Lab 87 operasi lokal ·
+Konteksku tersimpan lokal ·
 workflow + 4 runbook tim + antrean terjadwal · autentikasi opsional · installer desktop ·
 mode web statis · cadangan data · QR affiliate.
 Alamat web: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
@@ -20,8 +21,35 @@ Beranda mulai dari kebutuhan, pintasan tools tersering, lanjutkan
 pekerjaan, contoh isian satu klik, Media Lab berpanduan 3 langkah +
 pencarian, bahasa awam di seluruh aplikasi. Prinsip: docs/PRINSIP_PRODUK.md.
 
+## HyperFrames versi ringan (v5.46.0)
+Gaya teks adegan bergerak di Video Pendek (Diam, Muncul perlahan,
+Bergeser naik, Sorot kata per kata): template tetap berlabel bukan
+AI, dirender lokal FFmpeg + lapisan teks Pillow tanpa dependency
+baru; pratinjau mengikuti gaya; gaya ikut resep JSON/preset
+seri/pengaturan riwayat; data lama tanpa gaya terbuka sebagai
+Diam. Sorot kata membagi waktu adegan rata per kata (bukan sinkron
+suara). Pola heygen-com/hyperframes (Apache 2.0), tulisan sendiri;
+catatan di docs/BELAJAR_DARI_PROYEK_SERUPA.md bagian 12.
+
+## Fabric versi ringan (v5.45.0)
+Konteksku (latar gaya brand/audiens/produk tersimpan di browser,
+dipilih sekali, ikut transparan ke tool model AI, bisa dimatikan
+per pemakaian dan dihapus dengan konfirmasi) + 5 tool baru
+(Ambil Wawasan, Bedah Klaim, Nilai Kontenku, Perbaiki Tulisanku,
+Perbaiki Promptku) + struktur output ketat pada 17 skill
+(5 baru + 12 lama). Pola danielmiessler/Fabric (MIT), tulisan
+sendiri; catatan di docs/BELAJAR_DARI_PROYEK_SERUPA.md bagian 11.
+
+## Spec perilaku (OpenSpec versi ringan, v5.44.0)
+Perilaku nyata 9 kemampuan inti tertulis sebagai spec hidup di
+`openspec/specs/`; perubahan besar memakai delta
+`openspec/changes/<nama>/` dengan gerbang setuju Sky sebelum kode,
+rilis mikro tidak wajib delta. Cara pakai: `openspec/README.md`.
+Dokumen internal Bahasa Indonesia; antarmuka tetap id/en.
+
 ## Kualitas
-64 tes backend + 9 tes E2E Playwright + smoke test. Rilis v0.1.0–v4.0.0,
+110 tes backend + 93 tes E2E Playwright (termasuk audit 97 halaman
+tool) + build frontend bersih. Rilis v0.1.0–v5.46.0,
 zip tiap rilis, repo publik github.com/skyzendizzy-arch/ai-creative-ecosystem.
 
 ## Yang sengaja tidak dikerjakan (pilihan pemilik)

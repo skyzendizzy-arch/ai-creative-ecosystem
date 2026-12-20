@@ -311,7 +311,18 @@ interface Recipe {
   captions?: string[];
   captionPosition?: string;
   captionSize?: string;
+  // Moving caption text style (v5.46.0). Older recipes have no
+  // captionStyle and open as 'diam', exactly as they looked.
+  captionStyle?: string;
   preset?: SeriesPreset | null;
+}
+
+/** Moving caption text styles: fixed templates, not AI. */
+export const CAPTION_STYLES = ['diam', 'muncul', 'naik', 'kata'] as const;
+
+export function sanitizeCaptionStyle(raw: unknown): string {
+  return typeof raw === 'string'
+    && (CAPTION_STYLES as readonly string[]).includes(raw) ? raw : 'diam';
 }
 
 /**
@@ -328,6 +339,7 @@ export interface SeriesPreset {
   music: MusicChoice | null;
   captionPosition: string;
   captionSize: string;
+  captionStyle: string;
   titlePattern: string;
   episodeEnabled: boolean;
   episodeNext: number;
@@ -363,6 +375,7 @@ export function sanitizePreset(raw: unknown): SeriesPreset | null {
       ? (p.captionPosition as string) : 'bawah',
     captionSize: ['kecil', 'sedang', 'besar'].includes(p.captionSize ?? '')
       ? (p.captionSize as string) : 'sedang',
+    captionStyle: sanitizeCaptionStyle(p.captionStyle),
     titlePattern: typeof p.titlePattern === 'string'
       ? p.titlePattern.slice(0, 80) : '',
     episodeEnabled: p.episodeEnabled === true,
@@ -452,12 +465,25 @@ function storeBackupMark(mark: BackupMark): void {
  * moment the position or size choice changes.
  */
 export function CaptionPreview({ caption, title, position, size,
-  aspect }: {
+  aspect, style = 'diam' }: {
   caption: string; title: string; position: string; size: string;
-  aspect: string;
+  aspect: string; style?: string;
 }) {
   const isExample = !caption.trim();
   const text = isExample ? L('Contoh teks caption') : caption;
+  // Word-by-word preview: cycle the amber highlight through the
+  // words so the user sees the motion before rendering. The real
+  // render splits each scene's time evenly across its words.
+  const words = text.split(/\s+/).filter(Boolean);
+  const [litWord, setLitWord] = useState(0);
+  useEffect(() => {
+    if (style !== 'kata' || words.length < 2) return;
+    setLitWord(0);
+    const timer = window.setInterval(
+      () => setLitWord((w) => (w + 1) % words.length), 450);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [style, text]);
   const fontSize = size === 'kecil' ? 11 : size === 'besar' ? 18 : 14;
   const bandStyle: CSSProperties = {
     position: 'absolute', left: 8, right: 8, textAlign: 'center',
@@ -472,7 +498,7 @@ export function CaptionPreview({ caption, title, position, size,
   return (
     <div>
       <div data-testid="caption-preview" data-position={position}
-           data-size={size}
+           data-size={size} data-style={style}
            style={{
              position: 'relative', width: aspect === '16:9' ? 240 : 160,
              aspectRatio: aspect.replace(':', ' / '),
@@ -486,8 +512,17 @@ export function CaptionPreview({ caption, title, position, size,
             fontSize: 15, textShadow: '0 1px 4px rgba(0,0,0,0.6)',
           }}>{title}</div>
         )}
-        <div data-testid="caption-preview-band" style={bandStyle}>
-          {text}
+        <div key={style} data-testid="caption-preview-band"
+             className={style === 'muncul' ? 'caption-anim-muncul'
+               : style === 'naik' ? 'caption-anim-naik' : undefined}
+             style={bandStyle}>
+          {style === 'kata'
+            ? words.map((word, i) => (
+              <span key={i} style={i === litWord
+                ? { color: '#ffd166' } : undefined}>
+                {word}{i < words.length - 1 ? ' ' : ''}
+              </span>))
+            : text}
         </div>
       </div>
       <p className="muted small" style={{ maxWidth: 240 }}>{L('Pratinjau penempatan caption')}{isExample ? L(' (teks contoh)') : ''}{L(' — ini hanya sketsa posisi & ukuran teksnya; video hasil memakai gambarmu sendiri.')}</p>
@@ -499,6 +534,7 @@ export function CaptionPreview({ caption, title, position, size,
 
 interface RenderSettings {
   aspect: string; captionPosition: string; captionSize: string;
+  captionStyle?: string;
   music: MusicChoice | null;
 }
 
@@ -642,6 +678,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
   const [captionEdits, setCaptionEdits] = useState<Record<number, string>>({});
   const [captionPosition, setCaptionPosition] = useState('bawah');
   const [captionSize, setCaptionSize] = useState('sedang');
+  const [captionStyle, setCaptionStyle] = useState('diam');
   const [fixedLines, setFixedLines] = useState<string[]>([]);
   const [saved, setSaved] = useState('');
   const [history, setHistory] = useState<RenderHistoryItem[]>([]);
@@ -731,6 +768,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     },
     captionPosition,
     captionSize,
+    captionStyle,
     titlePattern: title,
     episodeEnabled,
     episodeNext,
@@ -770,6 +808,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     }
     setCaptionPosition(preset.captionPosition);
     setCaptionSize(preset.captionSize);
+    setCaptionStyle(sanitizeCaptionStyle(preset.captionStyle));
     if (preset.titlePattern) setTitle(preset.titlePattern);
     setEpisodeEnabled(preset.episodeEnabled);
     setEpisodeNext(preset.episodeNext);
@@ -920,7 +959,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       ...(postingText ? { postingText } : {}),
       ...(activePresetName ? { presetName: activePresetName } : {}),
       settings: {
-        aspect, captionPosition, captionSize,
+        aspect, captionPosition, captionSize, captionStyle,
         music: musicStyle === 'none' ? null : {
           style: musicStyle, tempo: musicTempo,
           volume: musicVolume, seed: musicSeed,
@@ -1000,6 +1039,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
     setAspect(st.aspect);
     setCaptionPosition(st.captionPosition);
     setCaptionSize(st.captionSize);
+    setCaptionStyle(sanitizeCaptionStyle(st.captionStyle));
     if (st.music && MUSIC_STYLES[st.music.style]
       && MUSIC_TEMPOS[st.music.tempo]) {
       setMusicStyle(st.music.style);
@@ -1036,6 +1076,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       form.append('captions_json', JSON.stringify(captions));
       form.append('caption_position', captionPosition);
       form.append('caption_size', captionSize);
+      form.append('text_style', captionStyle);
       form.append('aspect', aspect);
       form.append('title', finalTitle);
       if (audio) form.append('audio', audio);
@@ -1193,6 +1234,7 @@ export function ShortVideoPage({ goToTool, initialScript = '',
 
   const currentRecipe = (): Recipe => ({
     title, script, aspect, captions, captionPosition, captionSize,
+    captionStyle,
     music: musicStyle === 'none' ? null : {
       style: musicStyle, tempo: musicTempo,
       volume: musicVolume, seed: musicSeed,
@@ -1251,6 +1293,8 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       setCaptionSize(['kecil', 'sedang', 'besar']
         .includes(parsed.captionSize ?? '')
         ? (parsed.captionSize as string) : 'sedang');
+      // Recipes from before moving text styles open as Diam.
+      setCaptionStyle(sanitizeCaptionStyle(parsed.captionStyle));
       // Recipes from before background music existed have no music
       // field — they open with L('tanpa musik'), exactly as they were.
       const m = parsed.music;
@@ -2035,9 +2079,18 @@ export function ShortVideoPage({ goToTool, initialScript = '',
                   <option value="sedang">{L('Sedang')}</option>
                   <option value="besar">{L('Besar (paling terbaca di HP)')}</option>
                 </select></label>
+              <label className="field grow"><span>{L('Gaya teks caption')}</span>
+                <select value={captionStyle} data-testid="caption-style"
+                        onChange={(e) => setCaptionStyle(e.target.value)}>
+                  <option value="diam">{L('Diam (seperti biasa)')}</option>
+                  <option value="muncul">{L('Muncul perlahan')}</option>
+                  <option value="naik">{L('Bergeser naik')}</option>
+                  <option value="kata">{L('Sorot kata per kata')}</option>
+                </select></label>
               <CaptionPreview caption={captions.find((c) => c.trim()) ?? ''}
                 title={finalTitle} position={captionPosition}
-                size={captionSize} aspect={aspect} />
+                size={captionSize} aspect={aspect} style={captionStyle} />
+              <p className="muted small" style={{ flexBasis: '100%' }}>{L('Gaya teks adalah template gerakan tetap yang dirender di perangkatmu, bukan AI. Sorot kata per kata membagi waktu tiap adegan rata ke kata-katanya, jadi bukan mengikuti suara rekamanmu.')}</p>
             </div>
           </>
         )}

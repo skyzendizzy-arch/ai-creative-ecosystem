@@ -593,6 +593,26 @@ menafsirkan maksud pengguna dengan benar.
   tanpa ganda setelah reload; English tanpa sisa Indonesia +
   pola kosong/mesin mati panel tidak tampil).
 
+## Yang sudah berjalan (tahap kedelapan belas, v5.45.0)
+
+- **Kata awam kategori tool baru** (Fabric versi ringan, tulisan
+  sendiri — lihat `docs/BELAJAR_DARI_PROYEK_SERUPA.md` bagian 11):
+  panel Beranda dan pencarian mengenali "ambil intisari artikel
+  ini" → Ambil Wawasan, "cek klaim ini bener ga" → Bedah Klaim,
+  "nilai captionku dong" → Nilai Kontenku, "rapikan tulisanku"
+  → Perbaiki Tulisanku, "rapikan promptku" → Perbaiki Promptku
+  (juga English "rate my caption", "improve my prompt"). Aturan
+  tetap, dilabeli bukan AI; panel tetap hanya mengarahkan.
+- **Konteksku**: pengguna tidak perlu menulis ulang gaya brand,
+  audiens, dan produknya — latar tersimpan di browser dipilih
+  sekali di Beranda dan ikut transparan ke tool model AI
+  (terlihat di halaman tool, bisa dimatikan per pemakaian).
+- **Tes otomatis**: +4 tes backend Fabric ringan (katalog 97,
+  skill baru lengkap + ketat, tepat 17 skill berstruktur ketat,
+  tool baru jujur tanpa model + Konteksku ikut prompt) dan +3 E2E
+  (Konteksku simpan→ikut prompt→matikan→hapus konfirmasi;
+  lima kalimat awam tool baru + pencarian; English penuh).
+
 ## Tahap berikutnya (belum dikerjakan)
 
 - Kamus sinonim dan kelompok niat terus diperluas dari contoh
