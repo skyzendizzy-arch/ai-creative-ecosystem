@@ -15,18 +15,18 @@ interface ThemePreset {
 }
 
 export const THEME_PRESETS: ThemePreset[] = [
-  { id: 'premium-dark', mode: 'dark', name: 'Gelap Premium',
-    note: 'Ungu dan cyan tenang, bawaan aplikasi.',
-    swatch: 'linear-gradient(135deg,#17142b,#7c5cf0 55%,#22d3ee)' },
+  { id: 'clean-light', mode: 'light', name: 'Pastel Kaca',
+    note: 'Panel kaca terang di atas cahaya pastel yang hidup.',
+    swatch: 'linear-gradient(135deg,#ffffff,#fbcfe8 38%,#bfdbfe 72%,#bbf7d0)' },
+  { id: 'premium-dark', mode: 'dark', name: 'Gelap Pastel',
+    note: 'Panel gelap lembut dengan aurora pastel terkendali.',
+    swatch: 'linear-gradient(135deg,#211a2e,#a78bfa 55%,#67e8f9)' },
   { id: 'ocean-dark', mode: 'dark', name: 'Samudra',
     note: 'Biru dalam dan teal, terasa sejuk.',
     swatch: 'linear-gradient(135deg,#061923,#0369a1 55%,#2dd4bf)' },
   { id: 'sunset-dark', mode: 'dark', name: 'Senja',
     note: 'Mawar dan amber hangat di latar gelap.',
     swatch: 'linear-gradient(135deg,#21101d,#be185d 55%,#f59e0b)' },
-  { id: 'clean-light', mode: 'light', name: 'Terang Bersih',
-    note: 'Putih lembut dengan aksen ungu-cyan.',
-    swatch: 'linear-gradient(135deg,#ffffff,#ddd6fe 55%,#a5f3fc)' },
   { id: 'mint-light', mode: 'light', name: 'Mint Segar',
     note: 'Terang kehijauan yang ringan dan segar.',
     swatch: 'linear-gradient(135deg,#f4fff8,#bbf7d0 55%,#5eead4)' },
@@ -34,6 +34,7 @@ export const THEME_PRESETS: ThemePreset[] = [
 
 const PRESET_KEY = 'ace-theme-preset';
 const MODE_KEY = 'ace-theme';
+const MOTION_KEY = 'ace-live-wallpaper-motion';
 const BG_SETTINGS_KEY = 'ace-theme-background-settings';
 const DB_NAME = 'ace-tema-sendiri';
 const STORE = 'background';
@@ -50,8 +51,37 @@ export function savedThemePreset(): ThemePreset {
   const saved = localStorage.getItem(PRESET_KEY);
   const found = THEME_PRESETS.find((p) => p.id === saved);
   if (found) return found;
-  return localStorage.getItem(MODE_KEY) === 'light'
-    ? THEME_PRESETS[3] : THEME_PRESETS[0];
+  return localStorage.getItem(MODE_KEY) === 'dark'
+    ? THEME_PRESETS[1] : THEME_PRESETS[0];
+}
+
+export function liveWallpaperMotion(): boolean {
+  return localStorage.getItem(MOTION_KEY) !== 'off';
+}
+
+export function applyLiveWallpaperMotion(enabled: boolean): boolean {
+  document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+  localStorage.setItem(MOTION_KEY, enabled ? 'on' : 'off');
+  window.dispatchEvent(new CustomEvent('ace-motion-changed', {
+    detail: { enabled },
+  }));
+  return enabled;
+}
+
+/**
+ * Live wallpaper bawaan: tiga bidang cahaya CSS yang bergerak sangat
+ * perlahan. Tanpa video, canvas, atau dependency tambahan; animasinya
+ * berhenti lewat pengaturan pengguna dan prefers-reduced-motion.
+ */
+export function LiveWallpaper() {
+  return (
+    <div className="live-wallpaper" aria-hidden="true" data-testid="live-wallpaper">
+      <span className="live-blob live-blob-a" />
+      <span className="live-blob live-blob-b" />
+      <span className="live-blob live-blob-c" />
+      <span className="live-sheen" />
+    </div>
+  );
 }
 
 export function applyThemePreset(id: ThemePresetId): ThemePreset {
@@ -141,6 +171,7 @@ function showBackground(blob: Blob | null) {
 
 export async function initCustomTheme(): Promise<void> {
   applyThemePreset(savedThemePreset().id);
+  applyLiveWallpaperMotion(liveWallpaperMotion());
   applyBackgroundSettings(backgroundSettings());
   const stored = await readStoredBackground();
   showBackground(stored?.blob ?? null);
@@ -177,6 +208,7 @@ export function ThemeCustomizerPanel({ onModeChange }: {
 }) {
   const [presetId, setPresetId] = useState<ThemePresetId>(
     () => savedThemePreset().id);
+  const [motion, setMotion] = useState<boolean>(() => liveWallpaperMotion());
   const [settings, setSettings] = useState<BackgroundSettings>(
     () => backgroundSettings());
   const [preview, setPreview] = useState('');
@@ -198,10 +230,17 @@ export function ThemeCustomizerPanel({ onModeChange }: {
         { preset?: ThemePresetId } | undefined;
       if (detail?.preset) setPresetId(detail.preset);
     };
+    const syncMotion = (event: Event) => {
+      const detail = (event as CustomEvent).detail as
+        { enabled?: boolean } | undefined;
+      if (typeof detail?.enabled === 'boolean') setMotion(detail.enabled);
+    };
     window.addEventListener('ace-theme-changed', sync);
+    window.addEventListener('ace-motion-changed', syncMotion);
     return () => {
       alive = false;
       window.removeEventListener('ace-theme-changed', sync);
+      window.removeEventListener('ace-motion-changed', syncMotion);
     };
   }, []);
 
@@ -260,11 +299,21 @@ export function ThemeCustomizerPanel({ onModeChange }: {
     }
   };
 
+  const toggleMotion = (enabled: boolean) => {
+    applyLiveWallpaperMotion(enabled);
+    setMotion(enabled);
+    setNotice(enabled
+      ? L('Gerak live wallpaper dinyalakan.')
+      : L('Gerak live wallpaper dimatikan. Latar tetap tampil tenang.'));
+  };
+
   const resetTheme = async () => {
     await removeImage();
     updateSettings(DEFAULT_BG);
+    applyLiveWallpaperMotion(true);
+    setMotion(true);
     choosePreset(THEME_PRESETS[0]);
-    setNotice(L('Kembali ke tema bawaan Gelap Premium.'));
+    setNotice(L('Kembali ke tema bawaan Pastel Kaca.'));
   };
 
   return (
@@ -291,6 +340,18 @@ export function ThemeCustomizerPanel({ onModeChange }: {
             <span>{L(preset.note)}</span>
           </button>
         ))}
+      </div>
+
+      <div className="theme-motion">
+        <div>
+          <strong>{L('Live wallpaper bawaan')}</strong>
+          <p className="muted small">{L('Cahaya latar bergerak sangat perlahan agar aplikasi terasa hidup. Geraknya ringan, berhenti mengikuti pengaturan kurangi gerakan perangkat, dan bisa kamu matikan kapan saja.')}</p>
+        </div>
+        <label className="motion-switch">
+          <input type="checkbox" checked={motion}
+                 onChange={(e) => toggleMotion(e.target.checked)} />
+          <span>{motion ? L('Gerak menyala') : L('Gerak mati')}</span>
+        </label>
       </div>
 
       <div className="theme-photo">

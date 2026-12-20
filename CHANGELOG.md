@@ -5,6 +5,42 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.58.0] - 2026-12-21
+
+### Changed
+- **UI pastel kaca dari referensi Sky (lokal, belum live)**:
+  prinsip lima gambar referensi diterapkan dengan implementasi
+  sendiri tanpa menyalin aset, teks, merek, atau layout persis.
+  Pengguna baru kini membuka preset terang **Pastel Kaca**;
+  pilihan tema tersimpan lama tetap dihormati dan reset kembali
+  ke Pastel Kaca. Sidebar dan area utama menjadi panel kaca
+  melayang sangat membulat di atas live wallpaper pastel lembut,
+  navigasi menjadi pill ringkas dengan item aktif hitam, judul
+  hitam besar, tujuh jalur hasil menjadi kartu pastel besar,
+  CTA utama pill hitam, serta halaman jalur dan Paket Konten
+  Produk memakai panel/pratinjau kaca yang sama. Tema gelap
+  berganti nama **Gelap Pastel** dan tetap elegan; foto latar
+  sendiri, gerak bisa dimatikan, reduced motion, katalog
+  97 lokal/73 siap publik, id/en, dan fungsi lama dipertahankan
+  tanpa tool/dependency baru.
+
+## [5.57.0] - 2026-12-21
+
+### Changed
+- **UI terarah hasil + live wallpaper bawaan (lokal, belum live)**:
+  Beranda membuka dengan “Mau menyelesaikan apa hari ini?”,
+  Paket Konten Produk sebagai jalur utama berisi contoh hasil,
+  dan tujuh jalur berdasarkan pekerjaan/hasil. Katalog menjadi
+  lapisan kedua/pencarian, bukan wajah utama. Sidebar dipersempit
+  menjadi lima pintu utama plus satu kelompok jalur/halaman lain.
+  Latar bawaan berupa aurora CSS ringan yang bergerak sangat
+  perlahan pada tema gelap/terang dan preset warna, dapat
+  dimatikan di Pengaturan, berhenti pada reduced motion, dan
+  tidak menimpa foto latar pengguna. Halaman jalur memakai judul
+  hasil dan CTA relevan; Paket Konten Produk memakai permukaan
+  kaca yang sama. Chat, katalog 97 lokal/73 siap publik, id/en,
+  dan fungsi lama dipertahankan tanpa tool/dependency baru.
+
 ## [5.56.0] - 2026-12-21
 
 ### Changed

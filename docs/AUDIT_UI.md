@@ -60,3 +60,59 @@ konten ditulis ulang oleh Muse, bukan salinan).
 - Batas jujur: ini perbaikan hierarki dan fokus, bukan bukti
   problem–solution fit; penilaian selera Sky berikutnya menentukan
   apakah arah visual ini diterima.
+
+## Status audit 2026-12-21 (v5.57.0 lokal)
+- Kritik Sky: UI keseluruhan masih kurang berani, harus lebih
+  clean, fungsi tool lebih terarah, dan wallpaper default seperti
+  live wallpaper. Diagnosis: Beranda lama berupa hero katalog +
+  mosaik studio + statistik; pengguna dipaksa memahami studio dan
+  97 tool sebelum memilih hasil; sidebar menampilkan terlalu
+  banyak item setara; latar statis generik.
+- Perbaikan: pertanyaan hasil besar, Paket Konten Produk sebagai
+  jalur utama dengan contoh hasil, tujuh jalur pekerjaan, katalog
+  sebagai lapisan kedua, lima pintu navigasi utama, halaman jalur
+  berjudul hasil, dan live wallpaper aurora CSS tanpa video,
+  canvas, atau dependency baru. Gerak hanya transform tiga blob
+  cahaya 34–42 detik plus sheen 26 detik; bisa dimatikan,
+  berhenti pada `prefers-reduced-motion`, dan foto pengguna tetap
+  menjadi latar bila dipasang.
+- Screenshot sebelum/sesudah viewport sama: Beranda desktop
+  1440×1000, Beranda HP 360×800, Beranda terang desktop, jalur
+  desktop/HP, Paket Konten Produk desktop/HP. Overflow sesudah
+  terukur 0 pada semua tangkapan; overflow Beranda HP sebelum
+  27px hilang. Dua frame berjarak 8 detik membuktikan transform
+  blob berubah.
+- Batas jujur: blur besar belum diuji pada HP kelas rendah nyata;
+  kontras dinilai visual dan dari variabel tema lama, belum
+  pengukuran piksel di semua posisi aurora. Penilaian Sky atas
+  keberanian/clean/live wallpaper menentukan arah berikutnya.
+
+## Status audit 2026-12-21 (v5.58.0 lokal)
+- Referensi: lima gambar UI dari Sky. Prinsip yang diambil:
+  panel kaca terang/pastel melayang di atas wallpaper lembut,
+  sudut sangat membulat, bayangan halus, permukaan
+  putih/transparan, ruang kosong lega, tipografi hitam bersih
+  besar, teks pendukung abu lembut, navigasi pill/icon ringkas
+  dengan item aktif jelas, kartu kategori/jalur pastel besar,
+  CTA pill hitam, dan pratinjau hasil visual besar.
+- Yang sengaja tidak disalin: aset gambar, teks, merek, nama
+  produk/orang, ikon/logo pihak lain, konten contoh, dan layout
+  persis referensi. Implementasi CSS/React ditulis sendiri di
+  atas struktur Beranda/jalur/Paket Konten Produk yang sudah ada.
+- Perbaikan: preset bawaan pengguna baru menjadi Pastel Kaca
+  terang (pilihan tersimpan lama dihormati), shell sidebar/main
+  melayang, navigasi pill hitam aktif, kartu tujuh jalur pastel,
+  CTA hitam, panel jalur/Paket kaca, tema Gelap Pastel, live
+  wallpaper pastel lembut yang bisa dimatikan dan berhenti pada
+  reduced motion. Perbaikan HP 360px: judul/CTA Beranda tidak
+  terpotong, sidebar tertutup tidak menyisakan bilah, kepala
+  halaman jalur menumpuk rapi.
+- Screenshot sebelum/sesudah viewport sama: Beranda desktop
+  1440×1000, Beranda HP 360×800, jalur desktop/HP, Paket Konten
+  Produk desktop/HP, plus Beranda tema gelap desktop. Overflow
+  sesudah terukur 0 pada semua tangkapan.
+- Batas jujur: blur/backdrop-filter besar belum diuji pada HP
+  kelas rendah nyata; kontras dinilai visual dan dari variabel
+  tema, belum pengukuran piksel di semua posisi wallpaper.
+  Penilaian Sky menentukan apakah arah pastel kaca ini diterima
+  sebelum unggah.

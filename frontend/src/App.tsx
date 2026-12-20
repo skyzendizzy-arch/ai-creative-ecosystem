@@ -5,7 +5,7 @@ import {
   type Execution, type Project, type SkillSummary, type Studio, type Tool, type Workflow,
 } from './api';
 import { Markdown } from './markdown';
-import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
+import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
 import { DocQaPage } from './docqa';
 import { ProductContentPage } from './product-content';
@@ -16,7 +16,7 @@ import { catalogReadinessCounts, isToolReady, publicReadiness,
 import { isBrowserTool, runBrowserTool } from './local-tools';
 import { makeMediaResult, MediaPreview,
   type MediaResult } from './media-preview';
-import { applyThemePreset, initCustomTheme, savedThemePreset,
+import { applyThemePreset, initCustomTheme, LiveWallpaper, savedThemePreset,
   ThemeCustomizerPanel } from './theme-customizer';
 import { activeKonteksku, activeKontekskuId, formatKonteksku,
   loadKonteksku, saveKonteksku, setActiveKontekskuId,
@@ -188,7 +188,7 @@ function AuthGate({ onDone, edition }: { onDone: () => void; edition: string }) 
     } catch (e) { setError(e instanceof Error ? e.message : L('Gagal masuk.')); }
   };
   return (
-    <div className="card" style={{ maxWidth: 420, margin: '10vh auto' }}>
+    <div className="card auth-card">
       <h2>{mode === 'login' ? L('Masuk') : L('Buat akun')}</h2>
       <p className="muted">{edition === 'public' ? L('Masuk untuk memakai AI terpusat. Kamu tidak perlu memasang Ollama atau kunci API.') : L('Akun lokal di perangkat ini — tanpa layanan eksternal.')}</p>
       <label>Username<input value={username} onChange={(e) => setUsername(e.target.value)} /></label>
@@ -280,13 +280,17 @@ export default function App() {
     </button>
   );
 
-  if (!editionReady) return (
-    <div className="card" style={{ maxWidth: 420, margin: '10vh auto' }}>
+  if (!editionReady) return (<>
+    <LiveWallpaper />
+    <div className="card auth-card">
       <p className="muted">{L('Menyiapkan aplikasi…')}</p>
-    </div>);
-  if (authState === 'locked') return <AuthGate onDone={checkAuth} edition={edition} />;
+    </div></>);
+  if (authState === 'locked') return (<>
+    <LiveWallpaper />
+    <AuthGate onDone={checkAuth} edition={edition} /></>);
   return (
     <div className={`shell ${view.kind === 'product-content' ? 'focus-shell' : ''}`}>
+      <LiveWallpaper />
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <button className="brand" onClick={() => go({ kind: 'dashboard' })}
                 aria-label={L('Ke Beranda')}>
@@ -296,26 +300,45 @@ export default function App() {
             <span>Ecosystem · open-source</span>
           </span>
         </button>
-        <nav>
+        <nav aria-label={L('Navigasi utama')}>
           {navItem(t('home'), '⌂', { kind: 'dashboard' }, view.kind === 'dashboard')}
-          {navItem(L('Paket Konten Produk'), '🛍', { kind: 'product-content' }, view.kind === 'product-content')}
+          {navItem(L('Paket Konten Produk'), '✦', { kind: 'product-content' }, view.kind === 'product-content')}
           {navItem(t('allTools'), '⌕', { kind: 'explore' }, view.kind === 'explore')}
-          <div className="nav-group">Studio</div>
-          {studios.filter((s) => readyTools(tools, edition).some((tool) => tool.studio === s.id)).map((s) => navItem(s.name.replace('AI ', '').replace(' Studio', ''),
-            s.icon, { kind: 'studio', id: s.id },
-            (view.kind === 'studio' && view.id === s.id) ||
-            (view.kind === 'tool' && toolOf(view.id)?.studio === s.id)))}
-          <div className="nav-group">{t('others')}</div>
-          {navItem(t('workflow'), '⬢', { kind: 'agents' }, view.kind === 'agents')}
-          {edition !== 'public' && navItem(t('instructions'), '❖', { kind: 'skills' }, view.kind === 'skills')}
-          {edition !== 'public' && navItem('Media Lab', '▣', { kind: 'media' }, view.kind === 'media')}
-          {edition !== 'public' && navItem(L('Video Pendek'), '▶', { kind: 'shortvideo' }, view.kind === 'shortvideo')}
-          {edition !== 'public' && navItem(L('Tanya Dokumenku'), '📄', { kind: 'docqa' }, view.kind === 'docqa')}
           {navItem(t('projects'), '▤', { kind: 'projects' }, view.kind === 'projects')}
-          {navItem(t('history'), '↺', { kind: 'history' }, view.kind === 'history')}
-          {edition !== 'public' && navItem(t('models'), '⬡', { kind: 'models' }, view.kind === 'models')}
           {navItem(t('settings'), '⚙', { kind: 'settings' }, view.kind === 'settings')}
-          {navItem(t('guide'), '☰', { kind: 'docs' }, view.kind === 'docs')}
+          <details className="nav-more" open={[
+            'studio', 'tool', 'agents', 'skills', 'media', 'shortvideo',
+            'docqa', 'history', 'models', 'docs',
+          ].includes(view.kind)}>
+            <summary>{L('Jalur & halaman lain')}</summary>
+            <div className="nav-more-list">
+              <div className="nav-group">{L('Berdasarkan pekerjaan')}</div>
+              {edition !== 'public' && navItem(L('Buat video pendek'), '▶', { kind: 'shortvideo' }, view.kind === 'shortvideo')}
+              {navItem(L('Promosi & jualan'), '↗', { kind: 'studio', id: 'affiliate' },
+                (view.kind === 'studio' && view.id === 'affiliate') ||
+                (view.kind === 'tool' && toolOf(view.id)?.studio === 'affiliate'))}
+              {navItem(L('Konten & caption'), '◎', { kind: 'studio', id: 'creator' },
+                (view.kind === 'studio' && view.id === 'creator') ||
+                (view.kind === 'tool' && toolOf(view.id)?.studio === 'creator'))}
+              {navItem(L('Tulis & perbaiki'), '✎', { kind: 'studio', id: 'writing' },
+                (view.kind === 'studio' && view.id === 'writing') ||
+                (view.kind === 'tool' && toolOf(view.id)?.studio === 'writing'))}
+              {navItem(L('Desain visual'), '◇', { kind: 'studio', id: 'design' },
+                (view.kind === 'studio' && view.id === 'design') ||
+                (view.kind === 'tool' && toolOf(view.id)?.studio === 'design'))}
+              {navItem(L('Musik & audio'), '♪', { kind: 'studio', id: 'music' },
+                (view.kind === 'studio' && view.id === 'music') ||
+                (view.kind === 'tool' && toolOf(view.id)?.studio === 'music'))}
+              {edition !== 'public' && navItem(L('Olah file & media'), '▣', { kind: 'media' }, view.kind === 'media')}
+              <div className="nav-group">{t('others')}</div>
+              {navItem(t('history'), '↺', { kind: 'history' }, view.kind === 'history')}
+              {navItem(t('workflow'), '⬢', { kind: 'agents' }, view.kind === 'agents')}
+              {edition !== 'public' && navItem(L('Tanya Dokumenku'), '▱', { kind: 'docqa' }, view.kind === 'docqa')}
+              {edition !== 'public' && navItem(t('instructions'), '❖', { kind: 'skills' }, view.kind === 'skills')}
+              {edition !== 'public' && navItem(t('models'), '⬡', { kind: 'models' }, view.kind === 'models')}
+              {navItem(t('guide'), '☰', { kind: 'docs' }, view.kind === 'docs')}
+            </div>
+          </details>
         </nav>
         <div className="sidebar-foot">
           <label className="field"><span>{t('language')}</span>
@@ -347,11 +370,11 @@ export default function App() {
             <span className="search-icon" aria-hidden="true">⌕</span>
             <input id="ace-search" value={query}
                    placeholder={edition === 'public'
-                     ? Lf('Cari {0} tools siap…', readinessCounts.publicReady)
-                     : t('searchTools')}
+                     ? Lf('Cari hasil atau {0} tools siap…', readinessCounts.publicReady)
+                     : L('Cari hasil atau tool…')}
                    aria-label={edition === 'public'
-                     ? Lf('Cari {0} tools siap…', readinessCounts.publicReady)
-                     : t('searchTools')}
+                     ? Lf('Cari hasil atau {0} tools siap…', readinessCounts.publicReady)
+                     : L('Cari hasil atau tool…')}
                    onChange={(e) => { setQuery(e.target.value); if (view.kind !== 'explore') go({ kind: 'explore' }); }} />
             <kbd>Ctrl K</kbd>
           </label>
@@ -820,54 +843,137 @@ function Dashboard({ go, edition, usage }: { go: Go; edition: Edition; usage: Us
   const visibleTools = readyTools(tools, edition);
   const visibleStudios = studios.filter((studio) =>
     visibleTools.some((tool) => tool.studio === studio.id));
+  const outcomePaths: {
+    icon: string; title: string; result: string; examples: string;
+    target: View; accent: string;
+  }[] = [
+    {
+      icon: '▶', title: L('Buat video pendek'),
+      result: L('Dari ide atau naskah menjadi adegan, caption, dan video siap posting.'),
+      examples: L('Hook · skrip · subtitle · render'),
+      target: edition === 'public' ? { kind: 'studio', id: 'creator' } : { kind: 'shortvideo' },
+      accent: '#0284c7',
+    },
+    {
+      icon: '↗', title: L('Promosi & jualan'),
+      result: L('Ubah fakta produk menjadi hook, caption, CTA, dan materi affiliate yang jujur.'),
+      examples: L('Paket produk · caption · QR · disclosure'),
+      target: { kind: 'studio', id: 'affiliate' }, accent: '#b45309',
+    },
+    {
+      icon: '◎', title: L('Konten & caption'),
+      result: L('Siapkan ide, hook, caption, dan hashtag untuk posting berikutnya.'),
+      examples: L('Ide · hook · caption · hashtag'),
+      target: { kind: 'studio', id: 'creator' }, accent: '#7c3aed',
+    },
+    {
+      icon: '✎', title: L('Tulis & perbaiki'),
+      result: L('Rapikan tulisan, ringkas bahan, dan selesaikan dokumen kerja.'),
+      examples: L('Artikel · email · ringkasan · dokumen'),
+      target: { kind: 'studio', id: 'writing' }, accent: '#047857',
+    },
+    {
+      icon: '◇', title: L('Desain visual'),
+      result: L('Buat arah logo, palet, thumbnail, dan aset visual yang bisa dipakai.'),
+      examples: L('Logo · palet · thumbnail · SVG'),
+      target: { kind: 'studio', id: 'design' }, accent: '#be123c',
+    },
+    {
+      icon: '♪', title: L('Musik & audio'),
+      result: L('Tulis lirik, susun akor, dan siapkan bahan audio untuk karya berikutnya.'),
+      examples: L('Lirik · akor · melodi · audio'),
+      target: { kind: 'studio', id: 'music' }, accent: '#be185d',
+    },
+    {
+      icon: '▣', title: L('Olah file & media'),
+      result: edition === 'public'
+        ? L('Lihat tool media yang belum tersedia di publik dan pilihan browser yang siap.')
+        : L('Potong, ubah, kompres, dan periksa video, foto, atau audio di perangkatmu.'),
+      examples: edition === 'public'
+        ? L('Status media publik · tool browser')
+        : L('Video · foto · audio · subtitle'),
+      target: edition === 'public' ? { kind: 'explore' } : { kind: 'media' },
+      accent: '#0f766e',
+    },
+  ];
   return (
-    <section>
+    <section className="outcome-home">
       <div className="hero">
         <div className="hero-copy">
-          <span className="hero-kicker">{visibleTools.length} tools · {visibleStudios.length} studio · {edition === 'public' ? L('tinggal pakai') : L('gratis & lokal')}</span>
-          <h1>{t('heroTitle')}<br /><span className="grad">{edition === 'public' ? L('Langsung pakai, tanpa pasang apa pun.') : t('heroSub')}</span></h1>
-          <p>{edition === 'public' ? Lf('{0} tools siap untuk konten, affiliate, musik, desain, dan tulisan. {1} memakai AI terpusat dengan jatah harian terbatas dan {2} langsung berjalan di browser tanpa jatah AI; kamu tidak perlu Ollama, mesin lokal, atau kunci API.', readinessCounts.publicReady, readinessCounts.centralAi, readinessCounts.browser) : t('heroText')}</p>
+          <span className="hero-kicker">
+            <span className="live-dot" aria-hidden="true" />
+            {edition === 'public'
+              ? Lf('{0} tools siap · tinggal pakai', readinessCounts.publicReady)
+              : Lf('{0} tools · gratis & lokal', visibleTools.length)}
+          </span>
+          <h1>{L('Mau menyelesaikan')}<br /><span className="grad">{L('apa hari ini?')}</span></h1>
+          <p>{L('Pilih hasil yang kamu butuhkan. Aplikasi akan mengarahkanmu ke alur dan tool yang tepat—tanpa harus menghafal katalog.')}</p>
           <div className="hero-actions">
-            <button className="btn primary" onClick={() => go({ kind: 'explore' })}>{t('exploreBtn')} <span aria-hidden="true">→</span></button>
-            {edition !== 'public' && <button className="btn" onClick={() => go({ kind: 'models' })}>{t('setupBtn')}</button>}
+            <button className="btn primary hero-primary" onClick={() => go({ kind: 'product-content' })}>
+              {L('Buat paket konten produk')} <span aria-hidden="true">→</span>
+            </button>
+            <button className="btn hero-secondary" onClick={() => go({ kind: 'explore' })}>
+              {L('Lihat semua tools')}
+            </button>
+          </div>
+          <div className="hero-proof" aria-label={L('Ringkasan kesiapan')}>
+            <span><strong>{visibleTools.length}</strong> {edition === 'public' ? L('tools siap') : 'tools'}</span>
+            <span><strong>{localTools.length}</strong> {edition === 'public' ? L('di browser · bukan AI') : L('jalan tanpa model')}</span>
+            {edition === 'public'
+              ? <span><strong>{usage ? usage.requests_remaining : '—'}</strong> {L('sisa jatah AI')}</span>
+              : <span><strong>{ollama?.available ? ollama.models?.length ?? 0 : '—'}</strong> {L('model lokal')}</span>}
           </div>
         </div>
-        <div className="hero-studios" aria-label={L('Pilih studio')}>
-          {visibleStudios.map((studio) => (
-            <button key={studio.id} className="hero-studio"
-                    style={{ '--accent': studio.color } as React.CSSProperties}
-                    onClick={() => go({ kind: 'studio', id: studio.id })}>
-              <span className="hero-studio-icon" aria-hidden="true">{studio.icon}</span>
-              <span>{studio.name.replace('AI ', '').replace(' Studio', '')}</span>
-              <small>{visibleTools.filter((tool) => tool.studio === studio.id).length} tools</small>
-            </button>
-          ))}
-        </div>
-        <div className="stat-row">
-          <div><strong>{visibleTools.length}</strong><span>{edition === 'public' ? L('tools siap') : 'tools'}</span></div>
-          <div><strong>{visibleStudios.length}</strong><span>studio</span></div>
-          <div><strong>{edition === 'public' ? readinessCounts.centralAi : tools.length}</strong><span>{edition === 'public' ? L('AI terpusat') : 'AI Skills'}</span></div>
-          <div><strong>{localTools.length}</strong><span>{edition === 'public' ? L('di browser · bukan AI') : L('jalan tanpa model')}</span></div>
-          {edition === 'public'
-            ? <div><strong>{usage ? usage.requests_remaining : '—'}</strong>
-                   <span>{L('sisa jatah AI hari ini')}</span></div>
-            : <div><strong>{ollama?.available ? ollama.models?.length ?? 0 : '—'}</strong>
-                   <span>{L('model Ollama terdeteksi')}</span></div>}
+        <div className="hero-outcome" aria-label={L('Contoh hasil Paket Konten Produk')}>
+          <div className="hero-outcome-head">
+            <span>{L('Jalur utama')}</span>
+            <span>{L('Siap posting')}</span>
+          </div>
+          <p className="hero-outcome-hook">{L('“Botol minum kok bisa dilipat?”')}</p>
+          <div className="hero-outcome-lines">
+            <span><b>0–3 dtk</b>{L('Hook yang membuat orang berhenti')}</span>
+            <span><b>3–18 dtk</b>{L('Skrip dari fakta produkmu')}</span>
+            <span><b>{L('Caption')}</b>{L('CTA, hashtag, dan disclosure')}</span>
+          </div>
+          <button className="hero-outcome-link" onClick={() => go({ kind: 'product-content' })}>
+            {L('Mulai dari produkmu')} <span aria-hidden="true">→</span>
+          </button>
         </div>
       </div>
 
-      <HomeChat go={go} tools={visibleTools} studios={visibleStudios} edition={edition} />
-
-      <section className="core-flow-card" aria-label={L('Paket Konten Produk')}>
-        <div>
-          <span className="page-eyebrow">{L('Alur inti yang sedang diuji')}</span>
-          <h2>{L('Paket Konten Produk')}</h2>
-          <p>{L('Punya produk untuk dipromosikan? Isi faktanya sekali, pilih hook, lalu buat skrip, caption, CTA, hashtag, dan disclosure siap posting—dengan pemeriksaan klaim terhadap fakta yang kamu masukkan.')}</p>
+      <section className="outcome-section" aria-labelledby="outcome-title">
+        <div className="outcome-section-head">
+          <div>
+            <span className="page-eyebrow">{L('Pilih berdasarkan hasil')}</span>
+            <h2 id="outcome-title">{L('Langsung ke pekerjaanmu')}</h2>
+          </div>
+          <button className="link-btn" onClick={() => go({ kind: 'explore' })}>
+            {Lf('Jelajahi {0} tools', visibleTools.length)} →
+          </button>
         </div>
-        <button className="btn primary" onClick={() => go({ kind: 'product-content' })}>
-          {L('Mulai paket konten')} <span aria-hidden="true">→</span>
-        </button>
+        <div className="outcome-grid">
+          {outcomePaths.map((path) => (
+            <button key={path.title} className="outcome-card"
+                    style={{ '--accent': path.accent } as React.CSSProperties}
+                    onClick={() => go(path.target)}>
+              <span className="outcome-icon" aria-hidden="true">{path.icon}</span>
+              <span className="outcome-copy">
+                <strong>{path.title}</strong>
+                <span>{path.result}</span>
+                <small>{path.examples}</small>
+              </span>
+              <span className="outcome-arrow" aria-hidden="true">→</span>
+            </button>
+          ))}
+        </div>
       </section>
+
+      <div className="home-ask-head">
+        <span className="page-eyebrow">{L('Belum yakin mulai dari mana?')}</span>
+        <h2>{L('Ceritakan saja kebutuhanmu')}</h2>
+        <p>{L('Tulis dengan bahasa santai. Aplikasi akan menyarankan jalur dan tool yang paling masuk akal.')}</p>
+      </div>
+      <HomeChat go={go} tools={visibleTools} studios={visibleStudios} edition={edition} />
 
       <HabitPanel go={go} edition={edition} />
 
@@ -889,24 +995,6 @@ function Dashboard({ go, edition, usage }: { go: Go; edition: Edition; usage: Us
         <h2 className="section-title">{L('Mulai dari sini')}</h2>
         <ReadinessPanel />
       </>)}
-      <h2 className="section-title">{t('startNeed')}</h2>
-      <div className="filters">
-        {edition !== 'public' && <button className="chip" onClick={() => go({ kind: 'shortvideo' })}>{L('▶ Buat video pendek dari naskah & gambarku')}</button>}
-        {edition !== 'public' && <button className="chip" onClick={() => go({ kind: 'docqa' })}>{L('📄 Tanya isi dokumenku (PDF/Word)')}</button>}
-        <button className="chip" onClick={() => go({ kind: 'studio', id: 'creator' })}>
-          {chipLabel('content', '🎬 Buat konten & caption')}</button>
-        {edition !== 'public' && <button className="chip" onClick={() => go({ kind: 'media' })}>
-          {chipLabel('media', '✂️ Potong / ubah video & gambar')}</button>}
-        <button className="chip" onClick={() => go({ kind: 'studio', id: 'affiliate' })}>
-          {chipLabel('affiliate', '🛒 Jualan & affiliate')}</button>
-        <button className="chip" onClick={() => go({ kind: 'studio', id: 'music' })}>
-          {chipLabel('music', '🎵 Musik & lirik')}</button>
-        <button className="chip" onClick={() => go({ kind: 'studio', id: 'design' })}>
-          {chipLabel('design', '🎨 Desain & logo')}</button>
-        <button className="chip" onClick={() => go({ kind: 'studio', id: 'writing' })}>
-          {chipLabel('writing', '✍️ Menulis & dokumen')}</button>
-      </div>
-
       {favTools.length > 0 && (
         <>
           <h2 className="section-title">{t('favTools')}</h2>
@@ -957,18 +1045,26 @@ function Dashboard({ go, edition, usage }: { go: Go; edition: Edition; usage: Us
           </div>
         </>)}
 
-      <h2 className="section-title">Studio</h2>
-      <div className="studio-grid">
-        {visibleStudios.map((s) => (
-          <button key={s.id} className="studio-card" onClick={() => go({ kind: 'studio', id: s.id })}
-                  style={{ '--accent': s.color } as React.CSSProperties}>
-            <span className="studio-icon">{s.icon}</span>
-            <h3>{s.name}</h3>
-            <p>{studioTagline(s.id, s.tagline)}</p>
-            <span className="muted">{visibleTools.filter((t) => t.studio === s.id).length} tools →</span>
+      <section className="catalog-layer" aria-label={L('Katalog lengkap')}>
+        <div>
+          <span className="page-eyebrow">{L('Lapisan kedua')}</span>
+          <h2>{L('Butuh tool yang spesifik?')}</h2>
+          <p>{Lf('Katalog lengkap tetap ada: {0} tools siap dijelajahi dan dicari berdasarkan nama, hasil, atau cara kerjanya.', visibleTools.length)}</p>
+        </div>
+        <div className="catalog-layer-actions">
+          <button className="btn primary" onClick={() => go({ kind: 'explore' })}>
+            {L('Buka katalog')} →
           </button>
-        ))}
-      </div>
+          <div className="catalog-studio-links">
+            {visibleStudios.map((s) => (
+              <button key={s.id} className="link-btn"
+                      onClick={() => go({ kind: 'studio', id: s.id })}>
+                {s.name.replace('AI ', '').replace(' Studio', '')}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <h2 className="section-title">{t('noModelTools')}</h2>
       <p className="muted">{L('Tools berikut langsung bekerja sekarang juga — tidak perlu memasang model AI apa pun.')}</p>
@@ -1064,11 +1160,33 @@ function StudioPage({ go, studioId, edition }: {
   const unavailable = edition === 'public'
     ? unavailablePublicTools(tools).filter((tool) => tool.studio === studioId)
     : [];
+  const outcomeTitle: Record<string, string> = {
+    creator: L('Konten & caption'),
+    clipper: L('Buat video pendek'),
+    affiliate: L('Promosi & jualan'),
+    music: L('Musik & audio'),
+    design: L('Desain visual'),
+    writing: L('Tulis & perbaiki'),
+  };
   return (
-    <section>
+    <section className="pathway-page">
       <div className="studio-head" style={{ '--accent': studio.color } as React.CSSProperties}>
-        <span className="studio-icon big">{studio.icon}</span>
-        <div><h1 className="page-title">{studio.name}</h1><p className="muted">{studioTagline(studio.id, studio.tagline)}</p></div>
+        <span className="studio-icon big" aria-hidden="true">{studio.icon}</span>
+        <div>
+          <span className="page-eyebrow">{studio.name} · {studioTools.length} tools</span>
+          <h1 className="page-title">{outcomeTitle[studio.id] ?? studio.name}</h1>
+          <p className="muted">{studioTagline(studio.id, studio.tagline)}</p>
+        </div>
+        {studio.id === 'affiliate' && (
+          <button className="btn primary pathway-primary"
+                  onClick={() => go({ kind: 'product-content' })}>
+            {L('Mulai paket konten')} →
+          </button>)}
+        {studio.id === 'clipper' && edition !== 'public' && (
+          <button className="btn primary pathway-primary"
+                  onClick={() => go({ kind: 'shortvideo' })}>
+            {L('Buat video pendek')} →
+          </button>)}
       </div>
       {studioTools.length > 0
         ? <div className="tool-grid">{studioTools.map((tool) => (

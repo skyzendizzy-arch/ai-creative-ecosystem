@@ -1,4 +1,4 @@
-# Status Proyek — v5.56.0 lokal (2026-12-21)
+# Status Proyek — v5.58.0 lokal (2026-12-21)
 
 AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
 97 tools · 6 studio · 97 AI Skills (92 dengan persona + metrik sukses) · Media Lab 87 operasi lokal ·
@@ -7,11 +7,52 @@ disimpan; bisa disimpan opt-in di browser ini, maks 3) ·
 workflow + 4 runbook tim + antrean terjadwal · autentikasi opsional · installer desktop ·
 mode web statis · cadangan data · QR affiliate.
 Alamat web live terakhir: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
-(v5.52.0; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
+(v5.56.0; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
 fungsi AI dan pemrosesan media tetap lewat backend di perangkat
-pengguna). v5.53.0–v5.56.0 di bawah ini masih lokal, belum diunggah/deploy.
+pengguna; layanan publik tinggal pakai belum live). v5.58.0 di
+bawah ini masih lokal, belum diunggah/deploy.
 
-## Redesain fokus Paket Konten Produk (v5.56.0 lokal, belum live)
+## UI pastel kaca dari referensi Sky (v5.58.0 lokal, belum live)
+
+Lima gambar referensi Sky diterapkan sebagai prinsip desain,
+bukan salinan aset/teks/merek/layout: panel kaca terang/pastel
+melayang di atas live wallpaper lembut, sudut sangat membulat,
+bayangan halus, ruang lega, tipografi hitam besar, navigasi
+pill ringkas, kartu jalur pastel besar, CTA pill hitam, dan
+pratinjau hasil visual besar. Pengguna baru membuka preset
+**Pastel Kaca** terang; pilihan tema tersimpan lama tetap
+dihormati, reset kembali ke Pastel Kaca, tema **Gelap Pastel**
+tetap tersedia, dan foto latar sendiri tetap menang. Beranda,
+halaman jalur, katalog, chat, dan Paket Konten Produk memakai
+sistem yang sama; katalog 97 lokal / 73 siap publik + 24 media
+belum tersedia, id/en, owner isolation/gateway, keadaan tanpa
+model, dan pemeriksaan klaim dipertahankan. Screenshot
+sebelum/sesudah viewport sama ada di folder screenshots goal
+dengan awalan `v5.58-`. Penilaian Sky menentukan sebelum unggah;
+problem–solution fit tetap belum terbukti.
+
+## UI terarah hasil + live wallpaper (v5.57.0 lokal, belum live)
+
+Menanggapi arahan Sky bahwa UI masih kurang berani, harus lebih
+clean, tool lebih terarah, dan wallpaper default terasa hidup:
+Beranda kini membuka dengan pertanyaan hasil “Mau menyelesaikan
+apa hari ini?”, Paket Konten Produk sebagai jalur utama dengan
+contoh hasil siap posting, lalu tujuh jalur pekerjaan (video
+pendek, promosi/jualan, konten/caption, tulis/perbaiki, desain,
+musik/audio, olah file/media). Katalog 97 tool lokal / 73 siap
+publik menjadi lapisan kedua dan pencarian. Sidebar hanya
+menampilkan lima pintu utama; jalur dan halaman lain berada di
+satu kelompok yang bisa dibuka. Latar bawaan adalah live
+wallpaper aurora CSS ringan yang bergerak sangat perlahan di
+tema gelap dan terang, bisa dimatikan di Pengaturan, berhenti
+pada `prefers-reduced-motion`, dan mengalah pada foto latar
+sendiri. Chat Beranda, Paket Konten Produk, katalog publik/lokal,
+id/en, dan fungsi lama dipertahankan. Screenshot sebelum/sesudah
+dan dua frame gerak ada di folder screenshots goal dengan awalan
+`v5.57-`. Penilaian Sky menentukan; problem–solution fit tetap
+belum terbukti.
+
+## Redesain fokus Paket Konten Produk (v5.56.0, live)
 
 Menanggapi kritik Sky bahwa UI v5.55.0 kurang menarik dan kurang
 to the point, alur kini menjadi wizard fokus tiga layar:

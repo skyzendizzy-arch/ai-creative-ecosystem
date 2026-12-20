@@ -64,8 +64,8 @@ test('katalog publik jujur: 73 siap, 24 media belum tersedia', async ({ page }) 
   await page.goto('/');
 
   await expect(page.getByText('73 dari 97 tools siap di edisi publik.')).toBeVisible();
-  await expect(page.getByPlaceholder('Cari 73 tools siap…')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Clipper 2 tools/ })).toBeVisible();
+  await expect(page.getByPlaceholder('Cari hasil atau 73 tools siap…')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Buat video pendek/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Subtitle otomatis/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Tanya isi dokumenku/ })).toHaveCount(0);
   await expect(page.getByText('Saran lama dari edisi lokal.')).toBeVisible();
@@ -78,7 +78,7 @@ test('katalog publik jujur: 73 siap, 24 media belum tersedia', async ({ page }) 
   await expect(page.getByText('Segera — worker media beta')).toBeVisible();
   await expect(page.locator('.unavailable-tool-card button')).toHaveCount(0);
 
-  await page.getByPlaceholder('Cari 73 tools siap…').fill('subtitle');
+  await page.getByPlaceholder('Cari hasil atau 73 tools siap…').fill('subtitle');
   await expect(page.getByText(/Tidak ada tool siap yang cocok/)).toBeVisible();
   await expect(page.locator('.unavailable-tool-card')).toHaveCount(1);
   await expect(page.locator('.unavailable-tool-card button')).toHaveCount(0);
@@ -89,7 +89,7 @@ test('tool browser publik menghasilkan output tanpa API eksekusi', async ({ page
   const executeRequests: string[] = [];
   await mockPublic(page, executeRequests);
   await page.goto('/');
-  await page.getByPlaceholder('Cari 73 tools siap…').fill('hashtag');
+  await page.getByPlaceholder('Cari hasil atau 73 tools siap…').fill('hashtag');
   await page.getByRole('button', { name: /AI Hashtag Generator/ }).first().click();
   await page.getByLabel(/Brief/).fill(
     'bikinin hasteg buat jualan kopi rumahan yg lucu2 dong');

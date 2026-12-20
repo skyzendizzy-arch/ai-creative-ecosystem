@@ -162,10 +162,10 @@ test('Paket Konten Produk: 3 hook, paket, klaim, simpan, posting, variasi', asyn
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const state = await mockProductContent(page, 'model');
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Paket Konten Produk' })).toBeVisible();
-  await page.getByRole('button', { name: /Mulai paket konten/ }).click();
+  await expect(page.getByRole('heading', { name: /Mau menyelesaikan/ })).toBeVisible();
+  await page.getByRole('button', { name: /Buat paket konten produk/ }).click();
   await expect(page.getByRole('heading', { name: 'Ubah fakta produk jadi konten siap posting.' })).toBeVisible();
-  await expect(page.getByPlaceholder(/Cari 97 tools/)).toBeHidden();
+  await expect(page.getByPlaceholder(/Cari hasil atau tool/)).toBeHidden();
   await expect(page.locator('.pc-example-head').getByText('Contoh hasil', { exact: true })).toBeVisible();
   await expect(page.getByLabel(/Pengalaman pribadi/)).toBeHidden();
   await page.getByRole('button', { name: 'Pakai contoh' }).click();
@@ -230,8 +230,8 @@ test('Product Content Package English on 360px phone without overflow', async ({
   await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
   await mockProductContent(page, 'model');
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Product Content Package' })).toBeVisible();
-  await page.getByRole('button', { name: /Start a content package/ }).click();
+  await expect(page.getByRole('heading', { name: /What do you want/ })).toBeVisible();
+  await page.getByRole('button', { name: /Create a product content package/ }).click();
   await expect(page.getByRole('heading', { name: 'Turn product facts into ready-to-post content.' })).toBeVisible();
   await expect(page.locator('.pc-mobile-preview').getByText('Example result', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Use an example' }).click();

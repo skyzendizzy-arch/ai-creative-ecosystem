@@ -1,5 +1,13 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function openNavMore(page: Page) {
+  const details = page.locator('.nav-more');
+  if (await details.count()
+      && !(await details.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await details.locator('summary').click();
+  }
+}
 
 test('dashboard loads with studios and stats', async ({ page }) => {
   await page.goto('/');
@@ -10,8 +18,8 @@ test('dashboard loads with studios and stats', async ({ page }) => {
 test('explore tools and open a tool workspace', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await expect(page.getByPlaceholder(/Cari 97 tools/)).toBeVisible();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
+  await expect(page.getByPlaceholder(/Cari hasil atau tool/)).toBeVisible();
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first()).toBeVisible();
 });
@@ -19,7 +27,7 @@ test('explore tools and open a tool workspace', async ({ page }) => {
 test('local hashtag tool runs without a model', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   const brief = page.locator('textarea').first();
   await brief.fill('kopi rumahan untuk pemula');
@@ -40,7 +48,7 @@ test('only Indonesian and English languages remain', async ({ page }) => {
   await expect(options.nth(0)).toHaveText('Bahasa Indonesia');
   await expect(options.nth(1)).toHaveText('English');
   await page.locator('.sidebar-foot select').selectOption('en');
-  await expect(page.getByText('What do you want to create today?')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /What do you want/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /All Tools/ })).toBeVisible();
 });
 
@@ -48,20 +56,21 @@ test('saved old language falls back to Indonesian', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('ace-lang', 'ja'));
   await page.reload();
-  await expect(page.getByText('Mau buat apa hari ini?')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Mau menyelesaikan/ })).toBeVisible();
   await expect(page.locator('.sidebar-foot select')).toHaveValue('id');
 });
 
 test('media lab opens with search', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   await expect(page.getByPlaceholder(/Ketik kata kunci/)).toBeVisible();
 });
 
 test('recently used tool appears on home', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await page.getByRole('button', { name: 'Beranda', exact: true }).click();
   await expect(page.getByText('Tool terakhir dipakai')).toBeVisible();
@@ -71,7 +80,7 @@ test('recently used tool appears on home', async ({ page }) => {
 test('favorite tool appears on home', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await page.getByRole('button', { name: /Jadikan favorit/ }).click();
   await page.getByRole('button', { name: 'Beranda', exact: true }).click();
@@ -89,12 +98,13 @@ test('ctrl+k focuses search', async ({ page }) => {
 
 test('empty states give a next step', async ({ page }) => {
   await page.goto('/');
+  await openNavMore(page);
   await page.getByRole('button', { name: /Riwayat/ }).click();
   await page.getByPlaceholder(/Cari riwayat/).fill('zzzqqq');
   await expect(page.getByText(/Tidak ada riwayat yang cocok|Belum ada riwayat/)).toBeVisible();
   await page.getByRole('button', { name: /Semua Tools/ }).click();
   await expect(page.getByText('Menampilkan 97 dari 97 tools')).toBeVisible();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('zzzqqq');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('zzzqqq');
   await expect(page.getByText('Tidak ada tool yang cocok')).toBeVisible();
   await expect(page.getByRole('button', { name: /Tampilkan semua studio/ })).toBeVisible();
 });
@@ -108,7 +118,8 @@ test('dashboard shows device readiness and browser image studio', async ({ page 
 
 test('short video flow previews scenes and gates rendering on checklist', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await expect(page.getByText('Langkah 1 — Naskah')).toBeVisible();
   await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
     'Halo, ini video pertamaku.\nDibuat dari naskah dan gambarku sendiri.');
@@ -124,7 +135,8 @@ test('short video flow previews scenes and gates rendering on checklist', async 
 
 test('media lab shows batch queue and pre-publish review', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   await expect(page.getByText('Antrean Banyak File')).toBeVisible();
   await expect(page.getByText('Periksa Hasil Sebelum Posting')).toBeVisible();
 });
@@ -153,7 +165,7 @@ test('script tool result sends to short video with music choices', async ({ page
     });
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('Video Script');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('Video Script');
   await page.getByText('AI Video Script Generator').first().click();
   await page.locator('textarea').first()
     .fill('Video 30 detik tentang kopi rumahan untuk pemula');
@@ -190,7 +202,7 @@ test('prompt-only script result offers no send button', async ({ page }) => {
     });
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('Video Script');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('Video Script');
   await page.getByText('AI Video Script Generator').first().click();
   await page.locator('textarea').first().fill('Video tentang kopi rumahan');
   await page.getByRole('button', { name: /Buat Hasilnya/ }).first().click();
@@ -202,7 +214,8 @@ test('prompt-only script result offers no send button', async ({ page }) => {
 
 test('old short-video recipe without music still opens', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   const oldRecipe = JSON.stringify({
     title: 'Resep Lama',
     script: 'Baris pertama resep lama.\nBaris kedua resep lama.',
@@ -238,7 +251,8 @@ test('old short-video recipe without music still opens', async ({ page }) => {
 
 test('short video editable captions, render, then review in place', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
     'Halo, ini video pertamaku.\nDibuat dari naskah dan gambarku sendiri.');
   const caption1 = page.getByLabel(/Teks caption adegan 1/);
@@ -267,7 +281,8 @@ test('short video editable captions, render, then review in place', async ({ pag
 
 test('short video caption placement, review, one-click volume fix, re-review', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   // Old recipes open with the long-standing caption look; new recipes
   // carry their placement choices back in.
   const oldRecipe = JSON.stringify({
@@ -356,7 +371,8 @@ test('short video caption placement, review, one-click volume fix, re-review', a
 test('short video series: next video keeps settings, history re-downloads and re-reviews', async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await page.getByLabel(/Judul video/).fill('Seri Hari Pertama');
   await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
     'Halo, ini episode pertama seriku.\nBesok lanjut episode kedua.');
@@ -383,7 +399,8 @@ test('short video series: next video keeps settings, history re-downloads and re
   // History survives a reload (stored in this browser), and the stored
   // file can be re-reviewed and re-downloaded without rendering again.
   await page.reload();
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await expect(page.getByText('Seri Hari Pertama').last())
     .toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: /Periksa Ulang/ }).first().click();
@@ -449,7 +466,8 @@ test('short video series: next video keeps settings, history re-downloads and re
 
 test('short video series preset survives reload and episode number advances', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await page.getByLabel(/Judul video/).fill('Seri Tips Harian');
   await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
     'Tips pertama hari ini sederhana.\nCoba praktikkan sekarang juga.');
@@ -466,7 +484,8 @@ test('short video series preset survives reload and episode number advances', as
   // The preset lives in this browser: after a reload it can be picked
   // again and every saved setting comes back.
   await page.reload();
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await page.getByLabel(/Preset tersimpan/).selectOption('Seri Tips Harian');
   await expect(page.getByLabel(/Judul video/)).toHaveValue('Seri Tips Harian');
   await expect(page.getByLabel(/Musik latar — dibuat/)).toHaveValue('pop');
@@ -496,7 +515,8 @@ test('short video series preset survives reload and episode number advances', as
 
 test('series preset file downloads, imports back, and shows schedule reminder', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await page.getByLabel(/Judul video/).fill('Seri Pindah Perangkat');
   await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
     'Episode untuk perangkat lain.\nPengaturannya ikut file preset.');
@@ -553,7 +573,8 @@ test('short video posting checklist copies title and captions', async ({ page })
   await page.context().grantPermissions(
     ['clipboard-read', 'clipboard-write']);
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await page.getByLabel(/Judul video/).fill('Seri Siap Posting');
   await page.getByPlaceholder(/Halo, ini video pertamaku/).fill(
     'Caption adegan pertama untuk videoku hari ini.\nCaption adegan kedua untuk videoku hari ini.');
@@ -596,7 +617,8 @@ test('short video posting checklist copies title and captions', async ({ page })
   // reload the episode is still there, marked not posted yet, and
   // its title + captions can be copied again without re-rendering.
   await page.reload();
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await expect(page.getByText('Seri Siap Posting — Episode 1',
     { exact: true })).toBeVisible();
   await expect(page.getByText(/⏳ Belum diposting/)).toBeVisible();
@@ -618,7 +640,8 @@ test('short video posting checklist copies title and captions', async ({ page })
   await expect(page.getByText(/✅ Sudah diposting \(kamu tandai/))
     .toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await expect(page.getByText(/✅ Sudah diposting \(kamu tandai/))
     .toBeVisible();
   await page.getByRole('button', { name: /Batalkan Tanda Posting/ })
@@ -628,7 +651,8 @@ test('short video posting checklist copies title and captions', async ({ page })
 
 test('series summary counts posted and unposted episodes', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   // Empty state first: no invented numbers, a next step instead.
   await expect(page.getByText(/Ringkasan Seri — posisi serimu/))
     .toBeVisible();
@@ -679,7 +703,8 @@ test('series summary counts posted and unposted episodes', async ({ page }) => {
 
 test('history filters per series and summary downloads as text', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
     'base64');
@@ -736,7 +761,8 @@ test('history filters per series and summary downloads as text', async ({ page }
 
 test('series summary imports back after history is cleared', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
     'base64');
@@ -772,7 +798,8 @@ test('series summary imports back after history is cleared', async ({ page }) =>
     req.onblocked = () => resolve();
   }));
   await page.reload();
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await expect(page.getByText(/Belum ada hasil render/)).toBeVisible();
   // A wrong file is refused and changes nothing.
   const importInput = page.locator('input[accept="text/plain,.txt"]');
@@ -836,7 +863,8 @@ test('series summary imports back after history is cleared', async ({ page }) =>
 
 test('one-file series backup restores preset, recipe, and episode records', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
     'base64');
@@ -887,7 +915,8 @@ test('one-file series backup restores preset, recipe, and episode records', asyn
     req.onblocked = () => resolve();
   }));
   await page.reload();
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   await expect(page.getByText(/Belum ada hasil render/)).toBeVisible();
   await expect(page.getByLabel(/Preset tersimpan/)
     .locator('option', { hasText: 'Seri Cadangan' })).toHaveCount(0);
@@ -940,7 +969,8 @@ test('one-file series backup restores preset, recipe, and episode records', asyn
 
 test('backup reminder appears only when series data is not backed up', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   // No series data yet: the reminder stays quiet.
   await expect(page.getByText(/Pengingat cadangan/)).toHaveCount(0);
   // Saving a preset creates data that has never been backed up.
@@ -978,7 +1008,7 @@ test('backup reminder appears only when series data is not backed up', async ({ 
 test('audit: tool page fits a 360px phone without sideways scroll', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('summarizer');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('summarizer');
   await page.getByText('Summarizer').first().click();
   await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first()).toBeVisible();
   await page.setViewportSize({ width: 360, height: 740 });
@@ -990,7 +1020,7 @@ test('audit: tool page fits a 360px phone without sideways scroll', async ({ pag
 test('audit: empty brief shows an in-app plain message on both buttons', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('hashtag');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await page.getByRole('button', { name: /Buat \+ Simpan ke Proyek/ }).click();
   await expect(page.getByText('Isi dulu kolom brief')).toBeVisible();
@@ -999,7 +1029,7 @@ test('audit: empty brief shows an in-app plain message on both buttons', async (
 test('audit: media tool directs to Media Lab instead of inventing results', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('Automatic Video Clipper');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('Automatic Video Clipper');
   await page.getByText('Automatic Video Clipper').first().click();
   await page.locator('textarea').first()
     .fill('Saya punya file podcast.mp4 durasi 45 menit tentang kuliner.');
@@ -1011,7 +1041,7 @@ test('audit: media tool directs to Media Lab instead of inventing results', asyn
 test('search understands casual words, abbreviations, and light typos', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  const search = page.getByPlaceholder(/Cari 97 tools/);
+  const search = page.getByPlaceholder(/Cari hasil atau tool/);
   await search.fill('bikin vidio pendek');
   await expect(page.getByText('Long Video to Short Video').first())
     .toBeVisible();
@@ -1025,7 +1055,8 @@ test('search understands casual words, abbreviations, and light typos', async ({
   await expect(page.getByText('AI Hashtag Generator').first())
     .toBeVisible();
   // Media Lab operation search speaks the same casual language.
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   await page.getByPlaceholder(/Ketik kata kunci/).fill('bikin vidio tegak');
   await expect(page.locator('option', { hasText: /vertikal 9:16/ }))
     .toHaveCount(1);
@@ -1034,7 +1065,7 @@ test('search understands casual words, abbreviations, and light typos', async ({
 test('brief check reads casual writing and suggests what is missing', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  await page.getByPlaceholder(/Cari 97 tools/).fill('caption ig');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('caption ig');
   await page.getByText('AI Caption Generator').first().click();
   await page.locator('textarea').first()
     .fill('bikinin caption buat jualan kopi dong, yg lucu2 aja');
@@ -1100,7 +1131,8 @@ test('home need finder splits two needs into labeled groups', async ({ page }) =
 
 test('media lab suggests operations from a free-form sentence', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const box = page.getByPlaceholder(/vidio ku kegedean/);
   await box.fill('vidio ku kegedean mau dikecilin');
   await page.getByRole('button', { name: /Carikan operasinya/ }).click();
@@ -1126,7 +1158,8 @@ test('media lab suggests operations from a free-form sentence', async ({ page })
 test('media lab operation finder works in English', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Process files & media/ }).first().click();
   await page.getByPlaceholder(/my video is too big/)
     .fill('my video is too big, shrink it');
   await page.getByRole('button', { name: /Find the operation/ }).click();
@@ -1177,7 +1210,8 @@ test('home need finder splits two needs without a connector in English', async (
 
 test('media lab sentence finder opens dedicated panels', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const box = page.getByPlaceholder(/vidio ku kegedean/);
   // Transkripsi: klik saran membuka + memfokuskan panel transkripsi.
   await box.fill('rekaman rapatku mau jadi tulisan');
@@ -1207,7 +1241,8 @@ test('media lab sentence finder opens dedicated panels', async ({ page }) => {
 test('media lab panel finder works in English', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const box = page.getByPlaceholder(/my video is too big/);
   await box.fill('remove the background from my product photo');
   await page.getByRole('button', { name: /Find the operation/ }).click();
@@ -1223,7 +1258,7 @@ test('media lab panel finder works in English', async ({ page }) => {
 test('local tools understand casual key and color words', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  const search = page.getByPlaceholder(/Cari 97 tools/);
+  const search = page.getByPlaceholder(/Cari hasil atau tool/);
   await search.fill('akor gitar');
   await page.getByText('Chord Progression Assistant').first().click();
   await page.locator('textarea').first().fill('akor gitar la minor yg galau');
@@ -1241,7 +1276,7 @@ test('local tools understand casual key and color words', async ({ page }) => {
 test('search understands more everyday words', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Semua Tools/ }).click();
-  const search = page.getByPlaceholder(/Cari 97 tools/);
+  const search = page.getByPlaceholder(/Cari hasil atau tool/);
   await search.fill('rangkumin artikel');
   await expect(page.getByText('AI Summarizer').first()).toBeVisible();
   await search.fill('lagu ultah');
@@ -1266,7 +1301,7 @@ test('english mode covers the main pages without Indonesian leftovers', async ({
     expect(hit, `${label}: Indonesian leftover "${hit?.[0]}"`).toBeNull();
   };
   await page.goto('/');
-  await expect(page.getByText('What do you want to create today?')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /What do you want/ })).toBeVisible();
   await expect(page.getByText('Quick Local Utilities')).toBeVisible();
   await checkPage('home');
 
@@ -1282,7 +1317,7 @@ test('english mode covers the main pages without Indonesian leftovers', async ({
   await checkPage('studio');
 
   await page.getByRole('button', { name: /All Tools/ }).click();
-  await page.getByPlaceholder(/Search 97 tools/).fill('hashtag');
+  await page.getByPlaceholder(/Search outcomes or tools/).fill('hashtag');
   await page.getByText('Hashtag Generator').first().click();
   await expect(page.getByText('What you get:')).toBeVisible();
   await expect(page.getByText('Brief / topic / main material')).toBeVisible();
@@ -1293,7 +1328,8 @@ test('english mode covers the main pages without Indonesian leftovers', async ({
     'Fill in the brief / topic / main material field first.')).toBeVisible();
   await checkPage('tool page');
 
-  await page.getByRole('button', { name: /Media Lab/ }).click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   await expect(page.getByText('What should happen to this file?')).toBeVisible();
   await expect(page.getByText('Check the Result Before Posting')).toBeVisible();
   await expect(page.getByText('Many-File Queue')).toBeVisible();
@@ -1385,7 +1421,8 @@ test('home need finder splits three needs in English', async ({ page }) => {
 
 test('media lab sentence finder opens more dedicated panels', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const box = page.getByPlaceholder(/vidio ku kegedean/);
   const find = async (sentence: string, chip: RegExp, target: string) => {
     await box.fill(sentence);
@@ -1412,7 +1449,8 @@ test('media lab sentence finder opens more dedicated panels', async ({ page }) =
 test('media lab more panels finder works in English', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const box = page.getByPlaceholder(/my video is too big/);
   await box.fill('summarize my pdf please');
   await page.getByRole('button', { name: /Find the operation/ }).click();
@@ -1453,7 +1491,8 @@ test('home need finder splits four needs in English', async ({ page }) => {
 
 test('media lab sentence finder opens remaining sections', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const box = page.getByPlaceholder(/vidio ku kegedean/);
   const find = async (sentence: string, chip: RegExp, target: string) => {
     await box.fill(sentence);
@@ -1480,7 +1519,8 @@ test('media lab sentence finder opens remaining sections', async ({ page }) => {
 test('media lab remaining sections finder works in English', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const box = page.getByPlaceholder(/my video is too big/);
   const find = async (sentence: string, chip: RegExp, target: string) => {
     await box.fill(sentence);
@@ -1498,7 +1538,8 @@ test('media lab remaining sections finder works in English', async ({ page }) =>
 
 test('short video sentence finder opens the right sections', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   const box = page.getByPlaceholder(/captionnya pengen di atas/);
   const find = async (sentence: string, chip: RegExp, target: string) => {
     await box.fill(sentence);
@@ -1517,7 +1558,8 @@ test('short video sentence finder opens the right sections', async ({ page }) =>
 test('short video sentence finder unreadable gives clickable examples',
   async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+    await openNavMore(page);
+    await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
     const box = page.getByPlaceholder(/captionnya pengen di atas/);
     await box.fill('asdf qwer zxcv');
     await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
@@ -1557,7 +1599,7 @@ test('audit final: every one of the 97 tool pages opens with its form', async ({
   await page.goto('/');
   for (const tool of catalog.tools) {
     await page.getByRole('button', { name: /Semua Tools/ }).click();
-    await page.getByPlaceholder(/Cari 97 tools/).fill(tool.name);
+    await page.getByPlaceholder(/Cari hasil atau tool/).fill(tool.name);
     await page.getByText(tool.name, { exact: true }).first().click();
     await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first(),
       tool.name).toBeVisible();
@@ -1589,7 +1631,7 @@ test('audit final: english leftovers in guide, workflow, models, media tool', as
 
   // Tool media mode English: langkahnya English, bukan campuran Indonesia.
   await page.getByRole('button', { name: /All Tools/ }).click();
-  await page.getByPlaceholder(/Search 97 tools/).fill('Automatic Video Clipper');
+  await page.getByPlaceholder(/Search outcomes or tools/).fill('Automatic Video Clipper');
   await page.getByText('Automatic Video Clipper', { exact: true }).first().click();
   await page.locator('textarea').first().fill('my long podcast video');
   await page.getByRole('button', { name: /Create Result/ }).first().click();
@@ -1700,6 +1742,7 @@ test('project list download works in English', async ({ page, request }) => {
 
 test('history sentence finder opens the right sections', async ({ page }) => {
   await page.goto('/');
+  await openNavMore(page);
   await page.getByRole('button', { name: /Riwayat/ }).click();
   const box = page.getByPlaceholder(/hapus riwayat lama/);
   const find = async (sentence: string, chip: RegExp, target: string) => {
@@ -1849,6 +1892,7 @@ test('history filters by studio and deletes selected/all with confirmation',
         json: { executions: entries, total: entries.length } });
     });
     await page.goto('/');
+    await openNavMore(page);
     await page.getByRole('button', { name: /Riwayat/ }).click();
     await expect(page.getByRole('button', { name: /Semua \(4\)/ }))
       .toBeVisible();
@@ -2084,6 +2128,7 @@ test('history studio counts stay accurate beyond loaded rows',
         studio_counts: counts } });
     });
     await page.goto('/');
+    await openNavMore(page);
     await page.getByRole('button', { name: /Riwayat/ }).click();
     await expect(page.getByRole('button', { name: /Semua \(1010\)/ }))
       .toBeVisible();
@@ -2177,6 +2222,7 @@ test('history loads older entries in batches beyond 1000',
         studio_counts: { music: entries.length } } });
     });
     await page.goto('/');
+    await openNavMore(page);
     await page.getByRole('button', { name: /Riwayat/ }).click();
     await expect(page.getByText('Menampilkan 200 dari 1010 riwayat.'))
       .toBeVisible();
@@ -2419,7 +2465,8 @@ test('clear home sentence is not interrupted by a clarifying question', async ({
 test('vague panel sentences ask clarifying question with choices', async ({ page }) => {
   await page.goto('/');
   // Media Lab: kalimat samar ditanya dulu, pilihan nyata.
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const mediaBox = page.getByPlaceholder(/kegedean mau dikecilin/);
   await mediaBox.fill('fileku mau diapakan ya');
   await page.getByRole('button', { name: /Carikan operasinya/ }).click();
@@ -2437,7 +2484,8 @@ test('vague panel sentences ask clarifying question with choices', async ({ page
   await page.getByRole('button', { name: /Carikan operasinya/ }).click();
   await expect(page.locator('.clarify-box').getByText(/Biar sarannya pas/)).toHaveCount(0);
   // Video Pendek.
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   const svBox = page.getByPlaceholder(/captionnya pengen di atas/);
   await svBox.fill('videoku gimana ya');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
@@ -2458,6 +2506,7 @@ test('vague panel sentences ask clarifying question with choices', async ({ page
   await page.getByRole('button', { name: /kotak cari proyek/ }).first().click();
   await expect(page.locator('#proj-cari')).toBeFocused();
   // Riwayat.
+  await openNavMore(page);
   await page.getByRole('button', { name: /Riwayat/ }).first().click();
   const histBox = page.getByPlaceholder(/hapus riwayat lama/);
   await histBox.fill('riwayatku gimana');
@@ -2494,7 +2543,8 @@ test('vague panel sentences ask clarifying question with choices', async ({ page
 test('vague panel sentences ask clarifying question in English', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('ace-lang', 'en'));
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const mediaBox = page.getByPlaceholder(/my video is too big/);
   await mediaBox.fill('my file please');
   await page.getByRole('button', { name: /Find the operation/ }).click();
@@ -2539,7 +2589,8 @@ test('very vague help-only sentence asks clarifying choices everywhere', async (
   await expect(page.locator('.chat-row.assistant').last().getByText(/Biar sarannya pas/)).toHaveCount(0);
   await expect(page.getByText('AI Caption Generator').first()).toBeVisible();
   // Media Lab.
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const mediaBox = page.getByPlaceholder(/kegedean mau dikecilin/);
   await mediaBox.fill('bantuin dong');
   await page.getByRole('button', { name: /Carikan operasinya/ }).click();
@@ -2552,7 +2603,8 @@ test('very vague help-only sentence asks clarifying choices everywhere', async (
   await expect(mediaBox).toHaveValue(
     'bantuin dong vidio ku kegedean mau dikecilin');
   // Video Pendek.
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   const svBox = page.getByPlaceholder(/captionnya pengen di atas/);
   await svBox.fill('bingung nih');
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
@@ -2572,6 +2624,7 @@ test('very vague help-only sentence asks clarifying choices everywhere', async (
   await page.getByRole('button', { name: /kotak cari proyek/ }).first().click();
   await expect(page.locator('#proj-cari')).toBeFocused();
   // Riwayat.
+  await openNavMore(page);
   await page.getByRole('button', { name: /Riwayat/ }).first().click();
   const histBox = page.getByPlaceholder(/hapus riwayat lama/);
   await histBox.fill('ga tau mau apa');
@@ -2606,7 +2659,8 @@ test('very vague help-only sentence asks clarifying choices in English', async (
   await page.getByRole('button', { name: 'Song / music' }).last().click();
   await expect(page.locator('.chat-row.assistant').last().getByText(/which one do you mean/)).toHaveCount(0);
   await expect(page.getByText('Lyrics Generator').first()).toBeVisible();
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   const mediaBox = page.getByPlaceholder(/my video is too big/);
   await mediaBox.fill('i need help');
   await page.getByRole('button', { name: /Find the operation/ }).click();
@@ -2764,14 +2818,14 @@ test('habit panel in English, hidden when no pattern or engine off', async ({ pa
   }));
   await page.reload();
   await expect(page.locator('.habit-panel')).toHaveCount(0);
-  await expect(page.getByText('What do you want to create today?'))
+  await expect(page.getByRole('heading', { name: /What do you want/ }))
     .toBeVisible();
   // Mesin aplikasi mati: panel tidak tampil, tanpa error baru.
   await page.unroute('**/api/executions/patterns');
   await page.route('**/api/executions/patterns', (route) => route.abort());
   await page.reload();
   await expect(page.locator('.habit-panel')).toHaveCount(0);
-  await expect(page.getByText('What do you want to create today?'))
+  await expect(page.getByRole('heading', { name: /What do you want/ }))
     .toBeVisible();
 });
 
@@ -2848,7 +2902,7 @@ test('konteksku saves once, joins AI tools transparently, can be turned off and 
   await expect(panel.getByText('Sedang dipakai')).toBeVisible();
   await expect(panel.getByText(/tersimpan dan langsung dipakai/)).toBeVisible();
   // Buka tool model AI: konteks terlihat, isi bisa dilihat, ikut prompt.
-  await page.getByPlaceholder(/Cari 97 tools/).fill('caption ig');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('caption ig');
   await page.getByText('AI Caption Generator').first().click();
   await expect(page.getByText(/Ikutkan Konteksku "Kedai Kopiku"/)).toBeVisible();
   await page.getByText('Lihat isi latar yang ikut').click();
@@ -2892,7 +2946,7 @@ test('home panel and search understand new tool categories in casual words', asy
   await page.getByText('Perbaiki Promptku').first().click();
   await expect(page.getByRole('button', { name: /Buat Hasilnya/ }).first()).toBeVisible();
   // Pencarian kata awam juga menemukan tool baru.
-  await page.getByPlaceholder(/Cari 97 tools/).fill('nilai captionku');
+  await page.getByPlaceholder(/Cari hasil atau tool/).fill('nilai captionku');
   await expect(page.getByText('Nilai Kontenku').first()).toBeVisible();
 });
 
@@ -2908,7 +2962,8 @@ test('konteksku panel is fully English in English mode', async ({ page }) => {
 
 test('moving caption text styles: choice, preview, recipe round-trip', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Video Pendek/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Buat video pendek/ }).first().click();
   // Resep lama tanpa gaya teks terbuka sebagai Diam, seperti dulu.
   const oldRecipe = JSON.stringify({
     title: 'Resep Lama', aspect: '9:16',
@@ -3454,7 +3509,8 @@ test('custom theme preset and own background photo persist locally', async ({ pa
   await expect(page.locator('html')).not.toHaveAttribute('data-custom-bg', 'on');
   await panel.getByRole('button', { name: /Kembali ke bawaan/ }).click();
   await expect(page.locator('html'))
-    .toHaveAttribute('data-preset', 'premium-dark');
+    .toHaveAttribute('data-preset', 'clean-light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
 test('media lab previews image and audio results beside download', async ({ page }) => {
@@ -3484,7 +3540,8 @@ test('media lab previews image and audio results beside download', async ({ page
     }
   });
   await page.goto('/');
-  await page.getByRole('button', { name: /Media Lab/ }).first().click();
+  await openNavMore(page);
+  await page.getByRole('button', { name: /Olah file & media/ }).first().click();
   await page.locator('#media-panel-main input[type="file"]').setInputFiles({
     name: 'foto.png', mimeType: 'image/png', buffer: png,
   });
