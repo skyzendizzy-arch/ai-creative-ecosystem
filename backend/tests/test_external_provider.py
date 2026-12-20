@@ -1,0 +1,281 @@
+"""Pasang API Gemini dari Pengaturan (v5.51.0): simpan kunci hanya
+di mesin lokal di luar database/cadangan, status tanpa kunci bocor,
+prioritas environment, tes koneksi mock lokal (tidak pernah memakai
+kunci asli / memanggil Gemini sungguhan), urutan pakai eksplisit,
+Tanya Dokumenku tetap lokal, admin-only bila auth aktif.
+"""
+import asyncio
+import io
+import os
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+os.environ.setdefault("ACE_DATA_DIR", tempfile.mkdtemp(prefix="ace-ext-"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import httpx  # noqa: E402
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import external_provider, providers  # noqa: E402
+from app.config import settings  # noqa: E402
+from app.main import app  # noqa: E402
+
+client = TestClient(app)
+FAKE_KEY = "kunci-contoh-palsu-12345"
+
+
+def _authenticate_admin() -> None:
+    status = client.get("/api/auth/status").json()
+    if not status.get("auth_enabled"):
+        return  # single-user local: owner at the machine
+    for username, password in (("sky", "rahasia-kuat"),
+                               ("audit", "audit-kuat-sekali")):
+        resp = client.post("/api/auth/login", json={
+            "username": username, "password": password})
+        if resp.status_code == 200:
+            client.headers.update(
+                {"Authorization": f"Bearer {resp.json()['token']}"})
+            return
+
+
+@pytest.fixture(autouse=True)
+def clean_provider():
+    _authenticate_admin()
+    external_provider.delete_saved()
+    yield
+    external_provider.delete_saved()
+
+
+class _FakeResponse:
+    def __init__(self, status_code, payload=None):
+        self.status_code = status_code
+        self._payload = payload or {}
+
+    def json(self):
+        return self._payload
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise httpx.HTTPStatusError("err", request=None, response=None)
+
+
+def _fake_client_factory(calls, status_code=200, exc=None,
+                         content="ok dari layanan contoh"):
+    class _FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, headers=None, json=None):
+            calls.append({"url": url, "headers": headers or {},
+                          "json": json or {}})
+            if exc is not None:
+                raise exc
+            if status_code >= 400:
+                return _FakeResponse(status_code, {"error": "contoh"})
+            if "/api/chat" in url:  # Ollama shape
+                return _FakeResponse(200, {"message": {"content": content}})
+            return _FakeResponse(200, {"choices": [
+                {"message": {"content": content}}]})
+
+        async def get(self, url):
+            return _FakeResponse(200, {"models": [{"name": "model-lokal"}]})
+    return _FakeClient
+
+
+def _save_gemini(**overrides):
+    body = {"service": "gemini", "base_url": "",
+            "model": external_provider.GEMINI_DEFAULT_MODEL,
+            "api_key": FAKE_KEY, "prefer_external": False}
+    body.update(overrides)
+    return client.put("/api/settings/external-provider", json=body)
+
+
+def test_save_gemini_status_masked_and_not_in_backup():
+    resp = _save_gemini()
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["configured"] is True
+    assert body["source"] == "settings"
+    assert body["service"] == "gemini"
+    assert body["base_url"] == external_provider.GEMINI_BASE_URL
+    assert body["key_installed"] is True
+    assert body["key_masked"] == "••••"
+    assert FAKE_KEY not in resp.text
+    status = client.get("/api/settings/external-provider")
+    assert FAKE_KEY not in status.text
+    models = client.get("/api/models")
+    assert models.json()["external"]["available"] is True
+    assert FAKE_KEY not in models.text
+    # Cadangan ZIP tidak memuat kunci (file kunci di luar database).
+    backup = client.get("/api/backup")
+    assert backup.status_code == 200
+    assert FAKE_KEY.encode() not in backup.content
+    with zipfile.ZipFile(io.BytesIO(backup.content)) as zf:
+        assert "external-provider.json" not in zf.namelist()
+        for name in zf.namelist():
+            assert FAKE_KEY.encode() not in zf.read(name)
+    # Ganti model tanpa menempel ulang kunci: kunci lama dipertahankan.
+    resp = _save_gemini(model="gemini-model-lain", api_key="")
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["model"] == "gemini-model-lain"
+    assert resp.json()["key_installed"] is True
+    # Hapus -> benar-benar tidak terpasang lagi.
+    resp = client.delete("/api/settings/external-provider")
+    assert resp.json()["configured"] is False
+    assert external_provider.effective_config() is None
+
+
+def test_validation_plain_language():
+    resp = _save_gemini(api_key="")
+    assert resp.status_code == 422
+    assert "Kunci API" in resp.json()["detail"]
+    resp = _save_gemini(api_key="ada spasi di tengah")
+    assert resp.status_code == 422
+    assert "spasi" in resp.json()["detail"]
+    resp = client.put("/api/settings/external-provider", json={
+        "service": "custom", "base_url": "bukan-alamat",
+        "model": "model-x", "api_key": FAKE_KEY})
+    assert resp.status_code == 422
+    assert "Alamat" in resp.json()["detail"]
+    assert FAKE_KEY not in resp.text
+
+
+def test_environment_wins_over_settings_save():
+    assert _save_gemini().status_code == 200
+    old = (settings.external_base_url, settings.external_model,
+           settings.external_api_key)
+    try:
+        object.__setattr__(settings, "external_base_url",
+                           "https://contoh.invalid/v1")
+        object.__setattr__(settings, "external_model", "model-env")
+        object.__setattr__(settings, "external_api_key", "kunci-env-palsu")
+        status = client.get("/api/settings/external-provider").json()
+        assert status["source"] == "environment"
+        assert status["model"] == "model-env"
+        assert status["saved_in_settings"] is True
+        assert "kunci-env-palsu" not in str(status)
+    finally:
+        object.__setattr__(settings, "external_base_url", old[0])
+        object.__setattr__(settings, "external_model", old[1])
+        object.__setattr__(settings, "external_api_key", old[2])
+    status = client.get("/api/settings/external-provider").json()
+    assert status["source"] == "settings"
+
+
+def test_connection_mock_success_and_failures(monkeypatch):
+    calls = []
+    monkeypatch.setattr(providers.httpx, "AsyncClient",
+                        _fake_client_factory(calls))
+    resp = client.post("/api/settings/external-provider/test", json={
+        "service": "gemini", "base_url": "",
+        "model": external_provider.GEMINI_DEFAULT_MODEL,
+        "api_key": FAKE_KEY})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["ok"] is True
+    assert FAKE_KEY not in resp.text
+    assert calls[0]["url"].endswith("/chat/completions")
+    assert calls[0]["headers"]["Authorization"] == f"Bearer {FAKE_KEY}"
+
+    for status_code, code in ((401, "invalid_key"), (429, "quota"),
+                              (404, "model_not_found")):
+        monkeypatch.setattr(
+            providers.httpx, "AsyncClient",
+            _fake_client_factory([], status_code=status_code))
+        resp = client.post("/api/settings/external-provider/test", json={
+            "service": "gemini", "base_url": "", "model": "model-x",
+            "api_key": FAKE_KEY})
+        assert resp.json()["ok"] is False
+        assert resp.json()["code"] == code
+        assert FAKE_KEY not in resp.text
+
+    monkeypatch.setattr(
+        providers.httpx, "AsyncClient",
+        _fake_client_factory([], exc=httpx.ConnectError("contoh")))
+    resp = client.post("/api/settings/external-provider/test", json={
+        "service": "gemini", "base_url": "", "model": "model-x",
+        "api_key": FAKE_KEY})
+    assert resp.json()["code"] == "network"
+    assert FAKE_KEY not in resp.text
+
+
+def test_prefer_external_order_is_explicit(monkeypatch):
+    calls = []
+    monkeypatch.setattr(providers.httpx, "AsyncClient",
+                        _fake_client_factory(calls))
+
+    async def fake_ollama_status():
+        return {"provider": "ollama", "url": settings.ollama_url,
+                "available": True, "models": ["model-lokal"]}
+    monkeypatch.setattr(providers, "ollama_status", fake_ollama_status)
+
+    # Bawaan otomatis: Ollama lokal dulu.
+    assert _save_gemini(prefer_external=False).status_code == 200
+    _, provider, _ = asyncio.run(providers.generate("sistem", "halo"))
+    assert provider == "ollama"
+
+    # Pilihan eksplisit pengguna: layanan internet dulu.
+    assert _save_gemini(prefer_external=True).status_code == 200
+    text, provider, model = asyncio.run(providers.generate("sistem", "halo"))
+    assert provider == "openai-compatible"
+    assert model == external_provider.GEMINI_DEFAULT_MODEL
+    assert text == "ok dari layanan contoh"
+
+
+def test_doc_qa_never_uses_external_provider(monkeypatch):
+    calls = []
+    monkeypatch.setattr(providers.httpx, "AsyncClient",
+                        _fake_client_factory(calls))
+    assert _save_gemini(prefer_external=True).status_code == 200
+    extract = client.post("/api/doc-qa/extract", files={
+        "file": ("kedai.txt",
+                 "Kedai buka jam tujuh pagi setiap hari.".encode(),
+                 "text/plain")})
+    assert extract.status_code == 200, extract.text
+    chunks = extract.json()["chunks"]
+    ask = client.post("/api/doc-qa/ask", json={
+        "filename": "kedai.txt", "question": "jam berapa kedai buka?",
+        "chunks": chunks})
+    assert ask.status_code == 200, ask.text
+    # Tanpa Ollama nyata: potongan + prompt, bukan jawaban internet.
+    assert ask.json()["mode"] in ("no-model", "ollama")
+    external_calls = [c for c in calls if "generativelanguage" in c["url"]]
+    assert external_calls == []
+
+
+def test_non_admin_cannot_change_provider():
+    status = client.get("/api/auth/status").json()
+    if not status.get("auth_enabled"):
+        reg = client.post("/api/auth/register", json={
+            "username": "admin-ext", "password": "admin-kuat-sekali"})
+        assert reg.status_code == 200, reg.text
+        client.headers.update(
+            {"Authorization": f"Bearer {reg.json()['token']}"})
+    reg = client.post("/api/auth/register", json={
+        "username": "pengguna-ext", "password": "pengguna-kuat"})
+    if reg.status_code != 200:  # sudah ada dari jalan sebelumnya
+        reg = client.post("/api/auth/login", json={
+            "username": "pengguna-ext", "password": "pengguna-kuat"})
+    assert reg.status_code == 200, reg.text
+    assert reg.json()["user"]["role"] == "user"
+    user_headers = {"Authorization": f"Bearer {reg.json()['token']}"}
+    resp = client.put("/api/settings/external-provider", json={
+        "service": "gemini", "base_url": "", "model": "model-x",
+        "api_key": FAKE_KEY}, headers=user_headers)
+    assert resp.status_code == 403
+    assert "admin" in resp.json()["detail"].lower()
+    resp = client.delete("/api/settings/external-provider",
+                         headers=user_headers)
+    assert resp.status_code == 403
+    status = client.get("/api/settings/external-provider",
+                        headers=user_headers).json()
+    assert status["can_edit"] is False
+    assert FAKE_KEY not in str(status)

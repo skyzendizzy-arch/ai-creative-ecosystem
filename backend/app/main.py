@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import auth, background, bpm as bpm_module, clipper, db, docqa, exporters, guided, local_tools, media, musicgen, ocr, providers, smartcrop, speakers, transcription
+from . import auth, background, bpm as bpm_module, clipper, db, docqa, exporters, external_provider, guided, local_tools, media, musicgen, ocr, providers, smartcrop, speakers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -44,7 +44,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.50.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.51.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -211,6 +211,85 @@ def auth_logout(request: Request):
     return {"ok": True}
 
 
+# ---------------- optional internet AI provider (Settings) ----------------
+class ExternalProviderIn(BaseModel):
+    service: str = Field(default="gemini", max_length=40)
+    base_url: str = Field(default="", max_length=500)
+    model: str = Field(default="", max_length=200)
+    api_key: str = Field(default="", max_length=512)
+    prefer_external: bool = False
+
+
+def _require_provider_admin(request: Request) -> None:
+    """Changing/testing the internet provider key is owner work: when
+    multi-user accounts are active, only an admin may do it. With no
+    accounts (the usual single-user local setup) the person at the
+    machine is the owner."""
+    if auth.user_count() == 0:
+        return
+    token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    user = auth.user_for_token(token)
+    if not user or user.get("role") != "admin":
+        raise HTTPException(
+            403, "Hanya admin yang boleh mengubah layanan AI internet. "
+                 "Masuk sebagai admin dulu ya.")
+
+
+@app.get("/api/settings/external-provider")
+def external_provider_status(request: Request):
+    status = external_provider.public_status()
+    can_edit = True
+    if auth.user_count() > 0:
+        token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        user = auth.user_for_token(token)
+        can_edit = bool(user and user.get("role") == "admin")
+    return {**status, "can_edit": can_edit}
+
+
+@app.put("/api/settings/external-provider")
+def external_provider_save(body: ExternalProviderIn, request: Request):
+    _require_provider_admin(request)
+    try:
+        status = external_provider.save(
+            body.service, body.base_url, body.model, body.api_key,
+            prefer_external=body.prefer_external)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    return {**status, "can_edit": True}
+
+
+@app.delete("/api/settings/external-provider")
+def external_provider_delete(request: Request):
+    _require_provider_admin(request)
+    status = external_provider.delete_saved()
+    return {**status, "can_edit": True}
+
+
+@app.post("/api/settings/external-provider/test")
+async def external_provider_test(body: ExternalProviderIn, request: Request):
+    """One small real call. With a key in the body it tests what was
+    just typed (before saving); otherwise it tests the installed
+    configuration. The key is never echoed back."""
+    _require_provider_admin(request)
+    if body.api_key.strip() or body.model.strip() or body.base_url.strip():
+        try:
+            cfg = external_provider.validate(
+                body.service, body.base_url, body.model, body.api_key)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
+        if not cfg["api_key"]:
+            saved = external_provider.effective_config()
+            if saved and saved["api_key"]:
+                cfg["api_key"] = saved["api_key"]
+            else:
+                raise HTTPException(
+                    422, "Kunci API-nya belum diisi. Tempel kuncinya "
+                         "dulu, lalu tes lagi.")
+        cfg["prefer_external"] = body.prefer_external
+        return await providers.test_external(cfg)
+    return await providers.test_external()
+
+
 @app.get("/api/backup")
 def backup_export():
     """Download a ZIP backup of the local database (projects, workflows,
@@ -220,7 +299,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.50.0",
+            {"app": "ai-creative-ecosystem", "version": "5.51.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -370,12 +449,18 @@ async def readiness():
              if ffmpeg_ok else "Belum terpasang, jadi Media Lab belum bisa memproses file.",
              "" if ffmpeg_ok else
              "Pasang FFmpeg gratis dari ffmpeg.org, lalu nyalakan ulang mesin aplikasi."),
-        part("model", "Otak AI untuk menulis teks", model_ready,
+        part("model", "Otak AI untuk menulis teks",
+             model_ready or external["available"],
              f"Siap — model terpasang: {', '.join(ollama['models'][:3])}."
              if model_ready else
-             "Belum ada model, jadi tool teks menampilkan prompt siap pakai, bukan hasil karangan.",
-             "" if model_ready else
-             "Buka halaman Model AI — ada panduan 3 langkah dan rekomendasi sesuai RAM perangkatmu."),
+             (f"Siap lewat layanan internet opsional yang kamu pasang "
+              f"sendiri ({external.get('service_label') or 'layanan kompatibel'}"
+              f" · {', '.join(external['models'])}). Brief tool AI "
+              "terkirim ke layanan itu saat dipakai."
+              if external["available"] else
+              "Belum ada model, jadi tool teks menampilkan prompt siap pakai, bukan hasil karangan."),
+             "" if (model_ready or external["available"]) else
+             "Buka halaman Model AI — ada panduan 3 langkah dan rekomendasi sesuai RAM perangkatmu. Atau pasang kunci Gemini gratis di Pengaturan."),
         part("transcription", "Pembuat subtitle dari suara", bool(whisper["installed"]),
              "Siap mengubah ucapan jadi teks/subtitle di perangkatmu."
              if whisper["installed"] else "Bagian tambahannya belum terpasang.",

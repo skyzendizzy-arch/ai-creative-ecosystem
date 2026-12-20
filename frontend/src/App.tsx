@@ -8,11 +8,12 @@ import { Markdown } from './markdown';
 import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
 import { DocQaPage } from './docqa';
+import { ExternalProviderPanel } from './external-provider';
 import { activeKonteksku, activeKontekskuId, formatKonteksku,
   loadKonteksku, saveKonteksku, setActiveKontekskuId,
   type Konteks } from './konteksku';
 import { analyzeBrief, clarifyNeed, clarifyPanel, matchesAwam, suggestMediaOps,
-  suggestPageSections, suggestToolGroups, wantsDocQa, type ClarifyChoice,
+  suggestPageSections, suggestToolGroups, wantsDocQa, wantsExternalProvider, type ClarifyChoice,
   type MediaOpSuggestion, type NeedClarification, type PageKind,
   type PageSectionSuggestion, type ToolSuggestionGroup } from './awam';
 
@@ -25,7 +26,7 @@ type View =
   | { kind: 'dashboard' } | { kind: 'explore' } | { kind: 'studio'; id: string }
   | { kind: 'tool'; id: string } | { kind: 'skills' } | { kind: 'agents' }
   | { kind: 'projects' } | { kind: 'history' } | { kind: 'models' }
-  | { kind: 'media' } | { kind: 'settings' } | { kind: 'docs' }
+  | { kind: 'media' } | { kind: 'settings'; focusExternal?: boolean } | { kind: 'docs' }
   | { kind: 'docqa' }
   | { kind: 'shortvideo'; script?: string; title?: string; fromTool?: string };
 
@@ -308,11 +309,11 @@ export default function App() {
         {view.kind === 'agents' && <AgentsPage go={go} />}
         {view.kind === 'projects' && <ProjectsPage go={go} />}
         {view.kind === 'history' && <HistoryPage go={go} />}
-        {view.kind === 'models' && <ModelsPage />}
+        {view.kind === 'models' && <ModelsPage go={go} />}
         {view.kind === 'media' && <MediaPage />}
         {view.kind === 'shortvideo' && <ShortVideoPage goToTool={(id) => go({ kind: 'tool', id })} initialScript={view.script ?? ''} initialTitle={view.title ?? ''} fromToolName={view.fromTool ?? ''} />}
         {view.kind === 'docqa' && <DocQaPage />}
-        {view.kind === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
+        {view.kind === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} focusExternal={view.focusExternal} />}
         {view.kind === 'docs' && <DocsPage />}
       </main>
     </div>
@@ -412,6 +413,7 @@ function NeedFinder({ go }: { go: Go }) {
   const [groups, setGroups] = useState<ToolSuggestionGroup[] | null>(null);
   const [clarify, setClarify] = useState<NeedClarification | null>(null);
   const [docQa, setDocQa] = useState(false);
+  const [externalProvider, setExternalProvider] = useState(false);
   const examples = [
     'aku mau jualan di tiktok',
     'pengen bikin lagu buat ultah pacar',
@@ -425,6 +427,7 @@ function NeedFinder({ go }: { go: Go }) {
     setGroups(suggestToolGroups(text, ids));
     setClarify(clarifyNeed(text, ids));
     setDocQa(wantsDocQa(text));
+    setExternalProvider(wantsExternalProvider(text));
   };
   // Klik pilihan penjelas: kata pengguna yang sudah ada digabung
   // dengan kata pilihan itu, lalu saran dicarikan untuk gabungannya
@@ -436,6 +439,7 @@ function NeedFinder({ go }: { go: Go }) {
       new Set(tools.map((tool) => tool.id))));
     setClarify(null);
     setDocQa(wantsDocQa(combined));
+    setExternalProvider(wantsExternalProvider(combined));
   };
   return (
     <div className="panel need-finder">
@@ -508,7 +512,18 @@ function NeedFinder({ go }: { go: Go }) {
             <p>{L('Unggah PDF, Word, teks, atau Markdown milikmu, lalu tanyakan isinya — jawaban dari model lokal hanya berdasarkan potongan dokumenmu, sumbernya ditampilkan. Bawaan tidak disimpan; bisa kamu simpan di browser ini saja kalau mau.')}</p>
           </button>
         </div>)}
-      {groups !== null && groups.length === 0 && !clarify && !docQa && (
+      {externalProvider && (
+        <div className="tool-grid">
+          <button className="tool-card" onClick={() => go({ kind: 'settings', focusExternal: true })}>
+            <div className="tool-card-top">
+              <span className="studio-chip">⚙ {L('Pengaturan')}</span>
+              <span className="mode-badge llm">{L('Opsional')}</span>
+            </div>
+            <h3>{L('Model AI dari internet (opsional)')}</h3>
+            <p>{L('Pasang kunci Gemini gratis dari halaman Pengaturan — tempel kunci, tes koneksi, lalu tool AI bisa memakainya. Tidak wajib: Ollama lokal tetap pilihan paling privat.')}</p>
+          </button>
+        </div>)}
+      {groups !== null && groups.length === 0 && !clarify && !docQa && !externalProvider && (
         <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan mau membuat apa, atau klik salah satu contoh ini:')}</p>)}
     </div>
   );
@@ -2203,7 +2218,7 @@ interface ModelInfo {
   install_hint: string;
 }
 
-function ModelsPage() {
+function ModelsPage({ go }: { go: Go }) {
   const [info, setInfo] = useState<ModelInfo | null>(null);
   const [error, setError] = useState('');
   const [bench, setBench] = useState('');
@@ -2284,8 +2299,11 @@ function ModelsPage() {
             <details>
               <summary>{L('Untuk pengguna lanjut')}</summary>
               <p className="muted small">{L('Alamat Ollama: ')}<code>{info.ollama.url}</code>{L('. Provider eksternal (OpenAI-compatible) bersifat opsional dan tidak pernah menjadi syarat fungsi inti:')}{' '}{info.external.available ? `${L('aktif')} (${info.external.models.join(', ')})` : L('nonaktif')}
-                {' '}— {L(info.external.note)}{L(' Atur via environment variable ')}<code>ACE_EXTERNAL_BASE_URL</code>,
-                <code> ACE_EXTERNAL_MODEL</code>, <code>ACE_EXTERNAL_API_KEY</code>{L(' di mesin aplikasi.')}</p>
+                {' '}— {L(info.external.note)}</p>
+              <div className="actions">
+                <button className="btn" onClick={() => go({ kind: 'settings', focusExternal: true })}>
+                  {L('Pasang / ubah di Pengaturan')}</button>
+              </div>
             </details>
           </div>
           <h2 className="section-title">{L('Pilih ukuran model sesuai RAM perangkatmu')}</h2>
@@ -3304,13 +3322,20 @@ function MediaPage() {
   );
 }
 
-function SettingsPage({ theme, setTheme }: {
+function SettingsPage({ theme, setTheme, focusExternal }: {
   theme: 'dark' | 'light'; setTheme: (t: 'dark' | 'light') => void;
+  focusExternal?: boolean;
 }) {
   const [system, setSystem] = useState<Record<string, unknown> | null>(null);
   const [apiUrlInput, setApiUrlInput] = useState(
     () => localStorage.getItem('ace-api-url') ?? '');
   useEffect(() => { api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!focusExternal) return;
+    const el = document.getElementById('settings-external-provider');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => el?.focus(), 350);
+  }, [focusExternal]);
   const [recent, setRecent] = useState<Project[]>([]);
   useEffect(() => {
     api<{ projects: Project[] }>('/api/projects')
@@ -3328,6 +3353,7 @@ function SettingsPage({ theme, setTheme }: {
                   onClick={() => setTheme('light')}>{L('Mode terang')}</button>
         </div>
       </div>
+      <ExternalProviderPanel focused={focusExternal} />
       <div className="panel">
         <h3>{L('Mode web — alamat mesin aplikasi')}</h3>
         <p className="muted small">{L('Untuk pemakaian biasa di perangkat ini, kosongkan saja. Bagian ini hanya untuk pengguna lanjut yang membuka aplikasi dari alamat web dan menghubungkannya ke mesin aplikasi miliknya sendiri.')}</p>
@@ -3380,7 +3406,7 @@ function SettingsPage({ theme, setTheme }: {
             <li>{L('Folder data: ')}<code>{String(system.data_dir)}</code></li>
           </ul>
         ) : <p className="muted">{L('Mesin aplikasi belum menyala, jadi info perangkat belum bisa ditampilkan. Nyalakan lewat file mulai di folder proyek.')}</p>}
-        <p className="muted small">{L('Pengaturan lanjutan untuk pengguna teknis ada di README. Kunci rahasia layanan luar tidak pernah disimpan di halaman web ini.')}</p>
+        <p className="muted small">{L('Pengaturan lanjutan untuk pengguna teknis ada di README. Kunci layanan internet yang kamu pasang tersimpan hanya di folder data mesin ini, tidak pernah ditampilkan lagi di halaman web.')}</p>
       </div>
       <div className="panel">
         <h3>{L('Prinsip proyek')}</h3>

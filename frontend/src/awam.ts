@@ -2336,3 +2336,29 @@ export function wantsDocQa(sentence: string): boolean {
     .some((w) => wordHit(w, tokens));
   return docWord && askWord;
 }
+
+/* ---------- Pasang API Gemini dari kalimat bebas (v5.51.0) ----------
+ * "pasang api gemini", "pakai gemini", "use gemini": bukan tool
+ * katalog, jadi Beranda menyarankannya sebagai kartu menuju
+ * Pengaturan bagian "Model AI dari internet (opsional)". Aturan
+ * tetap (bukan AI); panel hanya mengarahkan, tidak memasang kunci
+ * apa pun sendiri. */
+const EXTERNAL_PROVIDER_PHRASES = [
+  'pasang api', 'pasang gemini', 'pakai gemini', 'pake gemini',
+  'gunakan gemini', 'tambah api', 'tambahkan api', 'api gemini',
+  'kunci api', 'api key', 'use gemini', 'add gemini',
+  'install gemini', 'set up gemini', 'setup gemini',
+  'connect gemini', 'add api key', 'use an api key',
+];
+
+export function wantsExternalProvider(sentence: string): boolean {
+  const tokens = casualTokens(sentence);
+  if (tokens.length === 0) return false;
+  const joined = ` ${tokens.join(' ')} `;
+  if (EXTERNAL_PROVIDER_PHRASES.some((p) => joined.includes(p))) return true;
+  const gemini = wordHit('gemini', tokens);
+  const act = ['pasang', 'pakai', 'pake', 'tambah', 'tambahkan',
+    'gunakan', 'coba', 'use', 'add', 'install', 'connect']
+    .some((w) => wordHit(w, tokens));
+  return gemini && act;
+}

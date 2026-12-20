@@ -44,8 +44,14 @@ palsu.
 - Jangan ekspos backend ke internet tanpa HTTPS dan tanpa membatasi
   CORS. Backend ini dirancang untuk satu pengguna (tanpa login);
   untuk multi-pengguna diperlukan autentikasi (roadmap).
-- API key provider eksternal (opsional) hanya lewat environment
-  variable server, tidak pernah masuk frontend.
+- API key provider eksternal (opsional) dipasang pengguna sendiri,
+  dari halaman Pengaturan (tersimpan di file folder data backend,
+  di luar database sehingga tidak ikut cadangan ZIP, tidak pernah
+  dikembalikan ke frontend) atau lewat environment variable server
+  (`ACE_EXTERNAL_*`, mengalahkan simpanan Pengaturan). Bila akun
+  multi-pengguna aktif, hanya admin yang boleh mengubahnya.
+  Simpanan Pengaturan tidak dienkripsi tambahan — lindungi folder
+  data seperti melindungi kuncinya.
 - Batasi ukuran unggahan via `ACE_MAX_UPLOAD_MB` sesuai kapasitas disk.
 
 ## Alamat web resmi (GitHub Pages)

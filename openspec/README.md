@@ -26,7 +26,7 @@ hilang di tengah jalan.
   ditambah/diubah/dihapus), `tasks.md` (daftar kerja + verifikasi),
   dan `design.md` bila perlu (keputusan teknis; opsional).
 
-Spec hidup saat ini (v5.50.0): paham-bahasa-pengguna,
+Spec hidup saat ini (v5.51.0): paham-bahasa-pengguna,
 panel-kalimat-bebas, tool-ai-skill-model-lokal, media-lab,
 video-pendek-seri, riwayat, workflow-terjadwal, belajar-dari-pola,
 konteksku, tanya-dokumenku.
@@ -85,7 +85,12 @@ Sky; bawaan tetap tidak disimpan); dan
 `2026-12-20-belajar-kendali-penuh/` (v5.50.0, delta singkat
 mengubah perilaku matikan/lupakan saran Belajar dari caramu
 menjadi bisa dinyalakan/ditampilkan lagi, atas mandat lanjut
-Sky).
+Sky); dan `2026-12-20-pasang-api-gemini-pengaturan/` (v5.51.0,
+delta wajib karena menyentuh kredensial + perilaku provider,
+disetujui Sky sebelum kode: pasang kunci Gemini/layanan
+kompatibel dari Pengaturan, kunci tidak bocor ke frontend/
+cadangan, environment mengalahkan simpanan, tes koneksi nyata,
+Tanya Dokumenku tetap lokal).
 
 ## Aturan menulis spec
 

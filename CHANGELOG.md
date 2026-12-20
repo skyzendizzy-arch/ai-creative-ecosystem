@@ -5,6 +5,50 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.51.0] - 2026-12-20
+
+### Added
+- **Pasang API Gemini dari halaman Pengaturan** (delta OpenSpec
+  wajib `pasang-api-gemini-pengaturan`, disetujui Sky sebelum
+  kode): bagian baru "Model AI dari internet (opsional)" (id/en)
+  dengan pilihan siap pakai Gemini (endpoint OpenAI-compatible
+  resmi Google terisi otomatis, tinggal tempel kunci gratis dari
+  Google AI Studio, nama model bisa diganti, bawaan
+  gemini-3.8-flash) dan "Layanan lain yang kompatibel" manual.
+  Tombol Tes koneksi benar-benar memanggil penyedia sekali dan
+  membedakan berhasil / kunci salah / kuota habis / model tidak
+  ditemukan / tidak ada internet dalam bahasa awam, tanpa
+  membocorkan kunci. Pilihan urutan pakai eksplisit: bawaan
+  otomatis Ollama lokal dulu, atau "layanan internet ini dulu"
+  untuk mencoba Gemini di tool AI. Kalimat bebas Beranda
+  "pasang api gemini" / "pakai gemini" (id/en) mengarahkan ke
+  bagian ini; halaman Model AI menampilkan status penyedia aktif
+  dan tombol menuju Pengaturan.
+- Keamanan kunci: tersimpan hanya di file folder data mesin lokal
+  di luar database (tidak ikut cadangan ZIP), tidak pernah
+  dikembalikan/ditampilkan lagi di halaman web (status hanya
+  "sudah terpasang ••••" + layanan/model), tidak masuk
+  log/riwayat/ekspor, hapus berkonfirmasi, hanya admin bila akun
+  multi-pengguna aktif. Environment `ACE_EXTERNAL_*` lama tetap
+  dihormati dan mengalahkan simpanan Pengaturan, dinyatakan di
+  UI. Batas jujur di UI/dokumen: kuota gratis terbatas, brief
+  terkirim ke penyedia saat layanan dipakai, simpanan kunci
+  tidak dienkripsi tambahan (siapa pun yang bisa membuka folder
+  data bisa membacanya), Tanya Dokumenku tetap tidak mengirim
+  potongan dokumen ke layanan internet. Katalog tetap 97 tools.
+
+### Verified
+- 126 tes backend (7 baru: simpan/status tersamar/cadangan tanpa
+  kunci, validasi bahasa awam, prioritas environment, tes
+  koneksi mock sukses/kunci salah/kuota/model/tidak ada
+  internet, urutan pakai eksplisit, Tanya Dokumenku tetap lokal,
+  non-admin ditolak) + build frontend bersih + 97 E2E Playwright
+  (baru: kalimat bebas Beranda -> Pengaturan, tempel kunci
+  contoh palsu -> simpan -> status tersamar tanpa kunci tampil
+  -> muat ulang -> HP 360px -> hapus berkonfirmasi -> English).
+  Tes tidak memakai kunci asli dan tidak memanggil Gemini
+  sungguhan (mock lokal).
+
 ## [5.50.0] - 2026-12-20
 
 ### Added

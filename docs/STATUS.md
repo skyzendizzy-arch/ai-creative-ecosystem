@@ -1,4 +1,4 @@
-# Status Proyek — v5.50.0 (2026-12-20)
+# Status Proyek — v5.51.0 (2026-12-20)
 
 AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
 97 tools · 6 studio · 97 AI Skills (92 dengan persona + metrik sukses) · Media Lab 87 operasi lokal ·
@@ -21,6 +21,20 @@ otomatis kembali ke Bahasa Indonesia. Label Media Lab dan tagline
 Beranda mulai dari kebutuhan, pintasan tools tersering, lanjutkan
 pekerjaan, contoh isian satu klik, Media Lab berpanduan 3 langkah +
 pencarian, bahasa awam di seluruh aplikasi. Prinsip: docs/PRINSIP_PRODUK.md.
+
+## Pasang API Gemini dari Pengaturan (v5.51.0)
+Provider internet opsional (Gemini siap pakai / layanan kompatibel
+lain) dipasang dari Pengaturan tanpa environment variable: tempel
+kunci, simpan, tes koneksi nyata, pilihan urutan pakai eksplisit
+(bawaan Ollama lokal dulu). Kunci hanya di file folder data mesin
+lokal di luar database (tidak ikut cadangan), tidak pernah
+dikembalikan ke frontend, hapus berkonfirmasi, admin-only bila
+auth aktif, environment lama mengalahkan simpanan Pengaturan.
+Batas jujur di UI: kuota gratis terbatas, brief terkirim ke
+penyedia saat dipakai, simpanan tidak dienkripsi tambahan,
+Tanya Dokumenku tetap lokal. Delta OpenSpec wajib
+`pasang-api-gemini-pengaturan` (disetujui Sky sebelum kode)
+di-archive; spec hidup tool-ai-skill-model-lokal diperbarui.
 
 ## Belajar dari caramu kendali penuh (v5.50.0)
 Saran yang dimatikan bisa dinyalakan lagi dari Beranda;
@@ -88,8 +102,8 @@ rilis mikro tidak wajib delta. Cara pakai: `openspec/README.md`.
 Dokumen internal Bahasa Indonesia; antarmuka tetap id/en.
 
 ## Kualitas
-119 tes backend + 96 tes E2E Playwright (termasuk audit 97 halaman
-tool) + build frontend bersih. Rilis v0.1.0–v5.50.0,
+126 tes backend + 97 tes E2E Playwright (termasuk audit 97 halaman
+tool) + build frontend bersih. Rilis v0.1.0–v5.51.0,
 zip tiap rilis, repo publik github.com/skyzendizzy-arch/ai-creative-ecosystem.
 
 ## Yang sengaja tidak dikerjakan (pilihan pemilik)

@@ -29,6 +29,28 @@ Tanpa Ollama pun aplikasi tetap berguna: 7 utilitas lokal dan seluruh
 Media Lab bekerja tanpa model. Tool AI akan menampilkan prompt siap
 pakai + panduan, bukan hasil palsu.
 
+### Opsional: mencoba Gemini dari Pengaturan
+
+Tidak wajib, dan Ollama lokal tetap pilihan paling privat. Kalau mau
+mencoba layanan AI internet (mis. Gemini):
+
+1. Ambil kunci gratis di https://aistudio.google.com/apikey (masuk
+   dengan akun Google, klik "Create API key"). Jangan kirim kuncimu
+   ke siapa pun.
+2. Di aplikasi, buka **Pengaturan → Model AI dari internet
+   (opsional)**, tempel kuncinya, klik **Simpan**.
+3. Klik **Tes koneksi**. Kalau berhasil, coba tool AI mana pun.
+   Pilih "Layanan internet ini dulu" di bagian itu bila mau tool AI
+   memakai Gemini sebelum Ollama lokal.
+
+Yang perlu diketahui apa adanya: kuota gratis Gemini ada batasnya;
+saat Gemini dipakai, brief yang kamu tulis terkirim ke Google.
+Kuncimu disimpan hanya di folder data mesin aplikasi di perangkatmu,
+tidak pernah ditampilkan lagi, dan tidak ikut file cadangan — tetapi
+simpanan itu tidak dienkripsi tambahan, jadi jaga perangkatmu.
+Tanya Dokumenku tetap tidak mengirim potongan dokumenmu ke layanan
+internet.
+
 ## 3. Alur kerja kreator (contoh)
 
 **Video pendek dari video panjang**
@@ -64,7 +86,11 @@ vokal/instrumental klasik untuk latihan/karaoke.
 Semua proyek, riwayat, dan file tersimpan lokal (SQLite + folder data).
 Tidak ada akun, tidak ada telemetri, tidak ada API berbayar wajib.
 Provider eksternal bersifat opsional dan hanya aktif bila Anda sendiri
-mengatur API key-nya di server.
+memasang API key-nya, dari halaman Pengaturan atau environment
+variable server. Kunci dari Pengaturan tersimpan hanya di folder
+data mesin lokal (di luar database, tidak ikut cadangan), tidak
+pernah dikembalikan ke halaman web, dan bisa dihapus kapan pun;
+simpanan itu tidak dienkripsi tambahan.
 
 ## 6. Masalah umum
 

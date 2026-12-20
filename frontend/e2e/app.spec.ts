@@ -3110,3 +3110,56 @@ test('tanya dokumenku: simpan opt-in di browser, lanjutkan, hapus, batas 3', asy
     () => document.documentElement.scrollWidth);
   expect(scrollWidth).toBeLessThanOrEqual(360);
 });
+
+test('pasang api gemini dari pengaturan tanpa kunci tampil', async ({ page }) => {
+  // Kalimat bebas Beranda mengarahkan ke Pengaturan bagian ini.
+  await page.goto('/');
+  await page.getByPlaceholder(/aku mau jualan di tiktok/)
+    .fill('pasang api gemini');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await page.getByRole('button',
+    { name: /Model AI dari internet \(opsional\)/ }).click();
+  await expect(page.getByRole('heading',
+    { name: 'Model AI dari internet (opsional)' })).toBeVisible();
+  await expect(page.getByText(/Tidak wajib/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Google AI Studio' }))
+    .toBeVisible();
+  // Tempel kunci contoh palsu -> simpan -> status tersamar, kunci
+  // tidak tampil di mana pun di halaman.
+  const keyField = page.getByPlaceholder(/Tempel kunci API di sini/);
+  await keyField.fill('kunci-contoh-palsu-e2e');
+  await page.getByRole('button', { name: /^Simpan$/ }).click();
+  await expect(page.getByText(/Tersimpan di mesin ini/)).toBeVisible();
+  await expect(page.getByText(/sudah terpasang/).first()).toBeVisible();
+  await expect(page.getByText(/kunci ••••/)).toBeVisible();
+  await expect(page.locator('body'))
+    .not.toContainText('kunci-contoh-palsu-e2e');
+  await expect(page.getByPlaceholder(/Sudah terpasang ••••/))
+    .toHaveValue('');
+  // Muat ulang: status tetap terpasang, kunci tetap tidak tampil.
+  await page.reload();
+  await page.getByRole('button', { name: /Pengaturan/ }).click();
+  await expect(page.getByText(/kunci ••••/)).toBeVisible();
+  await expect(page.locator('body'))
+    .not.toContainText('kunci-contoh-palsu-e2e');
+  // HP 360px tidak meluber.
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(
+    () => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // Hapus berkonfirmasi -> status hilang.
+  await page.getByRole('button',
+    { name: /Hapus kunci dari mesin ini/ }).click();
+  await expect(page.getByText(/tidak bisa dikembalikan/)).toBeVisible();
+  await page.getByRole('button', { name: /Ya, hapus kunci/ }).click();
+  await expect(page.getByText(/Kunci dihapus dari mesin ini/))
+    .toBeVisible();
+  await expect(page.getByText(/kunci ••••/)).toHaveCount(0);
+  // English: panel yang sama tampil berbahasa Inggris.
+  await page.locator('.sidebar-foot select').selectOption('en');
+  await page.getByRole('button', { name: /Settings/ }).click();
+  await expect(page.getByRole('heading',
+    { name: 'Internet AI model (optional)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Test connection/ }))
+    .toBeVisible();
+});
