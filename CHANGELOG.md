@@ -5,6 +5,19 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.59.0] - 2026-12-21
+
+### Changed
+- **Search bar Pastel Kaca (lokal, belum live)**: pill kaca ringkas
+  yang tidak lagi bersaing dengan judul/CTA, ikon pastel, shortcut
+  Ctrl K tidak mendominasi, tombol hapus pencarian, dropdown saran
+  kaca membulat berisi jalur cepat (saat kosong) atau sampai 6 tool
+  siap yang cocok dengan bahasa awam pengguna — klik atau
+  ArrowDown+Enter langsung membuka tool, Escape menutup, keadaan
+  kosong memberi contoh kata berikutnya. Placeholder HP tidak lagi
+  terpotong dan dropdown HP tidak meluber. Edisi publik tetap tidak
+  menyarankan tool media belum tersedia sebagai siap.
+
 ## [5.58.0] - 2026-12-21
 
 ### Changed

@@ -211,6 +211,8 @@ export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(
     () => savedThemePreset().mode);
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchActive, setSearchActive] = useState(-1);
   const [backend, setBackend] = useState<'checking' | 'online' | 'offline'>('checking');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [authState, setAuthState] = useState<'checking' | 'open' | 'locked'>('checking');
@@ -279,6 +281,36 @@ export default function App() {
       <span className="nav-label">{label}</span>
     </button>
   );
+
+  // Saran pencarian langsung: tool siap yang cocok dengan bahasa awam
+  // pengguna, diurutkan nama paling mirip dulu. Edisi publik tidak
+  // pernah menyarankan tool media yang belum tersedia sebagai siap.
+  const searchSuggestions = query.trim()
+    ? readyTools(tools, edition)
+        .filter((tool) => matchesAwam(query,
+          `${tool.name} ${tool.id} ${tool.studio} ${tool.description} ${tool.description_en ?? ''} ${tool.deliverable} ${tool.deliverable_en ?? ''}`))
+        .sort((a, b) => {
+          const q = query.trim().toLowerCase();
+          const rank = (tool: Tool) => tool.name.toLowerCase().startsWith(q)
+            ? 0 : tool.name.toLowerCase().includes(q) ? 1 : 2;
+          return rank(a) - rank(b);
+        })
+        .slice(0, 6)
+    : [];
+  const quickPaths: { label: string; icon: string; target: View }[] = [
+    { label: L('Paket Konten Produk'), icon: '✦', target: { kind: 'product-content' } },
+    ...(edition !== 'public'
+      ? [{ label: L('Buat video pendek'), icon: '▶', target: { kind: 'shortvideo' } as View }]
+      : []),
+    { label: L('Promosi & jualan'), icon: '↗', target: { kind: 'studio', id: 'affiliate' } },
+    { label: L('Konten & caption'), icon: '◎', target: { kind: 'studio', id: 'creator' } },
+    { label: L('Desain visual'), icon: '◇', target: { kind: 'studio', id: 'design' } },
+    { label: L('Musik & audio'), icon: '♪', target: { kind: 'studio', id: 'music' } },
+  ];
+  const openSuggestion = (tool: Tool) => {
+    setSearchOpen(false); setSearchActive(-1);
+    go({ kind: 'tool', id: tool.id });
+  };
 
   if (!editionReady) return (<>
     <LiveWallpaper />
@@ -366,18 +398,108 @@ export default function App() {
         <header className="topbar">
           <button className="icon-btn menu-btn" onClick={() => setSidebarOpen(!sidebarOpen)}
                   aria-label={L('Buka menu')}>☰</button>
-          <label className="search">
-            <span className="search-icon" aria-hidden="true">⌕</span>
-            <input id="ace-search" value={query}
-                   placeholder={edition === 'public'
-                     ? Lf('Cari hasil atau {0} tools siap…', readinessCounts.publicReady)
-                     : L('Cari hasil atau tool…')}
-                   aria-label={edition === 'public'
-                     ? Lf('Cari hasil atau {0} tools siap…', readinessCounts.publicReady)
-                     : L('Cari hasil atau tool…')}
-                   onChange={(e) => { setQuery(e.target.value); if (view.kind !== 'explore') go({ kind: 'explore' }); }} />
-            <kbd>Ctrl K</kbd>
-          </label>
+          <div className="search-wrap">
+            <label className={`search ${searchOpen ? 'open' : ''}`}>
+              <span className="search-icon" aria-hidden="true">⌕</span>
+              <input id="ace-search" value={query} role="combobox"
+                     aria-expanded={searchOpen}
+                     aria-controls="ace-search-list"
+                     aria-activedescendant={searchActive >= 0
+                       ? `ace-search-opt-${searchActive}` : undefined}
+                     autoComplete="off"
+                     placeholder={edition === 'public'
+                       ? Lf('Cari hasil atau {0} tools siap…', readinessCounts.publicReady)
+                       : L('Cari hasil atau tool…')}
+                     aria-label={edition === 'public'
+                       ? Lf('Cari hasil atau {0} tools siap…', readinessCounts.publicReady)
+                       : L('Cari hasil atau tool…')}
+                     onFocus={() => setSearchOpen(true)}
+                     onBlur={() => window.setTimeout(() => setSearchOpen(false), 140)}
+                     onKeyDown={(e) => {
+                       if (e.key === 'ArrowDown' && searchSuggestions.length) {
+                         e.preventDefault(); setSearchOpen(true);
+                         setSearchActive((i) => Math.min(i + 1, searchSuggestions.length - 1));
+                       } else if (e.key === 'ArrowUp' && searchSuggestions.length) {
+                         e.preventDefault();
+                         setSearchActive((i) => Math.max(i - 1, -1));
+                       } else if (e.key === 'Enter') {
+                         e.preventDefault();
+                         if (searchActive >= 0 && searchSuggestions[searchActive]) {
+                           openSuggestion(searchSuggestions[searchActive]);
+                         } else {
+                           setSearchOpen(false); go({ kind: 'explore' });
+                         }
+                       } else if (e.key === 'Escape') {
+                         setSearchOpen(false); setSearchActive(-1);
+                       }
+                     }}
+                     onChange={(e) => {
+                       setQuery(e.target.value); setSearchOpen(true); setSearchActive(-1);
+                       if (view.kind !== 'explore') go({ kind: 'explore' });
+                     }} />
+              {query
+                ? <button type="button" className="search-clear"
+                          aria-label={L('Hapus pencarian')}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setQuery(''); setSearchActive(-1);
+                            document.getElementById('ace-search')?.focus();
+                          }}>×</button>
+                : <kbd aria-hidden="true">Ctrl K</kbd>}
+            </label>
+            {searchOpen && (
+              <div className="search-dropdown" id="ace-search-list" role="listbox"
+                   aria-label={L('Saran pencarian')}>
+                {query.trim() === '' ? (
+                  <>
+                    <div className="search-dropdown-head">{L('Jalur cepat')}</div>
+                    <div className="search-quick">
+                      {quickPaths.map((path) => (
+                        <button key={path.label} type="button" role="option"
+                                aria-selected={false}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => { setSearchOpen(false); go(path.target); }}>
+                          <span aria-hidden="true">{path.icon}</span>{path.label}
+                        </button>))}
+                    </div>
+                    <p className="search-dropdown-note">
+                      {L('Atau ketik kebutuhanmu apa adanya, mis. “caption ig” atau “jualan tiktok”.')}
+                    </p>
+                  </>
+                ) : searchSuggestions.length === 0 ? (
+                  <p className="search-dropdown-note search-empty">
+                    {L('Tidak ada yang cocok. Coba kata yang lebih umum, misalnya “caption” atau “video”.')}
+                  </p>
+                ) : (
+                  <>
+                    {searchSuggestions.map((tool, i) => (
+                      <button key={tool.id} type="button" role="option"
+                              id={`ace-search-opt-${i}`}
+                              aria-selected={i === searchActive}
+                              className={`search-option ${i === searchActive ? 'active' : ''}`}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onMouseEnter={() => setSearchActive(i)}
+                              onClick={() => openSuggestion(tool)}>
+                        <span className="search-option-icon" aria-hidden="true"
+                              style={{ '--accent': studioOf(tool.studio)?.color } as React.CSSProperties}>
+                          {studioOf(tool.studio)?.icon}
+                        </span>
+                        <span className="search-option-copy">
+                          <strong>{tool.name}</strong>
+                          <span>{toolDeliverable(tool)}</span>
+                        </span>
+                        <span className="search-option-mode">{modeLabel(tool, edition)}</span>
+                      </button>))}
+                    <button type="button" className="search-all"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => { setSearchOpen(false); go({ kind: 'explore' }); }}>
+                      {Lf('Lihat semua hasil untuk “{0}” →', query.trim())}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
           <button className="icon-btn" aria-label={L('Ganti tema')}
                   title={L('Ganti tema')}
                   onClick={() => {

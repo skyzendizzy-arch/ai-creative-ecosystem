@@ -87,6 +87,23 @@ konten ditulis ulang oleh Muse, bukan salinan).
   pengukuran piksel di semua posisi aurora. Penilaian Sky atas
   keberanian/clean/live wallpaper menentukan arah berikutnya.
 
+## Status audit 2026-12-21 (v5.59.0 lokal, search bar)
+- Masukan Sky: UI v5.58.0 sudah pas; sisanya search bar.
+- Masalah lama: pill terlalu lebar/kosong di desktop dan bersaing
+  dengan judul, ikon kecil, placeholder terpotong di HP 360px,
+  tidak ada saran langsung sehingga pengguna selalu dilempar ke
+  katalog penuh.
+- Perbaikan: lebar maks 480px, ikon lingkaran pastel, fokus cincin
+  hitam + halo pastel, Ctrl K kecil, tombol hapus, dropdown kaca
+  membulat (jalur cepat saat kosong; maks 6 saran tool siap bahasa
+  awam; klik/ArrowDown+Enter membuka tool; Escape menutup; kosong
+  memberi contoh). HP: placeholder utuh, dropdown melebar dalam
+  viewport, mode badge disembunyikan agar nama tool terbaca.
+- Verifikasi: build bersih; E2E search-bar baru 4, katalog publik
+  4, Ctrl+K/kosong/bahasa awam 4, outcome-home 5 — semua lulus;
+  overflow 0 desktop/HP/gelap. Screenshot v5.59 sebelum/sesudah.
+- Batas: blur dropdown belum diuji HP kelas rendah nyata.
+
 ## Status audit 2026-12-21 (v5.58.0 lokal)
 - Referensi: lima gambar UI dari Sky. Prinsip yang diambil:
   panel kaca terang/pastel melayang di atas wallpaper lembut,

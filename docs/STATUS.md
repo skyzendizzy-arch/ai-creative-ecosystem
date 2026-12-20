@@ -1,4 +1,4 @@
-# Status Proyek — v5.58.0 lokal (2026-12-21)
+# Status Proyek — v5.59.0 lokal (2026-12-21)
 
 AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
 97 tools · 6 studio · 97 AI Skills (92 dengan persona + metrik sukses) · Media Lab 87 operasi lokal ·
@@ -7,12 +7,28 @@ disimpan; bisa disimpan opt-in di browser ini, maks 3) ·
 workflow + 4 runbook tim + antrean terjadwal · autentikasi opsional · installer desktop ·
 mode web statis · cadangan data · QR affiliate.
 Alamat web live terakhir: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
-(v5.56.0; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
+(v5.58.0; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
 fungsi AI dan pemrosesan media tetap lewat backend di perangkat
-pengguna; layanan publik tinggal pakai belum live). v5.58.0 di
+pengguna; layanan publik tinggal pakai belum live). v5.59.0 di
 bawah ini masih lokal, belum diunggah/deploy.
 
-## UI pastel kaca dari referensi Sky (v5.58.0 lokal, belum live)
+## Search bar Pastel Kaca (v5.59.0 lokal, belum live)
+
+Sky menilai UI v5.58.0 sudah pas dan menyebut search bar sebagai
+sisa yang perlu diperbaiki. Search bar lama terlalu lebar dan
+kosong di desktop sehingga bersaing dengan judul, placeholder
+terpotong di HP, dan mengetik langsung melempar ke katalog tanpa
+jalan pintas. Kini pill kaca ringkas (maks 480px desktop) dengan
+ikon dalam lingkaran pastel, shortcut Ctrl K kecil, tombol hapus
+saat ada teks, dan dropdown kaca membulat: jalur cepat saat
+kosong, sampai 6 saran tool siap yang memahami bahasa awam
+(klik/Enter langsung membuka tool), keadaan kosong yang memberi
+langkah berikutnya, dan tombol lihat semua hasil. Edisi publik
+tidak menyarankan media belum tersedia sebagai siap. HP 360px:
+placeholder utuh, dropdown melebar aman tanpa overflow, CTA
+utama tidak tergeser.
+
+## UI pastel kaca dari referensi Sky (v5.58.0, live)
 
 Lima gambar referensi Sky diterapkan sebagai prinsip desain,
 bukan salinan aset/teks/merek/layout: panel kaca terang/pastel
