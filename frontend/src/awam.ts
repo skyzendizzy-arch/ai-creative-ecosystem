@@ -2309,3 +2309,30 @@ export function clarifyPanel(
     && !isHelpSeeking(tokens)) return null;
   return { choices: spec.choices };
 }
+
+/* ---------- Tanya Dokumenku dari kalimat bebas (v5.47.0) ----------
+ * "tanya dokumenku", "chat sama pdfku", "ask my document": halaman
+ * Tanya Dokumenku bukan tool katalog, jadi Beranda menyarankannya
+ * sebagai kartu halaman tersendiri di samping saran tool. Aturan
+ * tetap (bukan AI); panel hanya mengarahkan. */
+const DOC_QA_PHRASES = [
+  'tanya dokumen', 'tanya dokumenku', 'tanya pdf', 'tanya pdfku',
+  'chat sama pdf', 'chat dengan pdf', 'chat sama dokumen',
+  'chat dengan dokumen', 'ngobrol sama dokumen', 'tanya isi dokumen',
+  'tanya isi pdf', 'jawab dari dokumen', 'jawab dari pdf',
+  'ask my document', 'ask my pdf', 'chat with my document',
+  'chat with my pdf', 'ask the document', 'ask the pdf',
+  'questions about my document', 'tanya file word', 'tanya docx',
+];
+
+export function wantsDocQa(sentence: string): boolean {
+  const tokens = casualTokens(sentence);
+  if (tokens.length === 0) return false;
+  const joined = ` ${tokens.join(' ')} `;
+  if (DOC_QA_PHRASES.some((p) => joined.includes(p))) return true;
+  const docWord = ['dokumenku', 'pdfku', 'dokumen', 'pdf', 'docx']
+    .some((w) => wordHit(w, tokens));
+  const askWord = ['tanya', 'bertanya', 'chat', 'ask', 'ngobrol']
+    .some((w) => wordHit(w, tokens));
+  return docWord && askWord;
+}

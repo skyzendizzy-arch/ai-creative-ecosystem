@@ -5,6 +5,45 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.47.0] - 2026-12-20
+
+### Added
+- **AI Engineering Hub versi ringan** (pola
+  patchy631/ai-engineering-hub, lisensi MIT; konsep saja, semua isi
+  tulisan sendiri — catatan di
+  `docs/BELAJAR_DARI_PROYEK_SERUPA.md` bagian 13, atas persetujuan
+  Sky 2026-12-20 09:47 WIB, ditulis dulu sebagai delta OpenSpec
+  `ai-engineering-hub-ringan`): halaman **Tanya Dokumenku** (menu
+  Lainnya + chip Beranda + kalimat bebas "tanya dokumenku"/"chat
+  sama pdfku", id/en) — unggah dokumen sendiri (PDF, Word .docx,
+  teks .txt, Markdown .md, maks 25 MB), teks diekstrak lokal dan
+  dipecah jadi potongan, lalu tanyakan isinya dalam alur 3 langkah.
+  Potongan relevan dicari skor kata kunci aturan tetap berlabel
+  bukan AI (tanpa database vektor/embedding/API baru); jawaban
+  disusun Ollama lokal hanya dari potongan itu dan sumbernya
+  (nama dokumen + halaman PDF + kutipan) selalu ditampilkan.
+  Tanpa model: potongan paling relevan + prompt siap pakai +
+  panduan Ollama, tanpa jawaban karangan. Jawaban tidak ada di
+  dokumen dinyatakan terus terang tidak ditemukan. Dokumen tidak
+  disimpan di mana pun (potongan hanya di memori sesi halaman;
+  pindah halaman/muat ulang = unggah lagi, dinyatakan di UI) dan
+  potongannya tidak pernah dikirim ke provider eksternal. Ini
+  halaman khusus, bukan tool katalog — katalog tetap 97 tools.
+  Batas jujur: pencarian mengenali kata, bukan makna; kualitas
+  jawaban bergantung model lokal; PDF hasil scan diarahkan ke OCR
+  Media Lab. Yang sengaja tidak diambil: tutorial API
+  berbayar/berkuota, fine-tuning, RAG enterprise/MCP berat,
+  database vektor, podcast dokumen (butuh TTS lokal).
+- Delta `ai-engineering-hub-ringan` di-archive dan spec hidup baru
+  `tanya-dokumenku` ditambah sesuai aturan OpenSpec ringan.
+
+### Verified
+- 117 tes backend + build frontend bersih + 94 E2E Playwright
+  (termasuk ekstraksi PDF/DOCX/TXT/MD, pencarian potongan relevan,
+  tanpa model → potongan + prompt, tidak ditemukan jujur, file
+  salah ditolak bahasa awam, alur unggah–tanya–sumber di UI,
+  kalimat bebas Beranda, HP 360px).
+
 ## [5.46.0] - 2026-12-20
 
 ### Added

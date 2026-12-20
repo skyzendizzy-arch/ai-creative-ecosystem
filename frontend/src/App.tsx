@@ -7,11 +7,12 @@ import {
 import { Markdown } from './markdown';
 import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, chipLabel, shortcutLabel, firstRunBanner, toolDescription, toolDeliverable } from './i18n';
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
+import { DocQaPage } from './docqa';
 import { activeKonteksku, activeKontekskuId, formatKonteksku,
   loadKonteksku, saveKonteksku, setActiveKontekskuId,
   type Konteks } from './konteksku';
 import { analyzeBrief, clarifyNeed, clarifyPanel, matchesAwam, suggestMediaOps,
-  suggestPageSections, suggestToolGroups, type ClarifyChoice,
+  suggestPageSections, suggestToolGroups, wantsDocQa, type ClarifyChoice,
   type MediaOpSuggestion, type NeedClarification, type PageKind,
   type PageSectionSuggestion, type ToolSuggestionGroup } from './awam';
 
@@ -25,6 +26,7 @@ type View =
   | { kind: 'tool'; id: string } | { kind: 'skills' } | { kind: 'agents' }
   | { kind: 'projects' } | { kind: 'history' } | { kind: 'models' }
   | { kind: 'media' } | { kind: 'settings' } | { kind: 'docs' }
+  | { kind: 'docqa' }
   | { kind: 'shortvideo'; script?: string; title?: string; fromTool?: string };
 
 const MODE_LABEL: Record<Tool['execution_mode'], string> = {
@@ -255,6 +257,7 @@ export default function App() {
           {navItem(t('instructions'), '❖', { kind: 'skills' }, view.kind === 'skills')}
           {navItem('Media Lab', '▣', { kind: 'media' }, view.kind === 'media')}
           {navItem(L('Video Pendek'), '▶', { kind: 'shortvideo' }, view.kind === 'shortvideo')}
+          {navItem(L('Tanya Dokumenku'), '📄', { kind: 'docqa' }, view.kind === 'docqa')}
           {navItem(t('projects'), '▤', { kind: 'projects' }, view.kind === 'projects')}
           {navItem(t('history'), '↺', { kind: 'history' }, view.kind === 'history')}
           {navItem(t('models'), '⬡', { kind: 'models' }, view.kind === 'models')}
@@ -308,6 +311,7 @@ export default function App() {
         {view.kind === 'models' && <ModelsPage />}
         {view.kind === 'media' && <MediaPage />}
         {view.kind === 'shortvideo' && <ShortVideoPage goToTool={(id) => go({ kind: 'tool', id })} initialScript={view.script ?? ''} initialTitle={view.title ?? ''} fromToolName={view.fromTool ?? ''} />}
+        {view.kind === 'docqa' && <DocQaPage />}
         {view.kind === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
         {view.kind === 'docs' && <DocsPage />}
       </main>
@@ -407,17 +411,20 @@ function NeedFinder({ go }: { go: Go }) {
   const [sentence, setSentence] = useState('');
   const [groups, setGroups] = useState<ToolSuggestionGroup[] | null>(null);
   const [clarify, setClarify] = useState<NeedClarification | null>(null);
+  const [docQa, setDocQa] = useState(false);
   const examples = [
     'aku mau jualan di tiktok',
     'pengen bikin lagu buat ultah pacar',
     'vidio panjangku mau dipotong jadi klip',
     'jualan tiktok lagu ultah',
+    'tanya dokumenku',
   ];
   const run = (text: string) => {
     setSentence(text);
     const ids = new Set(tools.map((tool) => tool.id));
     setGroups(suggestToolGroups(text, ids));
     setClarify(clarifyNeed(text, ids));
+    setDocQa(wantsDocQa(text));
   };
   // Klik pilihan penjelas: kata pengguna yang sudah ada digabung
   // dengan kata pilihan itu, lalu saran dicarikan untuk gabungannya
@@ -428,6 +435,7 @@ function NeedFinder({ go }: { go: Go }) {
     setGroups(suggestToolGroups(combined,
       new Set(tools.map((tool) => tool.id))));
     setClarify(null);
+    setDocQa(wantsDocQa(combined));
   };
   return (
     <div className="panel need-finder">
@@ -489,7 +497,18 @@ function NeedFinder({ go }: { go: Go }) {
             </div>))}
           <p className="muted small">{L('Saran ini dari aturan tetap yang mengenali kata penanda kebutuhanmu — bukan AI, dan tidak ada yang dikarang.')}</p>
         </>)}
-      {groups !== null && groups.length === 0 && !clarify && (
+      {docQa && (
+        <div className="tool-grid">
+          <button className="tool-card" onClick={() => go({ kind: 'docqa' })}>
+            <div className="tool-card-top">
+              <span className="studio-chip">📄 {L('Halaman khusus')}</span>
+              <span className="mode-badge llm">{L('Model AI lokal')}</span>
+            </div>
+            <h3>{L('Tanya Dokumenku')}</h3>
+            <p>{L('Unggah PDF, Word, teks, atau Markdown milikmu, lalu tanyakan isinya — jawaban dari model lokal hanya berdasarkan potongan dokumenmu, sumbernya ditampilkan. Dokumen tidak disimpan.')}</p>
+          </button>
+        </div>)}
+      {groups !== null && groups.length === 0 && !clarify && !docQa && (
         <p className="muted">{L('Belum terbaca maksudnya — coba ceritakan mau membuat apa, atau klik salah satu contoh ini:')}</p>)}
     </div>
   );
@@ -787,6 +806,7 @@ function Dashboard({ go }: { go: Go }) {
       <h2 className="section-title">{t('startNeed')}</h2>
       <div className="filters">
         <button className="chip" onClick={() => go({ kind: 'shortvideo' })}>{L('▶ Buat video pendek dari naskah & gambarku')}</button>
+        <button className="chip" onClick={() => go({ kind: 'docqa' })}>{L('📄 Tanya isi dokumenku (PDF/Word)')}</button>
         <button className="chip" onClick={() => go({ kind: 'studio', id: 'creator' })}>
           {chipLabel('content', '🎬 Buat konten & caption')}</button>
         <button className="chip" onClick={() => go({ kind: 'media' })}>

@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import auth, background, bpm as bpm_module, clipper, db, exporters, guided, local_tools, media, musicgen, ocr, providers, smartcrop, speakers, transcription
+from . import auth, background, bpm as bpm_module, clipper, db, docqa, exporters, guided, local_tools, media, musicgen, ocr, providers, smartcrop, speakers, transcription
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -44,7 +44,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.46.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.47.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -220,7 +220,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.46.0",
+            {"app": "ai-creative-ecosystem", "version": "5.47.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -1486,6 +1486,90 @@ async def media_pdf_text(file: UploadFile = File(...), summarize: bool = Form(Fa
         result["summary"] = local_tools.summarize(
             {"brief": full, "language": language})
     return result
+
+
+# ---------------- Tanya Dokumenku (v5.47.0) ----------------
+# Chat lokal dengan dokumen sendiri (pelajaran ringan AI Engineering
+# Hub, tulisan sendiri): ekstraksi + pencarian potongan aturan tetap
+# lokal, jawaban hanya dari Ollama lokal berdasarkan potongan itu.
+# Dokumen TIDAK disimpan ke disk/database; potongan hidup di memori
+# sesi halaman dan dikirim balik hanya saat bertanya. Potongan tidak
+# pernah dikirim ke provider eksternal.
+class DocQaAskIn(BaseModel):
+    filename: str = Field(default="dokumen", max_length=200)
+    question: str = Field(max_length=500)
+    chunks: list[dict] = Field(default_factory=list)
+    language: str = Field(default="", max_length=20)
+
+
+@app.post("/api/doc-qa/extract")
+async def doc_qa_extract(file: UploadFile = File(...)):
+    """Unggah dokumen (PDF/DOCX/TXT/MD) -> potongan teks siap ditanya."""
+    data = await file.read()
+    try:
+        result = docqa.extract_document(file.filename or "", data)
+    except docqa.DocQaError as exc:
+        raise HTTPException(422, str(exc))
+    result["method"] = ("ekstraksi dan pemecahan potongan lokal "
+                        "(aturan tetap, bukan AI)")
+    result["storage"] = ("Dokumen tidak disimpan di mesin aplikasi; "
+                         "potongannya hanya ada di sesi halaman ini.")
+    return result
+
+
+@app.post("/api/doc-qa/ask")
+async def doc_qa_ask(payload: DocQaAskIn):
+    """Tanya dokumen: cari potongan relevan, jawab dari Ollama lokal.
+
+    Tanpa model: potongan + prompt siap pakai (tidak mengarang).
+    Tidak ada potongan relevan: dinyatakan tidak ditemukan.
+    """
+    question = payload.question.strip()
+    if len(question) < 3:
+        raise HTTPException(
+            422, "Tulis dulu pertanyaanmu tentang dokumen ini ya.")
+    chunks = []
+    total_chars = 0
+    for raw in payload.chunks[:docqa.MAX_CHUNKS]:
+        if not isinstance(raw, dict):
+            continue
+        text = str(raw.get("text", ""))[:4000]
+        if not text.strip():
+            continue
+        total_chars += len(text)
+        if total_chars > docqa.MAX_CHARS:
+            break
+        page = raw.get("page")
+        chunks.append({"index": len(chunks), "text": text,
+                       "page": page if isinstance(page, int) and page > 0
+                       else None})
+    if not chunks:
+        raise HTTPException(
+            422, "Dokumennya belum terbaca. Unggah dulu dokumenmu "
+                 "(PDF, Word, teks, atau Markdown), lalu bertanya.")
+    filename = docqa.safe_filename(payload.filename)
+    sources = docqa.search_chunks(chunks, question)
+    if not sources:
+        return {"found": False, "answer": None, "sources": [],
+                "mode": "not-found",
+                "message": ("Jawabannya tidak ditemukan di dokumen ini. "
+                            "Coba bertanya memakai kata yang mirip isi "
+                            "dokumennya — pencarian potongannya mengenali "
+                            "kata, bukan makna.")}
+    system, user = docqa.build_prompt(filename, question, sources,
+                                      payload.language)
+    try:
+        # Ollama lokal saja: potongan dokumen pengguna tidak boleh
+        # pergi ke provider eksternal walaupun dikonfigurasi.
+        output, provider, model = await providers.generate(
+            system, user, provider="ollama")
+    except providers.ProviderUnavailable as exc:
+        return {"found": True, "answer": None, "sources": sources,
+                "mode": "no-model",
+                "rendered_prompt": {"system": system, "user": user},
+                "guidance": exc.message}
+    return {"found": True, "answer": output, "sources": sources,
+            "mode": "ollama", "provider": provider, "model": model}
 
 
 @app.post("/api/media/bpm")

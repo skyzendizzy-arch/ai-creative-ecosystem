@@ -383,6 +383,42 @@ utilitas rule-based selalu dilabeli bukan AI.
   HTML bebas dan katalog bloknya, serta remake video orang lain
   (hak pakai media harus jelas).
 
+## 13. patchy631/ai-engineering-hub (AI Engineering Hub)
+
+- **Lisensi:** MIT. Konsep saja dengan tulisan sendiri; tidak ada
+  kode, teks, atau notebook tutorial yang disalin.
+- **Konsep:** bukan aplikasi, melainkan koleksi 93+ proyek tutorial
+  yang bisa dijalankan, disusun tiga tingkat (Pemula 22, Menengah
+  48, Lanjut 23) plus roadmap belajar AI engineering: OCR lokal,
+  chat lokal, RAG sederhana sampai agentic, agent multi-langkah,
+  voice agent, MCP, perbandingan model, fine-tuning, NotebookLM
+  clone. Banyak yang lokal via Ollama, banyak juga yang memakai API
+  berbayar/berkuota (Gemini, Cohere, Groq, AssemblyAI, Firecrawl,
+  dll.). ±42 ribu bintang saat dipelajari (2026-12-20).
+- **Yang lebih unggul dari AI Engineering Hub:** "chat dengan
+  dokumenmu" versi lokal dan peta belajar bertingkatnya jelas;
+  tutorial RAG sederhananya membuktikan nilai bertanya ke dokumen
+  sendiri tanpa membaca semuanya.
+- **Yang lebih unggul dari kita:** satu produk utuh untuk pengguna
+  awam (bukan koleksi notebook untuk programmer), Rp0 tanpa API
+  wajib, bahasa awam id/en, dan kejujuran label/sumber.
+- **Yang diadopsi (v5.47.0, versi ringan, tulisan sendiri, atas
+  persetujuan Sky 2026-12-20 09:47 WIB):** halaman **Tanya
+  Dokumenku** — unggah PDF/DOCX/TXT/Markdown sendiri, teks
+  diekstrak lokal dan dipecah jadi potongan, potongan relevan
+  dicari skor kata kunci aturan tetap berlabel bukan AI (tanpa
+  database vektor/embedding), jawaban disusun Ollama lokal hanya
+  dari potongan itu dengan sumber selalu ditampilkan; tanpa model
+  tampil potongan + prompt siap pakai, tidak ditemukan dinyatakan
+  terus terang. Dokumen tidak disimpan (hanya memori sesi halaman)
+  dan potongannya tidak pernah dikirim ke provider eksternal.
+  Delta OpenSpec ringan `ai-engineering-hub-ringan` ditulis sesuai
+  persetujuan itu lalu di-archive ke spec hidup `tanya-dokumenku`.
+- **Yang sengaja tidak diadopsi:** tutorial API berbayar/berkuota,
+  fine-tuning dan model reasoning (GPU besar), RAG enterprise/MCP
+  infrastruktur berat, database vektor/embedding, dan podcast
+  dokumen ala NotebookLM (butuh TTS lokal yang belum ada).
+
 ---
 
 ## Ringkasan yang masuk ke v5.7.0

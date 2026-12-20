@@ -2880,3 +2880,59 @@ test('moving caption text styles: choice, preview, recipe round-trip', async ({ 
   await page.getByRole('button', { name: /Carikan bagiannya/ }).click();
   await expect(page.getByText(/gaya gerak caption/)).toBeVisible();
 });
+
+test('tanya dokumenku: unggah, tanya, sumber tampil, tidak ditemukan jujur', async ({ page }) => {
+  await page.goto('/');
+  // Kalimat bebas di Beranda mengarahkan ke halaman Tanya Dokumenku.
+  await page.getByPlaceholder(/aku mau jualan di tiktok/)
+    .fill('chat sama pdfku dong');
+  await page.getByRole('button', { name: /Carikan tool-nya/ }).click();
+  await expect(page.getByRole('button', { name: /Tanya Dokumenku/ }).last())
+    .toBeVisible();
+  await page.getByRole('button', { name: /Tanya Dokumenku/ }).last().click();
+  await expect(page.getByRole('heading', { name: /Tanya Dokumenku/ }))
+    .toBeVisible();
+  await expect(page.getByText(/tidak disimpan di mana pun/)).toBeVisible();
+  await expect(page.getByText(/aturan tetap kata kunci \(bukan AI\)/))
+    .toBeVisible();
+  // Unggah dokumen teks contoh.
+  const doc = [
+    'Kedai Kopiku buka setiap hari jam tujuh pagi sampai sepuluh malam.',
+    '',
+    'Menu andalan kami kopi susu gula aren seharga delapan belas ribu rupiah.',
+    '',
+    'Alamat kedai di Jalan Kenanga nomor 12, dekat kampus dan stasiun.',
+  ].join('\n');
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'kedai.txt', mimeType: 'text/plain', buffer: Buffer.from(doc),
+  });
+  await expect(page.getByText(/siap ditanya/)).toBeVisible();
+  // Tanya yang ada di dokumen: sumber potongan tampil apa adanya.
+  await page.getByPlaceholder(/apa poin penting dokumen ini/)
+    .fill('jam berapa kedai buka?');
+  await page.getByRole('button', { name: /^Tanya$/ }).click();
+  await expect(page.getByText(/Jawaban dan sumbernya/)).toBeVisible();
+  await expect(page.getByText(/Sumber dari dokumenmu/)).toBeVisible();
+  await expect(page.getByText(/jam tujuh pagi/).first()).toBeVisible();
+  // Tanpa model: prompt siap pakai, bukan jawaban karangan.
+  // Dengan model: jawaban model + catatan sumber. Keduanya jujur.
+  await expect(page.locator('body')).toContainText(
+    /Belum ada model AI lokal|Dijawab model lokal/);
+  // Pertanyaan di luar isi dokumen: dinyatakan tidak ditemukan.
+  await page.getByPlaceholder(/apa poin penting dokumen ini/)
+    .fill('siapa presiden pertama Indonesia?');
+  await page.getByRole('button', { name: /^Tanya$/ }).click();
+  await expect(page.getByText(/Tidak ditemukan di dokumen ini/))
+    .toBeVisible();
+  // File salah ditolak bahasa awam.
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'jahat.exe', mimeType: 'application/octet-stream',
+    buffer: Buffer.from('MZ bukan dokumen'),
+  });
+  await expect(page.getByText(/belum didukung/)).toBeVisible();
+  // HP 360px tidak meluber ke samping.
+  await page.setViewportSize({ width: 360, height: 740 });
+  const scrollWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(360);
+});

@@ -26,10 +26,10 @@ hilang di tengah jalan.
   ditambah/diubah/dihapus), `tasks.md` (daftar kerja + verifikasi),
   dan `design.md` bila perlu (keputusan teknis; opsional).
 
-Spec hidup saat ini (v5.45.0): paham-bahasa-pengguna,
+Spec hidup saat ini (v5.47.0): paham-bahasa-pengguna,
 panel-kalimat-bebas, tool-ai-skill-model-lokal, media-lab,
 video-pendek-seri, riwayat, workflow-terjadwal, belajar-dari-pola,
-konteksku.
+konteksku, tanya-dokumenku.
 
 ## Kapan delta wajib, kapan tidak
 
@@ -74,7 +74,8 @@ Contoh archive yang sudah ada:
 contoh retrospektif, bukan proposal yang mendahului kode; dan
 `changes/archive/2026-12-20-fabric-ringan/` — delta pertama yang
 benar-benar mendahului kode (disetujui Sky 2026-12-20, rilis
-v5.45.0).
+v5.45.0); `2026-12-20-hyperframes-ringan/` (v5.46.0); dan
+`2026-12-20-ai-engineering-hub-ringan/` (v5.47.0).
 
 ## Aturan menulis spec
 
