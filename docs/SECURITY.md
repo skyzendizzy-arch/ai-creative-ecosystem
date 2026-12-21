@@ -7,7 +7,7 @@ kerentanan, dan tanggung jawab pengguna. Arsitektur lengkap ada di
 ## 1. Prinsip
 
 1. **Dua edisi, dibedakan jujur.** Edisi lokal (yang berjalan hari ini,
-   live v5.59.0; v5.62.0 lokal belum diunggah) bersifat local-first:
+   live v5.62.1; v5.63.0 lokal belum diunggah) bersifat local-first:
    aplikasi di komputer pengguna, inferensi model lokal (Ollama) atau
    API pilihan pengguna sendiri, data di SQLite lokal, dan proyek tidak
    mengoperasikan server yang menerima konten pengguna. Edisi publik
@@ -92,10 +92,10 @@ instruksi yang mencoba membelokkan perilaku model.
   lokal mati agar kunci tidak terkirim ke hosting web statis.
 - Endpoint API tidak pernah mengembalikan nilai kunci (status hanya
   "sudah terpasang"), dan info provider/sistem diredaksi untuk
-  non-admin (v5.62.0 lokal).
+  non-admin (v5.62.0, live).
 - Memakai ulang kunci tersimpan ke tujuan/base URL baru butuh
   konfirmasi eksplisit, dan provider non-loopback wajib HTTPS
-  (v5.62.0 lokal).
+  (v5.62.0, live).
 - Jika API key terlanjur terekspos (mis. ter-commit), segera cabut dan
   ganti key tersebut di penyedia; menghapusnya dari riwayat Git saja tidak
   cukup.
@@ -115,7 +115,7 @@ instruksi yang mencoba membelokkan perilaku model.
 ### 3.5 Jaringan dan Deployment
 
 - **Edisi lokal** adalah bawaan: backend melayani mesin pengguna
-  sendiri. Autentikasi multi-pengguna opsional sudah ada; v5.62.0 lokal
+  sendiri. Autentikasi multi-pengguna opsional sudah ada; v5.62.0 (live)
   memperketat pemakaian bersama (tindakan global khusus admin, isolasi
   pemilik saat akun aktif, pemeriksaan Host/Origin/CSRF, registrasi
   lokal tertutup setelah akun pertama kecuali
@@ -178,8 +178,8 @@ instruksi yang mencoba membelokkan perilaku model.
 
 ## 5. Versi yang Didukung
 
-Perbaikan keamanan diberikan untuk rilis terbaru: **v5.62.x lokal**
-(belum diunggah) dan **v5.59.0 yang live**. Versi lama tidak didukung;
+Perbaikan keamanan diberikan untuk rilis terbaru: **v5.63.0 lokal**
+(belum diunggah) dan **v5.62.1 yang live**. Versi lama tidak didukung;
 perbarui ke rilis terbaru sebelum melaporkan kerentanan yang mungkin
 sudah diperbaiki.
 

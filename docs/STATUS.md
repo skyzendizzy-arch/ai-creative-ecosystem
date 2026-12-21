@@ -1,4 +1,4 @@
-# Status Proyek — v5.62.1 lokal, live v5.62.0 (2026-12-21)
+# Status Proyek — v5.63.0 lokal, live v5.62.1 (2026-12-21)
 
 AI Creative Ecosystem: platform AI kreatif open-source. Edisi lokal yang
 berjalan hari ini local-first/Rp0 tanpa API berbayar wajib; target final
@@ -16,20 +16,36 @@ disimpan; bisa disimpan opt-in di browser ini, maks 3) ·
 workflow + 4 runbook tim + antrean terjadwal · autentikasi opsional · installer desktop ·
 mode web statis · cadangan data · QR affiliate.
 Alamat web live terakhir: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
-(v5.62.0; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
+(v5.62.1; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
 fungsi AI dan pemrosesan media tetap lewat backend di perangkat
-pengguna; layanan publik tinggal pakai belum live). v5.62.1 di bawah
+pengguna; layanan publik tinggal pakai belum live). v5.63.0 di bawah
 ini masih lokal, belum diunggah/deploy.
 
-## Kartu Contoh hasil diluruskan (v5.62.1 lokal, belum live)
+## Paket perbaikan audit malam (v5.63.0 lokal, belum live)
+
+Dari `docs/AUDIT_KESELURUHAN_2026-12-21-MALAM.md` dan bukti uji
+mandiri Sky: Ollama `think:false`+`num_predict` (retry Ollama lama)
+dan tanda menunggu waktu berjalan di Paket; preflight FFmpeg/ffprobe
+Clipper sebelum unduh + panel kesiapan media id/en di Video &
+Clipper; `pasang-media.bat` sekali klik resmi di root repo dan
+`mulai.bat` menyembuhkan diri (tanpa caret literal, cek paket media
+tiap jalan, backend lama port 8000 dinyalakan ulang, browser setelah
+frontend siap); gerbang klaim Paket (hook diperiksa, harga tertulis
+kata/testimoni tertangkap, disclosure kosong kritis, siap/posting
+tertahan bila kritis). Verifikasi lokal: backend relevan 56 passed,
+E2E Clipper+Paket 13 passed, build bersih, screenshot desktop/HP
+360px overflow 0. Batas: batch Windows belum diuji klik-dua-kali di
+mesin Sky; unggahan menunggu persetujuan Sky.
+
+## Kartu Contoh hasil diluruskan (v5.62.1, live)
 
 Atas pilihan Sky saat uji mandiri v5.62.0, rotasi 1 derajat pada
 kartu Contoh hasil Paket Konten Produk (`.pc-phone`) dihapus supaya
 tampil lurus. Tanpa fitur/tool/dependency baru. Verifikasi lokal:
 build frontend bersih (peringatan chunk lama), 3 E2E Paket Konten
 Produk lulus, screenshot desktop tema gelap kartu lurus
-(`transform: none`), overflow horizontal 0. Live tetap v5.62.0;
-Sky tidak perlu memasang ulang di tengah uji mandirinya.
+(`transform: none`), overflow horizontal 0. Diunggah atas
+persetujuan Sky; aplikasi lokal yang diuji Sky saat itu v5.62.0.
 
 ## Perbaikan audit keseluruhan (v5.62.0, live)
 
@@ -359,7 +375,7 @@ tetapi suite E2E penuh merah (sekitar 106/126 berjalan, 84 lulus,
 Pemulihan E2E + gerbang CI lokal adalah isi v5.62.0 lokal dan terverifikasi:
 backend penuh 169 passed, E2E penuh 131 passed, subset kritis terintegrasi
 25 passed, build bersih (peringatan chunk lama), HP 360px overflow 0.
-Live v5.59.0; v5.60.0–v5.62.0 lokal belum diunggah. Repo publik
+Live v5.62.1; v5.63.0 lokal belum diunggah. Repo publik
 github.com/skyzendizzy-arch/ai-creative-ecosystem.
 
 ## Yang sengaja tidak dikerjakan (pilihan pemilik)

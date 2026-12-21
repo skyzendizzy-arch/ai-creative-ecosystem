@@ -41,6 +41,17 @@ interface UrlClipJob {
   expires_at: string;
 }
 
+// Kesiapan media dari /api/readiness: parts[] dengan key
+// 'ffmpeg'/'transcription', masing-masing ready + detail + next_step.
+// Teks yang ditampilkan ditulis ulang bahasa awam id/en di halaman ini
+// (next_step backend menyebut pasang-media.bat yang sama), supaya
+// pengguna tidak pernah diarahkan ke perintah terminal.
+interface ReadinessPart {
+  key: string; name?: string; ready: boolean;
+  detail?: string; next_step?: string;
+}
+interface Readiness { parts: ReadinessPart[] }
+
 const BREAKDOWN_LABELS: Record<string, string> = {
   hook: 'Hook pembuka',
   completeness: 'Kelengkapan gagasan',
@@ -118,11 +129,30 @@ export function UrlClipperPage({ edition, goProduct, goShortVideo, goMedia }: {
   const [captions, setCaptions] = useState(true);
   const [previews, setPreviews] = useState<Record<number, MediaResult>>({});
   const [stage, setStage] = useState('');
+  // null = masih memeriksa; 'unknown' = mesin tidak menjawab/bentuk
+  // jawaban tidak dikenal, jadi kesiapan tidak dikarang.
+  const [readiness, setReadiness] = useState<ReadinessPart[] | 'unknown' | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [renderElapsed, setRenderElapsed] = useState(0);
   const analyzeTokenRef = useRef(0);
   const previewsRef = useRef<Record<number, MediaResult>>({});
   previewsRef.current = previews;
+
+  // Periksa kesiapan media sebelum pengguna mengunduh apa pun:
+  // FFmpeg belum siap = Analisis ditahan; transkripsi belum siap =
+  // tetap boleh analisis, dinilai tanpa transkrip. Edisi publik
+  // fail-closed: tidak memeriksa dan tidak menampilkan form.
+  useEffect(() => {
+    if (edition === 'public') return;
+    let alive = true;
+    api<Readiness>('/api/readiness')
+      .then((data) => {
+        if (!alive) return;
+        setReadiness(Array.isArray(data?.parts) ? data.parts : 'unknown');
+      })
+      .catch(() => { if (alive) setReadiness('unknown'); });
+    return () => { alive = false; };
+  }, [edition]);
 
   useEffect(() => () => {
     analyzeTokenRef.current += 1;
@@ -250,6 +280,13 @@ export function UrlClipperPage({ edition, goProduct, goShortVideo, goMedia }: {
     }
   };
 
+  const readinessParts = Array.isArray(readiness) ? readiness : [];
+  const ffmpegPart = readinessParts.find((part) => part.key === 'ffmpeg');
+  const transcriptionPart = readinessParts.find(
+    (part) => part.key === 'transcription');
+  const ffmpegReady = ffmpegPart?.ready === true;
+  const transcriptionReady = transcriptionPart?.ready === true;
+
   return (
     <section className="url-clipper-page">
       <span className="page-eyebrow">{L('Video & Clipper')}</span>
@@ -257,6 +294,55 @@ export function UrlClipperPage({ edition, goProduct, goShortVideo, goMedia }: {
       <p className="muted url-clipper-lead">
         {L('Tempel tautan file video langsung yang kamu berhak pakai. Aplikasi membacanya di perangkat ini, mencari bagian 15–60 detik yang paling berpotensi, lalu membantumu merender klip vertikal 9:16.')}
       </p>
+
+      <div className="panel media-readiness" id="media-readiness"
+           aria-label={L('Kesiapan media di komputer ini')}>
+        <h3>{L('Kesiapan media di komputer ini')}</h3>
+        {readiness === null && (
+          <p className="muted" role="status" aria-live="polite">
+            {L('Memeriksa kesiapan media…')}
+          </p>
+        )}
+        {readiness === 'unknown' && (
+          <div className="banner warn" role="alert">
+            <strong>{L('Kesiapan media belum bisa diperiksa.')}</strong>{' '}
+            {L('Mesin aplikasi belum menjawab, jadi kami belum tahu FFmpeg siap atau belum. Tombol Analisis kami tahan dulu supaya video tidak terunduh percuma. Nyalakan ulang aplikasi, lalu buka halaman ini lagi.')}
+          </div>
+        )}
+        {Array.isArray(readiness) && (
+          <div className="media-readiness-rows">
+            <div className={`media-readiness-row ${ffmpegReady ? 'ready' : 'not-ready'}`}>
+              <span aria-hidden="true">{ffmpegReady ? '✅' : '⬜'}</span>
+              <div>
+                <strong>{ffmpegReady ? L('FFmpeg siap') : L('FFmpeg belum siap')}</strong>
+                <p className="muted small">
+                  {ffmpegReady
+                    ? L('Mesin video (FFmpeg) siap dipakai untuk menganalisis dan merender klip.')
+                    : L('Mesin video (FFmpeg) belum terpasang, jadi tombol Analisis belum bisa dipakai. Klik dua kali pasang-media.bat di folder aplikasi, tunggu sampai selesai, lalu nyalakan ulang aplikasi. Tidak perlu restart komputer.')}
+                </p>
+              </div>
+              <span className={`mode-badge ${ffmpegReady ? 'local' : 'media'}`}>
+                {ffmpegReady ? L('siap') : L('belum')}
+              </span>
+            </div>
+            <div className={`media-readiness-row ${transcriptionReady ? 'ready' : 'not-ready'}`}>
+              <span aria-hidden="true">{transcriptionReady ? '✅' : '⬜'}</span>
+              <div>
+                <strong>{transcriptionReady
+                  ? L('Transkripsi siap') : L('Transkripsi belum siap')}</strong>
+                <p className="muted small">
+                  {transcriptionReady
+                    ? L('Ucapan di video bisa ditranskrip di komputer ini, jadi isi ucapan ikut dinilai.')
+                    : L('Transkripsi ucapan belum terpasang. Kamu tetap bisa menganalisis: klip dinilai tanpa transkrip, dari jeda hening, adegan, dan durasi — isi ucapan belum dinilai. Untuk memasangnya, klik dua kali pasang-media.bat di folder aplikasi, lalu nyalakan ulang aplikasi.')}
+                </p>
+              </div>
+              <span className={`mode-badge ${transcriptionReady ? 'local' : 'media'}`}>
+                {transcriptionReady ? L('siap') : L('belum')}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="panel url-clipper-form">
         <h3>{L('1. Tempel tautan video')}</h3>
@@ -268,7 +354,8 @@ export function UrlClipperPage({ edition, goProduct, goShortVideo, goMedia }: {
             aria-label={L('Tautan file video langsung')}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && url.trim() && rights && !busy) analyze();
+              if (e.key === 'Enter' && url.trim() && rights && !busy
+                  && ffmpegReady) analyze();
             }} />
         </label>
         <p className="muted small">
@@ -289,7 +376,8 @@ export function UrlClipperPage({ edition, goProduct, goShortVideo, goMedia }: {
             </select>
           </label>
           <button className="btn primary url-clipper-primary"
-                  disabled={busy || !url.trim() || !rights}
+                  disabled={busy || !url.trim() || !rights || !ffmpegReady}
+                  aria-describedby={ffmpegReady ? undefined : 'media-readiness'}
                   onClick={analyze}>
             {busy ? L('Sedang menganalisis…') : L('Analisis video')}
           </button>

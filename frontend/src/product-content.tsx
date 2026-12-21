@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from './api';
+import { api, ApiError } from './api';
 import { currentLang } from './i18n';
 import type { Edition } from './catalog-readiness';
 
@@ -60,6 +60,16 @@ function manualPackage(english: boolean): ProductPackageData {
 
 type Stage = 'product' | 'hook' | 'package';
 
+function formatElapsed(seconds: number): string {
+  const total = Math.max(Math.floor(seconds), 0);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** Isi persis yang terakhir diperiksa pemeriksa klaim (hook + paket). */
+function claimSnapshot(hook: string, data: ProductPackageData | null): string {
+  return data ? JSON.stringify({ hook, package: data }) : '';
+}
+
 export function ProductContentPage({ edition, onExit }: {
   edition: Edition; onExit: () => void;
 }) {
@@ -84,6 +94,8 @@ export function ProductContentPage({ edition, onExit }: {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [checkedSnapshot, setCheckedSnapshot] = useState('');
+  const [modelElapsed, setModelElapsed] = useState(0);
   const [consent, setConsent] = useState(
     () => localStorage.getItem('ace-product-validation-consent') === 'yes');
   const [stage, setStage] = useState<Stage>('product');
@@ -101,6 +113,19 @@ export function ProductContentPage({ edition, onExit }: {
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  // Tanda menunggu jujur saat model bekerja (hook/paket): waktu
+  // berjalan nyata, tanpa persen palsu. Model lokal bisa butuh
+  // beberapa menit; pengguna harus tahu ini bukan macet.
+  const modelBusy = busy === 'hooks' || busy === 'package';
+  useEffect(() => {
+    if (!modelBusy) return;
+    const started = Date.now();
+    setModelElapsed(0);
+    const timer = window.setInterval(
+      () => setModelElapsed((Date.now() - started) / 1000), 1000);
+    return () => window.clearInterval(timer);
+  }, [modelBusy]);
 
   const recordEvent = useCallback(async (
     eventType: string, packageId?: string, durationSeconds?: number,
@@ -121,8 +146,22 @@ export function ProductContentPage({ edition, onExit }: {
   }, [consent, load, savedPackage?.id]);
 
   const fail = (caught: unknown) => {
-    setError(caught instanceof Error ? caught.message
-      : tr('Ada yang belum beres. Coba lagi ya.', 'Something went wrong. Please try again.'));
+    // Error backend (mis. 422 gerbang klaim) ditampilkan apa adanya
+    // dalam bahasa awam dari mesin aplikasi, tidak diganti generik.
+    let message = caught instanceof Error ? caught.message
+      : tr('Ada yang belum beres. Coba lagi ya.', 'Something went wrong. Please try again.');
+    if (caught instanceof ApiError && caught.detail
+        && typeof caught.detail === 'object') {
+      const detail = caught.detail as { message?: unknown; detail?: unknown };
+      if (typeof detail.message === 'string') message = detail.message;
+      else if (typeof detail.detail === 'string') message = detail.detail;
+    }
+    setError(message);
+    // Pengguna mungkin sedang di tombol bawah; bawa pesan ke layar.
+    window.setTimeout(() => {
+      document.querySelector('.pc-alert.error')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
   };
 
   const chooseProduct = (product: ProductProfile) => {
@@ -134,14 +173,14 @@ export function ProductContentPage({ edition, onExit }: {
       platform: product.platform, tone: product.tone,
     });
     setHooks([]); setAngle(''); setHook('');
-    setPackageData(null); setClaimReport(null); setSavedPackage(null);
+    setPackageData(null); setClaimReport(null); setCheckedSnapshot(''); setSavedPackage(null);
     setPrompt(''); setNotice(''); setError(''); setStage('product');
     startedAt.current = Date.now();
   };
 
   const newProduct = () => {
     setProductId(''); setForm(emptyProduct); setHooks([]); setAngle(''); setHook('');
-    setPackageData(null); setClaimReport(null); setSavedPackage(null);
+    setPackageData(null); setClaimReport(null); setCheckedSnapshot(''); setSavedPackage(null);
     setPrompt(''); setNotice(''); setError(''); setStage('product');
     startedAt.current = Date.now();
     window.scrollTo({ top: 0 });
@@ -227,6 +266,7 @@ export function ProductContentPage({ edition, onExit }: {
       setStage('package');
       window.scrollTo({ top: 0 });
       setClaimReport(result.claim_report);
+      setCheckedSnapshot(claimSnapshot(hook, result.package));
       setSavedPackage(null);
       setSource(result.ok ? 'ai' : 'manual');
       setProvider(result.provider ?? '');
@@ -238,7 +278,7 @@ export function ProductContentPage({ edition, onExit }: {
 
   const startManualPackage = () => {
     setPackageData(manualPackage(english));
-    setClaimReport(null);
+    setClaimReport(null); setCheckedSnapshot('');
     setSavedPackage(null);
     setSource('manual'); setProvider(''); setModel(''); setStage('package');
     window.scrollTo({ top: 0 });
@@ -253,9 +293,10 @@ export function ProductContentPage({ edition, onExit }: {
     try {
       const report = await api<ClaimReport>('/api/product-content/claim-check', {
         method: 'POST',
-        body: JSON.stringify({ product_id: productId, package: packageData, language }),
+        body: JSON.stringify({ product_id: productId, hook, package: packageData, language }),
       });
       setClaimReport(report);
+      setCheckedSnapshot(claimSnapshot(hook, packageData));
       setNotice(report.critical_count
         ? tr('Ada klaim penting yang perlu diperbaiki sebelum posting.',
              'Important claims need fixing before posting.')
@@ -284,6 +325,7 @@ export function ProductContentPage({ edition, onExit }: {
       const firstSave = !savedPackage;
       setSavedPackage(saved);
       setClaimReport(saved.claim_report);
+      setCheckedSnapshot(claimSnapshot(hook, packageData));
       await load();
       setNotice(status === 'posted'
         ? tr('Ditandai sudah diposting. Kerja bagus!', 'Marked as posted. Nice work!')
@@ -334,6 +376,7 @@ export function ProductContentPage({ edition, onExit }: {
     setProductId(saved.product_id);
     setAngle(saved.angle); setHook(saved.hook);
     setPackageData(saved.package); setClaimReport(saved.claim_report);
+    setCheckedSnapshot(claimSnapshot(saved.hook, saved.package));
     setSavedPackage(saved); setSource(saved.source);
     setProvider(saved.provider); setModel(saved.model);
     startedAt.current = Date.now(); setStage('package');
@@ -347,7 +390,7 @@ export function ProductContentPage({ edition, onExit }: {
     try {
       await api(`/api/product-content/products/${productId}`, { method: 'DELETE' });
       setProductId(''); setForm(emptyProduct); setHooks([]);
-      setPackageData(null); setSavedPackage(null); setClaimReport(null); setStage('product');
+      setPackageData(null); setSavedPackage(null); setClaimReport(null); setCheckedSnapshot(''); setStage('product');
       await load();
       setNotice(tr('Produk dan paketnya dihapus.', 'Product and its packages deleted.'));
     } catch (caught) { fail(caught); }
@@ -393,6 +436,45 @@ export function ProductContentPage({ edition, onExit }: {
   const claimTone = !claimReport ? 'neutral'
     : claimReport.critical_count ? 'critical'
     : claimReport.warning_count ? 'warning' : 'ok';
+
+  // Gerbang klaim: Tandai siap posting/Sudah kuposting hanya terbuka
+  // bila isi persis ini sudah diperiksa, tidak ada temuan kritis, dan
+  // disclosure affiliate tidak kosong. Simpan draf tetap selalu boleh.
+  // Backend menegakkan aturan yang sama (422) sebagai pengaman kedua.
+  const disclosureEmpty = !packageData?.disclosure.trim();
+  const claimsStale = !claimReport
+    || checkedSnapshot !== claimSnapshot(hook, packageData);
+  const gateReasons: string[] = [];
+  if (claimReport && claimReport.critical_count > 0) {
+    gateReasons.push(tr(
+      `Ada ${claimReport.critical_count} klaim kritis yang perlu diperbaiki dulu.`,
+      `${claimReport.critical_count} critical claim(s) need fixing first.`));
+  }
+  if (packageData && disclosureEmpty) {
+    gateReasons.push(tr(
+      'Disclosure affiliate masih kosong — isi dulu supaya pembaca tahu ada tautan affiliate.',
+      'The affiliate disclosure is still empty — fill it in so readers know there is an affiliate link.'));
+  }
+  if (packageData && claimsStale) {
+    gateReasons.push(claimReport
+      ? tr('Isi berubah sejak pemeriksaan klaim terakhir — tekan Periksa klaim lagi.',
+           'The content changed since the last claim check — press Check claims again.')
+      : tr('Klaim belum diperiksa — tekan Periksa klaim dulu.',
+           'Claims have not been checked yet — press Check claims first.'));
+  }
+  const postingBlocked = gateReasons.length > 0;
+
+  const waitingBanner = modelBusy ? (
+    <div className="pc-waiting" role="status" aria-live="polite">
+      <strong>{busy === 'hooks'
+        ? tr('Model sedang membuat pilihan hook…', 'The model is creating hook options…')
+        : tr('Model sedang membuat paketmu…', 'The model is creating your package…')}</strong>{' '}
+      {tr(`Sudah berjalan ${formatElapsed(modelElapsed)}.`,
+          `Running for ${formatElapsed(modelElapsed)}.`)} {' '}
+      {tr('Model lokal di komputer biasa bisa butuh beberapa menit — ini bukan macet. Jangan tutup halaman ini sampai selesai.',
+          'A local model on an ordinary computer can take several minutes — this is not stuck. Do not close this page until it finishes.')}
+    </div>
+  ) : null;
 
   return (
     <section className="pc-page">
@@ -499,6 +581,7 @@ export function ProductContentPage({ edition, onExit }: {
                 : tr('Buat 3 pilihan hook', 'Create 3 hook options')}
               <span aria-hidden="true">→</span>
             </button>
+            {waitingBanner}
             <div className="pc-start-links">
               <button className="pc-text-btn" onClick={fillExample}>
                 {tr('Pakai contoh', 'Use an example')}
@@ -656,6 +739,7 @@ export function ProductContentPage({ edition, onExit }: {
               {tr('Isi manual saja', 'Fill it manually')}
             </button>
           </div>
+          {waitingBanner}
         </div>
       )}
 
@@ -788,6 +872,17 @@ export function ProductContentPage({ edition, onExit }: {
             </aside>
           </div>
 
+          {postingBlocked && (
+            <div className="pc-gate-note" id="pc-claim-gate" role="status">
+              <strong>{tr('Belum bisa ditandai siap posting.',
+                          'Cannot be marked ready to post yet.')}</strong>
+              <ul>
+                {gateReasons.map((reason) => <li key={reason}>{reason}</li>)}
+              </ul>
+              <span>{tr('Kamu tetap bisa menyalin paket atau menyimpannya sebagai draf.',
+                        'You can still copy the package or save it as a draft.')}</span>
+            </div>
+          )}
           <div className="pc-final-actions">
             <button className="pc-primary" onClick={() => copyText(packageAsText(), tr('Seluruh paket', 'Whole package'))}>
               {tr('Salin paket', 'Copy package')}
@@ -795,12 +890,16 @@ export function ProductContentPage({ edition, onExit }: {
             <button className="btn" disabled={busy === 'save-package'} onClick={() => savePackage('draft')}>
               {tr('Simpan', 'Save')}
             </button>
-            <button className="btn" disabled={busy === 'save-package'} onClick={() => savePackage('posted')}>
+            <button className="btn" disabled={busy === 'save-package' || postingBlocked}
+                    aria-describedby={postingBlocked ? 'pc-claim-gate' : undefined}
+                    onClick={() => savePackage('posted')}>
               {tr('Sudah kuposting', 'I posted it')}
             </button>
           </div>
           <div className="pc-final-links">
-            <button className="pc-text-btn" disabled={busy === 'save-package'} onClick={() => savePackage('ready')}>
+            <button className="pc-text-btn" disabled={busy === 'save-package' || postingBlocked}
+                    aria-describedby={postingBlocked ? 'pc-claim-gate' : undefined}
+                    onClick={() => savePackage('ready')}>
               {tr('Tandai siap posting', 'Mark ready to post')}
             </button>
             <button className="pc-text-btn" disabled={busy === 'hooks'} onClick={() => generateHooks(true)}>
@@ -810,6 +909,7 @@ export function ProductContentPage({ edition, onExit }: {
               {tr('Produk lain', 'Another product')}
             </button>
           </div>
+          {waitingBanner}
           {savedPackage?.status === 'posted' && (
             <p className="muted pc-posted-note">
               {tr('Status: sudah diposting', 'Status: posted')}

@@ -3539,7 +3539,7 @@ function MediaPage() {
         <p className="muted">{L('Speech-to-text sepenuhnya di perangkat Anda via faster-whisper.')}{whisper
             ? whisper.installed
               ? Lf(' Model aktif: {0} (terunduh sekali, lalu offline).', whisper.model)
-              : L(' Bagian transkripsi belum terpasang di mesin aplikasi. Untuk memasangnya, buka folder proyek lalu jalankan perintah: pip install -r requirements-media.txt (panduan lengkap ada di README).')
+              : L(' Bagian transkripsi belum terpasang di mesin aplikasi. Untuk memasangnya, klik dua kali pasang-media.bat di folder aplikasi, tunggu sampai selesai, lalu nyalakan ulang aplikasi. Tidak perlu restart komputer.')
             : ''}</p>
         <label className="field"><span>{L('Bahasa ucapan')}</span>
           <select value={language} onChange={(e) => setLanguage(e.target.value)}>

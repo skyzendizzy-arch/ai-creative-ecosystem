@@ -38,7 +38,36 @@ const job = {
   }],
 };
 
+function readinessBody(ffmpegReady: boolean, transcriptionReady: boolean) {
+  return {
+    ram_gb: 8, disk_free_gb: 50,
+    ready_count: Number(ffmpegReady) + Number(transcriptionReady),
+    total_count: 2,
+    parts: [
+      {
+        key: 'ffmpeg', name: 'FFmpeg', ready: ffmpegReady,
+        detail: ffmpegReady ? 'FFmpeg terdeteksi.' : 'FFmpeg belum terdeteksi.',
+        next_step: ffmpegReady ? ''
+          : 'Klik dua kali pasang-media.bat di folder aplikasi, lalu nyalakan ulang aplikasi.',
+      },
+      {
+        key: 'transcription', name: 'Transkripsi', ready: transcriptionReady,
+        detail: transcriptionReady
+          ? 'Transkripsi lokal siap.' : 'Transkripsi lokal belum terpasang.',
+        next_step: transcriptionReady ? ''
+          : 'Klik dua kali pasang-media.bat di folder aplikasi, lalu nyalakan ulang aplikasi.',
+      },
+    ],
+  };
+}
+
 test.beforeEach(async ({ page }) => {
+  await page.route('**/api/readiness', async (route) => {
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify(readinessBody(true, true)),
+    });
+  });
   await page.route('**/api/media/url-clipper/analyze', async (route) => {
     const body = route.request().postDataJSON() as { url: string };
     if (body.url.includes('youtube.com')) {
@@ -100,6 +129,15 @@ test('home video path opens URL clipper and ranked result renders', async ({ pag
   await page.goto('/');
   await page.getByRole('button', { name: /Video & Clipper/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Clipper dari URL' })).toBeVisible();
+  // Status kesiapan media bahasa awam tampil sebelum form/tombol.
+  await expect(page.getByText('Kesiapan media di komputer ini')).toBeVisible();
+  await expect(page.getByText('FFmpeg siap', { exact: true })).toBeVisible();
+  await expect(page.getByText('Transkripsi siap', { exact: true })).toBeVisible();
+  const readinessBox = await page.locator('.media-readiness').boundingBox();
+  const formBoxEarly = await page.locator('.url-clipper-form').boundingBox();
+  expect(readinessBox).not.toBeNull();
+  expect(formBoxEarly).not.toBeNull();
+  expect(readinessBox!.y).toBeLessThan(formBoxEarly!.y);
   await expect(page.getByText('Pembuat video kita sendiri')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Video generatif AI dari teks' })).toBeVisible();
   await expect(page.getByText(/bukan video generatif AI dari teks/)).toBeVisible();
@@ -159,6 +197,45 @@ test('platform link is rejected honestly and upload alternative stays visible', 
   await expect(page.getByRole('button', { name: 'Unggah file saja' })).toBeVisible();
 });
 
+test('FFmpeg belum siap: Analisis nonaktif + arahan pasang-media.bat', async ({ page }) => {
+  await page.route('**/api/readiness', async (route) => {
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify(readinessBody(false, true)),
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video & Clipper/ }).first().click();
+  await expect(page.getByText('FFmpeg belum siap', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Klik dua kali pasang-media\.bat di folder aplikasi/)).toBeVisible();
+  await expect(page.getByText(/nyalakan ulang aplikasi\. Tidak perlu restart komputer/)).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('pip install');
+  await expect(page.locator('body')).not.toContainText('ffmpeg.org');
+  await page.getByLabel('Tautan file video langsung')
+    .fill('https://media.example/video-saya.mp4');
+  await page.getByLabel(/Video ini milik saya/).check();
+  await expect(page.getByRole('button', { name: 'Analisis video' })).toBeDisabled();
+});
+
+test('transkripsi belum siap: tetap boleh analisis tanpa transkrip', async ({ page }) => {
+  await page.route('**/api/readiness', async (route) => {
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify(readinessBody(true, false)),
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Video & Clipper/ }).first().click();
+  await expect(page.getByText('FFmpeg siap', { exact: true })).toBeVisible();
+  await expect(page.getByText('Transkripsi belum siap', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Kamu tetap bisa menganalisis: klip dinilai tanpa transkrip/)).toBeVisible();
+  await expect(page.getByText(/isi ucapan belum dinilai/)).toBeVisible();
+  await page.getByLabel('Tautan file video langsung')
+    .fill('https://media.example/video-saya.mp4');
+  await page.getByLabel(/Video ini milik saya/).check();
+  await expect(page.getByRole('button', { name: 'Analisis video' })).toBeEnabled();
+});
+
 test('URL clipper fits phone width and English mode', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/');
@@ -166,8 +243,60 @@ test('URL clipper fits phone width and English mode', async ({ page }) => {
   await page.reload();
   await page.getByRole('button', { name: /Video & Clipper/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Clipper from URL' })).toBeVisible();
+  await expect(page.getByText('Media readiness on this computer')).toBeVisible();
+  await expect(page.getByText('FFmpeg is ready', { exact: true })).toBeVisible();
+  await expect(page.getByText('Transcription is ready', { exact: true })).toBeVisible();
   await expect(page.getByText('Our own video maker')).toBeVisible();
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBe(0);
+});
+
+test('edisi publik fail-closed: tanpa form dan tanpa cek kesiapan', async ({ page }) => {
+  let readinessCalls = 0;
+  await page.route('**/api/**', async (route) => {
+    const url = new URL(route.request().url());
+    const json = (body: unknown) => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+    if (url.pathname === '/api/readiness') {
+      readinessCalls += 1;
+      return json(readinessBody(true, true));
+    }
+    if (url.pathname === '/api/auth/status') {
+      return json({
+        auth_enabled: true, edition: 'public',
+        usage: {
+          requests_used: 0, requests_limit: 10, requests_remaining: 10,
+          units_used: 0, units_limit: 10000, units_remaining: 10000,
+        },
+        user: { id: 'u1', username: 'sky', role: 'user' },
+      });
+    }
+    if (url.pathname === '/api/health') {
+      return json({ ok: true, edition: 'public', version: '5.62.1' });
+    }
+    if (url.pathname === '/api/projects') return json({ projects: [] });
+    if (url.pathname === '/api/executions') {
+      return json({ executions: [], total: 0, matched: 0, studio_counts: {} });
+    }
+    if (url.pathname === '/api/skills') return json({ skills: [] });
+    if (url.pathname === '/api/workflows') return json({ workflows: [] });
+    if (url.pathname === '/api/schedules') return json({ schedules: [] });
+    return json({});
+  });
+  await page.goto('/');
+  await expect(page.getByText('Edisi publik · AI terpusat')).toBeVisible();
+  // Clipper tidak ditawarkan di navigasi/pencarian publik, jadi tidak
+  // ada form, tombol analisis, panel kesiapan, atau cek kesiapan.
+  await expect(page.getByRole('button', { name: 'Clipper dari URL' })).toHaveCount(0);
+  const search = page.getByPlaceholder(/Cari hasil atau/);
+  await search.click();
+  await search.fill('Clipper dari URL');
+  await expect(page.getByRole('option', { name: /Clipper dari URL/ })).toHaveCount(0);
+  await expect(page.getByLabel('Tautan file video langsung')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Analisis video' })).toHaveCount(0);
+  await expect(page.locator('.media-readiness')).toHaveCount(0);
+  expect(readinessCalls).toBe(0);
 });

@@ -146,6 +146,7 @@ def test_timing_fallback_never_invents_transcript():
 
 def test_job_owner_isolation_render_and_delete(tmp_path, monkeypatch):
     db.init_db()
+    monkeypatch.setattr(media, "ffmpeg_available", lambda: True)
     source = tmp_path / "source.mp4"
     source.write_bytes(b"fake-video")
 
@@ -308,6 +309,7 @@ def test_start_job_real_stage_polling_and_render_only_ready(
         tmp_path, monkeypatch):
     import threading
     db.init_db()
+    monkeypatch.setattr(media, "ffmpeg_available", lambda: True)
     source = tmp_path / "async-source.mp4"
     release = threading.Event()
 
@@ -366,6 +368,7 @@ def test_start_job_real_stage_polling_and_render_only_ready(
 def test_start_job_failure_is_stored_and_temp_file_cleaned(
         tmp_path, monkeypatch):
     db.init_db()
+    monkeypatch.setattr(media, "ffmpeg_available", lambda: True)
     partial = tmp_path / "partial.mp4"
     partial.write_bytes(b"setengah")
 
@@ -403,3 +406,97 @@ def test_start_job_failure_is_stored_and_temp_file_cleaned(
     assert failed["error_code"] == "duration_limit"
     assert not source.exists()
     assert url_clipper.delete_job(job["id"], owner_id="owner-gagal")["ok"]
+
+
+def test_ffmpeg_preflight_rejects_before_any_download(monkeypatch):
+    db.init_db()
+    monkeypatch.setattr(media, "ffmpeg_available", lambda: False)
+    downloads = []
+    monkeypatch.setattr(
+        url_clipper, "download_direct_video",
+        lambda url: downloads.append(url))
+    with db.connect() as conn:
+        jobs_before = conn.execute(
+            "SELECT COUNT(*) AS total FROM url_clip_jobs").fetchone()["total"]
+    for start in (url_clipper.start_job, url_clipper.create_job):
+        with pytest.raises(url_clipper.UrlClipperError) as exc:
+            start("https://media.example/video.mp4", True, "id",
+                  owner_id="owner-preflight")
+        assert exc.value.code == "ffmpeg_missing"
+        assert exc.value.status_code == 503
+        assert "pasang-media.bat" in str(exc.value)
+        assert "belum diunduh" in str(exc.value)
+    # Tidak ada unduhan dan tidak ada job yang dibuat.
+    assert downloads == []
+    with db.connect() as conn:
+        jobs_after = conn.execute(
+            "SELECT COUNT(*) AS total FROM url_clip_jobs").fetchone()["total"]
+    assert jobs_after == jobs_before
+
+
+def test_missing_whisper_does_not_block_clipper(tmp_path, monkeypatch):
+    db.init_db()
+    monkeypatch.setattr(media, "ffmpeg_available", lambda: True)
+    source = tmp_path / "tanpa-whisper.mp4"
+    source.write_bytes(b"fake-video")
+    monkeypatch.setattr(
+        url_clipper, "download_direct_video",
+        lambda url: (source, {
+            "source_host": "media.example",
+            "source_name": "tanpa-whisper.mp4",
+            "size_bytes": source.stat().st_size,
+            "content_type": "video/mp4", "redirects": 0,
+        }))
+    monkeypatch.setattr(media, "probe", lambda path: {
+        "format": "mp4", "duration_seconds": 90.0,
+        "streams": [{"type": "video", "codec": "h264"}],
+    })
+    monkeypatch.setattr(media, "detect_silence", lambda path: [])
+    monkeypatch.setattr(media, "detect_scenes", lambda path: [])
+
+    def no_whisper(path, language=""):
+        raise transcription.TranscriptionUnavailable(
+            "faster-whisper belum terpasang.")
+
+    monkeypatch.setattr(transcription, "transcribe", no_whisper)
+    job = url_clipper.create_job(
+        "https://media.example/tanpa-whisper.mp4", True, "id",
+        owner_id="owner-tanpa-whisper")
+    assert job["status"] == "ready"
+    assert job["transcript_status"] == "unavailable"
+    assert job["method"] == "timing-rule-based-no-transcript"
+    assert job["suggestions"]
+    assert url_clipper.delete_job(
+        job["id"], owner_id="owner-tanpa-whisper")["ok"]
+
+
+def test_readiness_media_next_steps_use_one_click_installer(monkeypatch):
+    import asyncio
+
+    from app import main
+
+    monkeypatch.setattr(main.media, "ffmpeg_available", lambda: False)
+    for module in (main.transcription, main.background, main.ocr,
+                   main.smartcrop):
+        monkeypatch.setattr(module, "status",
+                            lambda: {"installed": False})
+    monkeypatch.setattr(main.auth, "user_count", lambda: 0)
+
+    async def no_ollama():
+        return {"available": False, "models": []}
+
+    monkeypatch.setattr(main.providers, "ollama_status", no_ollama)
+    body = asyncio.run(main.readiness(None))
+    parts = {part["key"]: part for part in body["parts"]}
+    for key in ("ffmpeg", "transcription", "background", "ocr", "face"):
+        part = parts[key]
+        # Status kesiapan terbaca frontend sebelum tombol Analisis.
+        assert part["ready"] is False, key
+        step = part["next_step"]
+        assert "pasang-media.bat" in step, key
+        assert "Klik dua kali" in step or "klik dua kali" in step, key
+        assert "folder aplikasi" in step, key
+        assert "nyalakan ulang aplikasi" in step, key
+        assert "tidak perlu direstart" in step, key
+        assert "pip" not in step.lower(), key
+        assert "ffmpeg.org" not in step, key

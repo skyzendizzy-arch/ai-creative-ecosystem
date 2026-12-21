@@ -61,6 +61,121 @@ def test_claim_checker_allows_user_supplied_price_and_facts():
     assert report["critical_count"] == 0
 
 
+def _claim_package(caption="", disclosure="Disclosure affiliate.", **extra):
+    package = {
+        "script_scenes": [], "caption": caption, "cta": "Klik tautan",
+        "hashtags": [], "disclosure": disclosure,
+    }
+    package.update(extra)
+    return package
+
+
+def test_claim_checker_catches_word_prices_id_and_en():
+    product = {
+        "name": "Serum", "facts": "Botol kaca, dipakai malam hari.",
+        "experience": "", "price": "",
+    }
+    for caption in (
+            "Harganya cuma lima puluh ribu aja",
+            "Cuma seratus ribu, buruan",
+            "Harga dua juta untuk paket ini",
+            "Only fifty thousand dollars",
+            "Harganya lima puluh rupiah",
+            "Diskon lima puluh persen hari ini"):
+        report = product_content.check_claims(
+            product, _claim_package(caption))
+        kinds = {item["kind"] for item in report["findings"]
+                 if item["severity"] == "critical"}
+        assert "number" in kinds, caption
+        assert report["ok"] is False, caption
+    # Harga kata dengan konteks harga juga temuan price bila harga
+    # produk belum dimasukkan sama sekali.
+    report = product_content.check_claims(
+        product, _claim_package("Harganya cuma lima puluh ribu aja"))
+    assert "price" in {item["kind"] for item in report["findings"]}
+
+
+def test_claim_checker_word_price_supported_by_entered_price():
+    base = {"name": "Serum", "facts": "Botol kaca.", "experience": ""}
+    # Harga digit mendukung harga kata yang sama, dan sebaliknya.
+    for product, caption in (
+            ({**base, "price": "Rp50.000"}, "Harganya lima puluh ribu"),
+            ({**base, "price": "lima puluh ribu"}, "Harganya Rp50.000"),
+            ({**base, "price": "$50,000"},
+             "Only fifty thousand dollars"),
+            ({**base, "facts": "Harga yang kulihat seratus ribu.",
+              "price": ""}, "Harganya Rp100rb")):
+        report = product_content.check_claims(
+            product, _claim_package(caption))
+        assert report["critical_count"] == 0, (product, caption, report)
+    # Harga sudah diisi tetapi nilainya beda: tetap kritis (number).
+    report = product_content.check_claims(
+        {**base, "price": "Rp40.000"},
+        _claim_package("Harganya lima puluh ribu"))
+    assert report["critical_count"] >= 1
+    assert "number" in {item["kind"] for item in report["findings"]}
+
+
+def test_claim_checker_checks_hook_and_angle():
+    product = {
+        "name": "Serum", "facts": "Botol kaca.", "experience": "",
+        "price": "",
+    }
+    clean = _claim_package("Serum untuk malam hari.")
+    # Hook dari parameter, hook dari dalam package, dan angle.
+    for package, kwargs, section in (
+            (clean, {"hook": "Cuma seratus ribu?"}, "hook"),
+            (_claim_package("Serum.", hook="Kulitku langsung cerah!"),
+             {}, "hook"),
+            (clean, {"angle": "Harga dua juta"}, "angle"),
+            (_claim_package("Serum.", angle="Banyak yang bilang bagus"),
+             {}, "angle")):
+        report = product_content.check_claims(product, package, **kwargs)
+        assert report["critical_count"] >= 1, (package, kwargs, report)
+        assert section in {item["section"]
+                           for item in report["findings"]}
+
+
+def test_claim_checker_benefit_testimonial_and_disclosure_gate():
+    product = {
+        "name": "Serum", "facts": "Botol kaca, dipakai malam hari.",
+        "experience": "", "price": "",
+    }
+    strong = product_content.check_claims(
+        product, _claim_package("Kulitku langsung cerah!"))
+    assert any(item["kind"] == "benefit"
+               and item["severity"] == "critical"
+               for item in strong["findings"])
+    testimonial = product_content.check_claims(
+        product, _claim_package("Banyak yang bilang bagus banget."))
+    assert any(item["kind"] == "testimonial"
+               and item["severity"] == "critical"
+               for item in testimonial["findings"])
+    weak = product_content.check_claims(
+        product, _claim_package("Kulit terasa lebih cerah."))
+    assert weak["critical_count"] == 0
+    assert any(item["kind"] == "benefit"
+               and item["severity"] == "warning"
+               for item in weak["findings"])
+    empty_disclosure = product_content.check_claims(
+        product, _claim_package("Serum malam.", disclosure="   "))
+    assert any(item["kind"] == "disclosure"
+               and item["severity"] == "critical"
+               for item in empty_disclosure["findings"])
+    assert empty_disclosure["ok"] is False
+    # Pengalaman pengguna sendiri mendukung kalimat pengalamannya.
+    supported = product_content.check_claims(
+        {**product,
+         "experience": "Kulitku langsung cerah setelah kupakai."},
+        _claim_package("Kulitku langsung cerah."))
+    assert supported["critical_count"] == 0
+    # Kata bilangan biasa bukan klaim harga.
+    plain = product_content.check_claims(
+        product, _claim_package(
+            "Salah satu serum malam, cuma dua langkah."))
+    assert plain["critical_count"] == 0, plain
+
+
 def test_parse_hooks_requires_exactly_three_distinct_options():
     output = json.dumps({"options": [
         {"angle": "Masalah", "hook": "Tas penuh lagi?", "why": "Relate"},
@@ -250,3 +365,102 @@ def test_product_content_public_owner_isolation_and_gateway():
             json={'event_type': 'posted', 'package_id': package_id,
                   'consent': True}).status_code == 404
     """, public=True)
+
+
+def test_package_ready_posted_gate_blocks_critical_and_empty_disclosure():
+    _run_script("""
+        from fastapi.testclient import TestClient
+        from app.main import app
+
+        client = TestClient(app, base_url="http://127.0.0.1")
+        product = client.post('/api/product-content/products', json={
+            'name': 'Serum malam', 'facts': 'botol kaca, dipakai malam',
+            'platform': 'TikTok'}).json()
+        pid = product['id']
+        bad_package = {
+            'script_scenes': [], 'caption': 'Kulitku langsung cerah!',
+            'cta': 'Klik', 'hashtags': [], 'disclosure': '',
+        }
+        # Claim-check: hook ikut diperiksa, bentuk respons tetap.
+        checked = client.post('/api/product-content/claim-check', json={
+            'product_id': pid, 'package': bad_package,
+            'hook': 'Cuma lima puluh ribu aja'}).json()
+        assert set(checked) == {'method', 'is_ai', 'label', 'findings',
+                                'critical_count', 'warning_count', 'ok'}
+        assert checked['critical_count'] >= 3, checked
+        sections = {item['section'] for item in checked['findings']}
+        assert 'hook' in sections and 'disclosure' in sections
+        # Hook yang menempel di package juga diperiksa.
+        checked2 = client.post('/api/product-content/claim-check', json={
+            'product_id': pid,
+            'package': {**bad_package, 'disclosure': 'Disclosure',
+                        'caption': 'Serum malam.',
+                        'hook': 'Banyak yang bilang bagus'}}).json()
+        assert any(item['section'] == 'hook'
+                   and item['kind'] == 'testimonial'
+                   for item in checked2['findings']), checked2
+
+        # Draft selalu boleh, walau kritis + disclosure kosong.
+        draft = client.post('/api/product-content/packages', json={
+            'product_id': pid, 'hook': 'Cuma lima puluh ribu aja',
+            'package': bad_package, 'status': 'draft'})
+        assert draft.status_code == 200, draft.text
+        draft = draft.json()
+        assert draft['status'] == 'draft'
+        assert draft['claim_report']['critical_count'] >= 3
+
+        # Siap/posting ditolak 422 bahasa awam, di save maupun update.
+        for status in ('ready', 'posted'):
+            rejected = client.post('/api/product-content/packages', json={
+                'product_id': pid, 'hook': 'Cuma lima puluh ribu aja',
+                'package': bad_package, 'status': status})
+            assert rejected.status_code == 422, rejected.text
+            assert 'siap/posting' in rejected.json()['detail']
+            assert 'disclosure' in rejected.json()['detail']
+            rejected = client.put(
+                f"/api/product-content/packages/{draft['id']}",
+                json={'status': status})
+            assert rejected.status_code == 422, rejected.text
+        # English juga bahasa awam.
+        rejected = client.put(
+            f"/api/product-content/packages/{draft['id']}",
+            json={'status': 'ready', 'language': 'English'})
+        assert rejected.status_code == 422
+        assert 'ready/posted' in rejected.json()['detail']
+        # Draft yang ditolak naik status tetap draft.
+        home = client.get('/api/product-content').json()
+        assert home['packages'][0]['status'] == 'draft'
+
+        # Disclosure kosong saja (tanpa klaim lain) tetap menahan.
+        no_disclosure = {**bad_package, 'caption': 'Serum malam.'}
+        rejected = client.post('/api/product-content/packages', json={
+            'product_id': pid, 'hook': 'Serum malam?',
+            'package': no_disclosure, 'status': 'ready'})
+        assert rejected.status_code == 422, rejected.text
+        assert 'disclosure' in rejected.json()['detail']
+
+        # Setelah diperbaiki, ready lalu posted lolos.
+        good_package = {
+            'script_scenes': [], 'caption': 'Serum untuk malam hari.',
+            'cta': 'Cek tautannya', 'hashtags': [],
+            'disclosure': 'Disclosure: tautan affiliate.',
+        }
+        ready = client.put(
+            f"/api/product-content/packages/{draft['id']}", json={
+                'hook': 'Serum malam?', 'package': good_package,
+                'status': 'ready'})
+        assert ready.status_code == 200, ready.text
+        assert ready.json()['status'] == 'ready'
+        assert ready.json()['claim_report']['critical_count'] == 0
+        posted = client.put(
+            f"/api/product-content/packages/{draft['id']}",
+            json={'status': 'posted'})
+        assert posted.status_code == 200, posted.text
+        assert posted.json()['status'] == 'posted'
+        assert posted.json()['posted_at']
+        # Menyunting paket posted jadi bermasalah juga tertahan.
+        rejected = client.put(
+            f"/api/product-content/packages/{draft['id']}",
+            json={'package': bad_package})
+        assert rejected.status_code == 422, rejected.text
+    """)

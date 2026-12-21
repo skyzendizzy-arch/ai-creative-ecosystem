@@ -5,18 +5,44 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.63.0] - 2026-12-21
+
+### Fixed
+- **Paket perbaikan audit malam (lokal, belum live)**: menindaklanjuti
+  `docs/AUDIT_KESELURUHAN_2026-12-21-MALAM.md` dari bukti uji mandiri
+  Sky, tanpa tool/fitur baru. Ollama kini dikirimi `think:false` +
+  `num_predict` (retry sekali tanpa `think` untuk Ollama lama) dan
+  Paket menampilkan tanda menunggu waktu berjalan jujur. Clipper dari
+  URL memeriksa FFmpeg/ffprobe sebelum mengunduh dan halaman Video &
+  Clipper menampilkan panel kesiapan media bahasa awam id/en
+  (Analisis nonaktif bila FFmpeg belum siap; transkripsi belum siap
+  tetap boleh analisis tanpa transkrip). `pasang-media.bat` sekali
+  klik resmi di root repo (FFmpeg winget + paket media penuh ke venv,
+  relatif folder aplikasi) menggantikan instruksi pip/ffmpeg.org;
+  `mulai.bat` tanpa caret literal, memeriksa ffmpeg+ffprobe dan
+  kelengkapan paket media tiap jalan, menyalakan ulang backend lama
+  aplikasi ini di port 8000 agar FFmpeg baru terbaca, dan membuka
+  browser setelah frontend siap. Gerbang klaim Paket: hook ikut
+  diperiksa, harga tertulis kata id/en dan testimoni/manfaat kuat
+  karangan tertangkap, disclosure kosong kritis, dan status
+  siap/posting ditolak backend+UI bila temuan kritis belum beres
+  (draft tetap boleh). Dokumen status disamakan ke v5.62.1 live +
+  v5.63.0 lokal. Verifikasi: backend relevan 56 passed, E2E
+  Clipper+Paket 13 passed, build bersih (peringatan chunk lama),
+  screenshot desktop/HP 360px overflow 0. Batas: batch Windows belum
+  diuji klik-dua-kali di mesin Sky; unggahan menunggu persetujuan Sky.
+
 ## [5.62.1] - 2026-12-21
 
 ### Changed
-- **Kartu Contoh hasil diluruskan (lokal, belum live)**: atas pilihan
+- **Kartu Contoh hasil diluruskan (live v5.62.1)**: atas pilihan
   Sky saat uji mandiri v5.62.0, rotasi 1 derajat pada kartu contoh
   hasil Paket Konten Produk (`.pc-phone`) dihapus supaya tampil lurus
   dan rapi. Tidak ada fitur/tool/dependency baru. Verifikasi lokal:
   build frontend bersih (peringatan chunk lama), 3 E2E Paket Konten
   Produk lulus, screenshot desktop tema gelap menunjukkan kartu lurus
-  (`transform: none`) dengan overflow horizontal 0. Live tetap
-  v5.62.0; unggahan menunggu persetujuan Sky dan Sky tidak perlu
-  memasang ulang di tengah uji mandirinya.
+  (`transform: none`) dengan overflow horizontal 0. Diunggah atas
+  persetujuan Sky (batch 7 file, deploy Pages terverifikasi).
 
 ## [5.62.0] - 2026-12-21
 

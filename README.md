@@ -33,11 +33,17 @@ bahasa output AI, dan transkripsi.
 > Interface in Indonesian and English. Quick start (local): run
 > `mulai.bat` (Windows) or `./mulai.sh` (macOS/Linux).
 
-> Status: **live v5.62.0** di GitHub `main` + alamat web (tampilan/PWA;
-> AI/media penuh tetap butuh mesin lokal). **v5.62.1 masih lokal, belum
-> diunggah**: kartu Contoh hasil Paket Konten Produk diluruskan atas
-> pilihan Sky (rotasi 1 derajat dihapus; build bersih, 3 E2E Paket
-> Konten Produk lulus, screenshot desktop gelap overflow 0).
+> Status: **live v5.62.1** di GitHub `main` + alamat web (tampilan/PWA;
+> AI/media penuh tetap butuh mesin lokal). **v5.63.0 masih lokal, belum
+> diunggah**: paket perbaikan audit malam dari uji mandiri Sky — Ollama
+> tidak berpikir tanpa batas (`think:false`), Clipper memeriksa
+> FFmpeg sebelum unduh + panel kesiapan media, `pasang-media.bat`
+> sekali klik resmi dan `mulai.bat` menyembuhkan diri, gerbang klaim
+> Paket (harga tertulis kata/testimoni tertangkap; siap/posting
+> tertahan bila temuan kritis). Verifikasi lokal: backend relevan
+> 56 passed, E2E Clipper+Paket 13 passed, build bersih, screenshot
+> desktop/HP 360px overflow 0. Kartu Contoh hasil diluruskan live di
+> v5.62.1 atas pilihan Sky.
 > v5.62.0 adalah perbaikan audit
 > keseluruhan 2026-12-21: suite E2E yang merah dipulihkan + gerbang CI
 > lokal (workflow belum diunggah), keamanan lokal bersama diperketat
@@ -187,7 +193,7 @@ Semua via environment variable backend (lihat `backend/app/config.py`):
 | --- | --- | --- |
 | `ACE_EDITION` | `local` | `local` = edisi privat di perangkat sendiri. `public` = fondasi layanan terpusat (belum siap deploy publik); konfigurasi tidak aman ditolak saat mulai |
 | `ACE_DATA_DIR` | `./data` | SQLite, upload sementara |
-| `ACE_ALLOW_LOCAL_REGISTRATION` | _(kosong)_ | Edisi lokal: registrasi tertutup setelah akun pertama (v5.62.0 lokal); isi `1` hanya bila memang membuka pendaftaran akun lokal baru |
+| `ACE_ALLOW_LOCAL_REGISTRATION` | _(kosong)_ | Edisi lokal: registrasi tertutup setelah akun pertama (v5.62.0, live); isi `1` hanya bila memang membuka pendaftaran akun lokal baru |
 | `ACE_SKILLS_DIR` | `./skills` | Folder skill |
 | `OLLAMA_URL` | `http://localhost:11434` | Alamat Ollama lokal |
 | `ACE_DEFAULT_MODEL` | _(model pertama)_ | Model Ollama default |
@@ -228,7 +234,7 @@ cd frontend && npm run build
 Lihat [docs/SECURITY.md](docs/SECURITY.md). Ringkasnya: skill tidak bisa menjalankan kode,
 input pengguna dipagari sebagai data (anti prompt-injection), unggahan divalidasi tipe &
 ukuran, API key tidak pernah dikembalikan ke frontend. Autentikasi multi-pengguna
-opsional sudah ada dan keamanan lokal bersama diperketat di v5.62.0 lokal, tetapi itu
+opsional sudah ada dan keamanan lokal bersama diperketat di v5.62.0 (live), tetapi itu
 bukan sertifikasi: jangan ekspos backend lokal ke internet publik; layanan publik
 tinggal pakai belum live.
 

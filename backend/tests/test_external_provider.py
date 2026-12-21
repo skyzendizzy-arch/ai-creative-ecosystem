@@ -271,6 +271,82 @@ def test_prefer_external_order_is_explicit(monkeypatch):
     assert text == "ok dari layanan contoh"
 
 
+def _fake_ollama_status(monkeypatch):
+    async def fake_status():
+        return {"provider": "ollama", "url": settings.ollama_url,
+                "available": True, "models": ["model-lokal"]}
+    monkeypatch.setattr(providers, "ollama_status", fake_status)
+
+
+def test_ollama_payload_disables_thinking_and_caps_output(monkeypatch):
+    calls = []
+    monkeypatch.setattr(providers.httpx, "AsyncClient",
+                        _fake_client_factory(calls))
+    _fake_ollama_status(monkeypatch)
+    text, provider, model = asyncio.run(providers.generate(
+        "sistem", "halo", provider="ollama", max_output_tokens=123))
+    assert (text, provider, model) == (
+        "ok dari layanan contoh", "ollama", "model-lokal")
+    payload = calls[0]["json"]
+    # Model berpikir tidak boleh menghabiskan menit untuk jawaban tool.
+    assert payload["think"] is False
+    assert payload["options"] == {"num_predict": 123}
+    assert payload["stream"] is False
+    # Tanpa anggaran dari pemanggil: think tetap mati, tanpa options.
+    calls.clear()
+    asyncio.run(providers.generate("sistem", "halo", provider="ollama"))
+    assert calls[0]["json"]["think"] is False
+    assert "options" not in calls[0]["json"]
+
+
+def test_ollama_old_version_400_retries_once_without_think(monkeypatch):
+    calls = []
+
+    class _OldOllamaClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, headers=None, json=None):
+            calls.append(json or {})
+            if "think" in (json or {}):
+                return _FakeResponse(
+                    400, {"error": "unknown field think"})
+            return _FakeResponse(
+                200, {"message": {"content": "ok tanpa think"}})
+
+    monkeypatch.setattr(providers.httpx, "AsyncClient", _OldOllamaClient)
+    _fake_ollama_status(monkeypatch)
+    text, provider, _ = asyncio.run(providers.generate(
+        "sistem", "halo", provider="ollama", max_output_tokens=64))
+    assert (text, provider) == ("ok tanpa think", "ollama")
+    assert len(calls) == 2
+    assert calls[0]["think"] is False
+    assert "think" not in calls[1]
+    # Anggaran keluaran tetap dibawa pada percobaan ulang.
+    assert calls[1]["options"] == {"num_predict": 64}
+
+    # 400 yang menetap: tepat satu percobaan ulang, lalu gagal jujur.
+    calls.clear()
+
+    class _Always400Client(_OldOllamaClient):
+        async def post(self, url, headers=None, json=None):
+            calls.append(json or {})
+            return _FakeResponse(400, {"error": "bad request"})
+
+    monkeypatch.setattr(providers.httpx, "AsyncClient", _Always400Client)
+    with pytest.raises(providers.ProviderUnavailable):
+        asyncio.run(providers.generate(
+            "sistem", "halo", provider="ollama"))
+    assert len(calls) == 2
+    assert "think" not in calls[1]
+
+
 def test_doc_qa_never_uses_external_provider(monkeypatch):
     calls = []
     monkeypatch.setattr(providers.httpx, "AsyncClient",

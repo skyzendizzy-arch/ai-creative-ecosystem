@@ -1153,6 +1153,21 @@ nav { gap: 3px; }
 .pc-final-actions .pc-primary { flex:1 1 280px; }
 .pc-final-actions .btn { min-height:58px; padding-inline:24px; font-size:16px; }
 .pc-final-links { display:flex; gap:26px; flex-wrap:wrap; margin-top:14px; }
+/* Tanda menunggu model + gerbang klaim (v5.63.0), Pastel Kaca. */
+.pc-waiting {
+  margin-top:16px; padding:15px 18px; border-radius:18px;
+  background:color-mix(in srgb,var(--accent-2) 12%,var(--surface));
+  border:1px solid var(--border); line-height:1.55;
+  overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+}
+.pc-gate-note {
+  display:grid; gap:6px; margin-top:36px; padding:16px 18px;
+  border-radius:18px; line-height:1.55; overflow-wrap:anywhere;
+  background:color-mix(in srgb,var(--warn) 12%,var(--surface));
+  border:1px solid var(--border);
+}
+.pc-gate-note ul { margin:0; padding-left:20px; }
+.pc-gate-note span { color:var(--muted); font-size:14px; }
 .pc-posted-note { margin-top:14px; }
 @media (max-width:900px) {
   .pc-start, .pc-package-grid { grid-template-columns:1fr; }
@@ -2145,6 +2160,24 @@ html[data-theme="dark"] .pc-screen-text {
 }
 .url-clipper-form { border-radius: 32px; margin: 0 0 28px; }
 .url-clipper-form h3 { font-size: 24px; letter-spacing: -.03em; }
+/* Kesiapan media (v5.63.0): status FFmpeg/transkripsi bahasa awam
+   sebelum form, supaya video tidak terunduh percuma. */
+.media-readiness { border-radius: 32px; margin: 0 0 20px; }
+.media-readiness h3 { font-size: 21px; letter-spacing: -.025em; margin: 2px 0 12px; }
+.media-readiness .banner { margin: 0; overflow-wrap: anywhere; }
+.media-readiness-rows { display: grid; gap: 12px; }
+.media-readiness-row {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px; border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  border: 1px solid var(--border);
+}
+.media-readiness-row.not-ready {
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+}
+.media-readiness-row > div { flex: 1; min-width: 0; }
+.media-readiness-row p { margin: 3px 0 0; line-height: 1.55; overflow-wrap: anywhere; }
+.media-readiness-row .mode-badge { flex: none; margin-top: 2px; }
 .check-row {
   display: flex; gap: 11px; align-items: flex-start; margin: 16px 0;
   line-height: 1.55; cursor: pointer;
@@ -2213,7 +2246,8 @@ html[data-theme="dark"] .pc-screen-text {
   .url-clipper-lead { font-size: 15.5px; }
   .video-maker-card { padding: 19px; border-radius: 25px; }
   .video-maker-icon { width: 44px; height: 44px; border-radius: 15px; }
-  .url-clipper-form, .url-clip-card { padding: 19px; border-radius: 25px; }
+  .url-clipper-form, .url-clip-card, .media-readiness { padding: 19px; border-radius: 25px; }
+  .media-readiness-row { padding: 13px 14px; }
   .url-clipper-actions { display: grid; }
   .url-clipper-actions .btn { width: 100%; justify-content: center; }
   .compact-field { min-width: 0; }

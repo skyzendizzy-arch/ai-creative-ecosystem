@@ -378,8 +378,14 @@ def _public_job(row) -> dict:
 def _validate_request(url: str, rights_confirmed: bool,
                       language: str) -> dict:
     """Synchronous checks before a job exists: edition, rights,
-    language, and URL shape.  Network/download failures happen in
-    the background stage and are stored on the job instead."""
+    language, URL shape, and the FFmpeg/ffprobe preflight.  The
+    preflight runs here — before any job row or download — so a
+    machine without FFmpeg never downloads a video it cannot probe
+    or cut.  Whisper is deliberately NOT required: transcription is
+    optional and its absence only means suggestions come from
+    silence/scene timing (readiness is visible via /api/readiness).
+    Network/download failures happen in the background stage and are
+    stored on the job instead."""
     if settings.is_public:
         raise UrlClipperError(
             "Clipper dari URL belum dibuka di edisi publik karena worker "
@@ -394,7 +400,16 @@ def _validate_request(url: str, rights_confirmed: bool,
         raise UrlClipperError(
             "Bahasa transkripsi hanya tersedia: deteksi otomatis, Bahasa "
             "Indonesia, atau English.")
-    return validate_direct_video_url(url)
+    info = validate_direct_video_url(url)
+    if not media.ffmpeg_available():
+        raise UrlClipperError(
+            "Pengolah video (FFmpeg) belum terpasang di komputer ini, "
+            "jadi videonya belum diunduh. Klik dua kali file "
+            "pasang-media.bat di folder aplikasi untuk memasangnya "
+            "sekali klik, tunggu sampai selesai, lalu nyalakan ulang "
+            "aplikasinya dan coba lagi. Komputer tidak perlu "
+            "direstart.", code="ffmpeg_missing", status_code=503)
+    return info
 
 
 def _insert_job(info: dict, owner_id: str | None) -> str:

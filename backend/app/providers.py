@@ -66,8 +66,19 @@ def external_status() -> dict:
 
 
 async def _generate_ollama(system: str, user: str,
-                           model: str) -> tuple[str, str, str] | None:
-    """Try Ollama; None when it is not reachable/has no model."""
+                           model: str,
+                           max_output_tokens: int | None = None
+                           ) -> tuple[str, str, str] | None:
+    """Try Ollama; None when it is not reachable/has no model.
+
+    ``think: false`` keeps thinking models (mis. qwen3.5) from
+    spending minutes on hidden reasoning for a short tool answer, and
+    ``options.num_predict`` carries the caller's output budget the
+    same way the external path carries ``max_output_tokens``.  An old
+    Ollama that does not know the ``think`` field rejects the request
+    with HTTP 400 before generating anything, so retry exactly once
+    without that field (keeping ``num_predict``).
+    """
     status = await ollama_status()
     if not (status["available"] and status["models"]):
         return None
@@ -76,14 +87,25 @@ async def _generate_ollama(system: str, user: str,
         raise ProviderUnavailable(
             f"Model '{chosen}' belum terunduh di Ollama. "
             f"Jalankan: ollama pull {chosen}")
+    payload: dict = {"model": chosen, "stream": False, "think": False,
+                     "messages": [
+                         {"role": "system", "content": system},
+                         {"role": "user", "content": user}]}
+    if max_output_tokens:
+        payload["options"] = {"num_predict": max_output_tokens}
     try:
         async with httpx.AsyncClient(timeout=300.0, trust_env=False,
                                      follow_redirects=False) as client:
             resp = await client.post(
-                f"{settings.ollama_url}/api/chat",
-                json={"model": chosen, "stream": False, "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user}]})
+                f"{settings.ollama_url}/api/chat", json=payload)
+            if resp.status_code == 400:
+                # Ollama lama menolak field "think" yang belum
+                # dikenalnya. 400 berarti belum ada yang dihasilkan,
+                # jadi aman dicoba sekali lagi tanpa field itu.
+                retry_payload = {key: value for key, value
+                                 in payload.items() if key != "think"}
+                resp = await client.post(
+                    f"{settings.ollama_url}/api/chat", json=retry_payload)
             resp.raise_for_status()
             return resp.json()["message"]["content"], "ollama", chosen
     except ProviderUnavailable:
@@ -294,7 +316,8 @@ async def generate(system: str, user: str, model: str = "",
             "AI terpusat belum siap. Coba lagi nanti ya.",
             code="not_configured")
     if provider == "ollama":
-        result = await _generate_ollama(system, user, model)
+        result = await _generate_ollama(
+            system, user, model, max_output_tokens=max_output_tokens)
         if result:
             return result
         raise ProviderUnavailable(
@@ -318,7 +341,9 @@ async def generate(system: str, user: str, model: str = "",
                             system, user, model,
                             max_output_tokens=max_output_tokens)
                         if which == "external"
-                        else _generate_ollama(system, user, model))
+                        else _generate_ollama(
+                            system, user, model,
+                            max_output_tokens=max_output_tokens))
         if result:
             return result
     raise ProviderUnavailable(

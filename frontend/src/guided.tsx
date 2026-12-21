@@ -34,6 +34,20 @@ interface Readiness {
   parts: ReadinessPart[]; ready_count: number; total_count: number;
 }
 
+// Instruksi media untuk pemula selalu jalur sekali klik. Teks lama
+// dari mesin aplikasi yang masih menyebut perintah terminal/situs
+// unduhan tidak ditampilkan apa adanya; diganti arahan yang sama
+// dengan next_step baru (pasang-media.bat), bahasa awam id/en.
+const PASANG_MEDIA = 'Klik dua kali pasang-media.bat di folder aplikasi, tunggu sampai selesai, lalu nyalakan ulang aplikasi. Tidak perlu restart komputer.';
+function readinessText(text: string): string {
+  if (!/pip install|ffmpeg\.org/i.test(text)) return L(text);
+  const head = text.split(/[.:]/)[0].trim();
+  if (!head || head === 'Opsional' || /ffmpeg/i.test(head)) {
+    return L(PASANG_MEDIA);
+  }
+  return `${L(`${head}.`)} ${L(PASANG_MEDIA)}`;
+}
+
 export function ReadinessPanel() {
   const [data, setData] = useState<Readiness | null>(null);
   const [offline, setOffline] = useState(false);
@@ -63,9 +77,9 @@ export function ReadinessPanel() {
             <span aria-hidden>{p.ready ? '✅' : '⬜'}</span>
             <div className="grow">
               <strong>{L(p.name)}</strong>
-              <div className="muted small">{L(p.detail)}</div>
+              <div className="muted small">{readinessText(p.detail)}</div>
               {!p.ready && p.next_step &&
-                <div className="small">{L('Langkah berikutnya: ')}{L(p.next_step)}</div>}
+                <div className="small">{L('Langkah berikutnya: ')}{readinessText(p.next_step)}</div>}
             </div>
             <span className={`mode-badge ${p.ready ? 'local' : 'media'}`}>
               {p.ready ? L('siap') : L('belum')}</span>

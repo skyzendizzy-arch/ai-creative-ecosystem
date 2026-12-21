@@ -28,7 +28,8 @@ const cleanReport = {
   critical_count: 0, warning_count: 0, ok: true,
 };
 
-async function mockProductContent(page: Page, mode: 'model' | 'no-model') {
+async function mockProductContent(page: Page, mode: 'model' | 'no-model',
+    opts: { delayHooks?: number; delayPackage?: number } = {}) {
   const state = {
     products: [] as typeof product[],
     packages: [] as Record<string, unknown>[],
@@ -42,6 +43,17 @@ async function mockProductContent(page: Page, mode: 'model' | 'no-model') {
     const json = (value: unknown, status = 200) => route.fulfill({
       status, contentType: 'application/json', body: JSON.stringify(value),
     });
+    // Gerbang klaim backend: simpan ready/posted ditolak 422 bila
+    // ada klaim kritis/disclosure kosong (detail bahasa awam).
+    const gateReject = () => {
+      const text = JSON.stringify(body).toLowerCase();
+      const blocked = text.includes('janji backend')
+        || text.includes('diskon 50%')
+        || !String(body.package?.disclosure ?? '').trim();
+      return blocked ? json({
+        detail: 'Paket belum bisa ditandai siap posting: ada klaim kritis atau disclosure kosong. Perbaiki dulu ya.',
+      }, 422) : null;
+    };
     if (url.pathname === '/api/auth/status') {
       return json({ auth_enabled: false, edition: 'local', user: null, usage: null });
     }
@@ -73,6 +85,9 @@ async function mockProductContent(page: Page, mode: 'model' | 'no-model') {
     }
     if (url.pathname === '/api/product-content/hooks') {
       state.hookCalls += 1;
+      if (opts.delayHooks) {
+        await new Promise((resolve) => setTimeout(resolve, opts.delayHooks));
+      }
       if (mode === 'no-model') {
         return json({
           ok: false, code: 'no_model', options: [],
@@ -95,6 +110,9 @@ async function mockProductContent(page: Page, mode: 'model' | 'no-model') {
       });
     }
     if (url.pathname === '/api/product-content/packages/generate') {
+      if (opts.delayPackage) {
+        await new Promise((resolve) => setTimeout(resolve, opts.delayPackage));
+      }
       if (mode === 'no-model') {
         return json({
           ok: false, code: 'no_model',
@@ -116,7 +134,7 @@ async function mockProductContent(page: Page, mode: 'model' | 'no-model') {
       });
     }
     if (url.pathname === '/api/product-content/claim-check') {
-      const text = JSON.stringify(body.package ?? {});
+      const text = JSON.stringify({ hook: body.hook ?? '', package: body.package ?? {} });
       if (text.toLowerCase().includes('diskon 50%')) {
         return json({
           ...cleanReport, ok: false, critical_count: 1,
@@ -130,6 +148,8 @@ async function mockProductContent(page: Page, mode: 'model' | 'no-model') {
       return json(cleanReport);
     }
     if (url.pathname === '/api/product-content/packages' && request.method() === 'POST') {
+      const rejectedPost = body.status !== 'draft' ? gateReject() : null;
+      if (rejectedPost) return rejectedPost;
       const saved = {
         id: 'package-1', product_id: product.id, angle: body.angle,
         hook: body.hook, package: body.package, claim_report: cleanReport,
@@ -141,6 +161,8 @@ async function mockProductContent(page: Page, mode: 'model' | 'no-model') {
       return json(saved);
     }
     if (url.pathname === '/api/product-content/packages/package-1' && request.method() === 'PUT') {
+      const rejectedPost = body.status !== 'draft' ? gateReject() : null;
+      if (rejectedPost) return rejectedPost;
       const saved = {
         ...state.packages[0], angle: body.angle, hook: body.hook,
         package: body.package, status: body.status,
@@ -240,4 +262,90 @@ test('Product Content Package English on 360px phone without overflow', async ({
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('Paket: tanda menunggu jujur saat model bekerja (hook + paket)', async ({ page }) => {
+  await mockProductContent(page, 'model', { delayHooks: 2500, delayPackage: 2500 });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Buat paket konten produk/ }).click();
+  await page.getByRole('button', { name: 'Pakai contoh' }).click();
+  await page.getByRole('button', { name: 'Buat 3 pilihan hook' }).click();
+  const waiting = page.locator('.pc-waiting');
+  await expect(waiting).toBeVisible();
+  await expect(waiting).toHaveAttribute('aria-live', 'polite');
+  await expect(waiting).toContainText('Model sedang membuat pilihan hook');
+  await expect(waiting).toContainText(/Sudah berjalan \d\d:\d\d/);
+  await expect(waiting).toContainText(/beberapa menit/);
+  await expect(waiting).toContainText(/bukan macet/);
+  await expect(waiting).not.toContainText('%');
+  await expect(page.locator('.pc-hook-card')).toHaveCount(3);
+  await expect(waiting).toBeHidden();
+
+  await page.getByRole('radio', { name: /Botol minum kok bisa dilipat/ }).click();
+  await page.getByRole('button', { name: /Buat paketku/ }).click();
+  await expect(waiting).toBeVisible();
+  await expect(waiting).toContainText('Model sedang membuat paketmu');
+  await expect(waiting).toContainText(/Sudah berjalan \d\d:\d\d/);
+  await expect(waiting).not.toContainText('%');
+  await expect(page.getByRole('heading', { name: 'Paketmu siap posting.' })).toBeVisible();
+});
+
+test('Paket: gerbang klaim menahan siap/posting sampai bersih', async ({ page }) => {
+  await mockProductContent(page, 'model');
+  await page.goto('/');
+  await page.getByRole('button', { name: /Buat paket konten produk/ }).click();
+  await page.getByRole('button', { name: 'Pakai contoh' }).click();
+  await page.getByRole('button', { name: 'Buat 3 pilihan hook' }).click();
+  await page.getByRole('radio', { name: /Botol minum kok bisa dilipat/ }).click();
+  await page.getByRole('button', { name: /Buat paketku/ }).click();
+  await expect(page.getByRole('heading', { name: 'Paketmu siap posting.' })).toBeVisible();
+  const ready = page.getByRole('button', { name: 'Tandai siap posting' });
+  const posted = page.getByRole('button', { name: 'Sudah kuposting' });
+  await expect(ready).toBeEnabled();
+  await expect(posted).toBeEnabled();
+
+  // Temuan kritis: kedua tombol nonaktif + penjelasan, draf tetap boleh.
+  await page.getByText('Sunting caption').click();
+  await page.getByLabel('Caption', { exact: true }).fill('Diskon 50% hari ini!');
+  await page.getByRole('button', { name: 'Periksa klaim', exact: true }).click();
+  await expect(page.locator('.pc-gate-note')).toContainText('klaim kritis');
+  await expect(ready).toBeDisabled();
+  await expect(posted).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Simpan', exact: true })).toBeEnabled();
+
+  // Diperbaiki tapi belum diperiksa ulang: tetap tertahan (stale).
+  await page.getByLabel('Caption', { exact: true }).fill(
+    'Botol lipat buat tas yang sempit.');
+  await expect(page.locator('.pc-gate-note')).toContainText('berubah sejak pemeriksaan');
+  await expect(posted).toBeDisabled();
+  await page.getByRole('button', { name: 'Periksa klaim', exact: true }).click();
+  await expect(page.getByText('Tidak ada klaim bermasalah terdeteksi.')).toBeVisible();
+  await expect(ready).toBeEnabled();
+  await expect(posted).toBeEnabled();
+
+  // Disclosure kosong: tertahan lagi dengan penjelasan disclosure.
+  await page.getByLabel('Disclosure affiliate').fill('');
+  await expect(page.locator('.pc-gate-note')).toContainText('Disclosure affiliate masih kosong');
+  await expect(ready).toBeDisabled();
+  await expect(posted).toBeDisabled();
+});
+
+test('Paket: error 422 backend ditampilkan apa adanya', async ({ page }) => {
+  await mockProductContent(page, 'model');
+  await page.goto('/');
+  await page.getByRole('button', { name: /Buat paket konten produk/ }).click();
+  await page.getByRole('button', { name: 'Pakai contoh' }).click();
+  await page.getByRole('button', { name: 'Buat 3 pilihan hook' }).click();
+  await page.getByRole('radio', { name: /Botol minum kok bisa dilipat/ }).click();
+  await page.getByRole('button', { name: /Buat paketku/ }).click();
+  await expect(page.getByRole('heading', { name: 'Paketmu siap posting.' })).toBeVisible();
+  // Klaim yang hanya backend yang menolak: gerbang UI lolos sesudah
+  // periksa klaim, lalu 422 backend tampil apa adanya bahasa awam.
+  await page.getByText('Sunting caption').click();
+  await page.getByLabel('Caption', { exact: true }).fill('Janji backend untukmu.');
+  await page.getByRole('button', { name: 'Periksa klaim', exact: true }).click();
+  await expect(page.getByText('Tidak ada klaim bermasalah terdeteksi.')).toBeVisible();
+  await page.getByRole('button', { name: 'Sudah kuposting' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Paket belum bisa ditandai siap posting: ada klaim kritis atau disclosure kosong. Perbaiki dulu ya.');
 });

@@ -46,7 +46,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.62.1", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.63.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -595,7 +595,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.62.1",
+            {"app": "ai-creative-ecosystem", "version": "5.63.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -738,6 +738,16 @@ async def readiness(request: Request):
         return {"key": key, "name": name, "ready": ready,
                 "detail": detail, "next_step": next_step}
 
+    # Jalur pemula yang terbukti bekerja: satu file sekali klik di
+    # folder aplikasi, bukan pip/ffmpeg.org; cukup nyalakan ulang
+    # aplikasi sesudahnya, komputer tidak perlu direstart.
+    install_media_step = (
+        "Klik dua kali file pasang-media.bat di folder aplikasi, "
+        "tunggu sampai selesai, lalu nyalakan ulang aplikasi dan "
+        "coba lagi. Komputer tidak perlu direstart.")
+    optional_media_step = "Opsional: " + install_media_step[0].lower() \
+        + install_media_step[1:]
+
     parts = [
         part("engine", "Mesin aplikasi", True,
              "Menyala — halaman ini terhubung ke mesin di perangkatmu."),
@@ -745,7 +755,7 @@ async def readiness(request: Request):
              "Siap memotong, mengubah ukuran, dan membuat video di perangkatmu."
              if ffmpeg_ok else "Belum terpasang, jadi Media Lab belum bisa memproses file.",
              "" if ffmpeg_ok else
-             "Pasang FFmpeg gratis dari ffmpeg.org, lalu nyalakan ulang mesin aplikasi."),
+             install_media_step),
         part("model", "Otak AI untuk menulis teks",
              model_ready or external["available"],
              f"Siap — model terpasang: {', '.join(ollama['models'][:3])}."
@@ -762,22 +772,22 @@ async def readiness(request: Request):
              "Siap mengubah ucapan jadi teks/subtitle di perangkatmu."
              if whisper["installed"] else "Bagian tambahannya belum terpasang.",
              "" if whisper["installed"] else
-             "Opsional: jalankan pip install -r requirements-media.txt di folder backend."),
+             optional_media_step),
         part("background", "Penghapus latar gambar", bool(bg["installed"]),
              "Siap membuat latar gambar jadi transparan."
              if bg["installed"] else "Bagian tambahannya belum terpasang.",
              "" if bg["installed"] else
-             "Opsional: jalankan pip install -r requirements-media.txt di folder backend."),
+             optional_media_step),
         part("ocr", "Pembaca teks dari gambar", bool(ocr_status["installed"]),
              "Siap membaca tulisan di dalam gambar."
              if ocr_status["installed"] else "Bagian tambahannya belum terpasang.",
              "" if ocr_status["installed"] else
-             "Opsional: jalankan pip install -r requirements-media.txt di folder backend."),
+             optional_media_step),
         part("face", "Pemotong vertikal mengikuti wajah", bool(face["installed"]),
              "Siap menjaga wajah tetap di tengah klip vertikal."
              if face["installed"] else "Belum terpasang — pemotongan vertikal memakai tengah gambar.",
              "" if face["installed"] else
-             "Opsional: jalankan pip install -r requirements-media.txt di folder backend."),
+             optional_media_step),
         part("cost", "Biaya", True,
              "Rp0 — semua yang di atas berjalan di perangkatmu."
              + (" Layanan luar opsional sedang aktif atas pengaturanmu sendiri."
@@ -1304,6 +1314,10 @@ class ProductPackageUpdateIn(BaseModel):
 class ProductClaimCheckIn(BaseModel):
     product_id: str = Field(max_length=80)
     package: dict = Field(default_factory=dict)
+    # Hook/angle ikut diperiksa; boleh dikirim sebagai field sendiri
+    # atau sebagai kunci hook/angle di dalam package.
+    angle: str = Field(default="", max_length=300)
+    hook: str = Field(default="", max_length=500)
     language: str = Field(default="Bahasa Indonesia", max_length=40)
 
 
@@ -1320,6 +1334,44 @@ def _product_language(language: str) -> str:
         raise HTTPException(
             422, "Bahasa hanya tersedia Bahasa Indonesia dan English.")
     return language
+
+
+def _enforce_package_gate(status: str, package: dict, report: dict,
+                          language: str) -> None:
+    """Gerbang klaim: siap/posting hanya bila bersih.
+
+    Draft selalu boleh disimpan apa adanya. Status ready/posted
+    ditolak (422, bahasa awam) bila pemeriksaan aturan tetap masih
+    menemukan temuan kritis atau disclosure affiliate kosong —
+    janji intinya adalah nol klaim kritis yang lolos ke posting.
+    """
+    if status not in ("ready", "posted"):
+        return
+    critical = int(report.get("critical_count") or 0)
+    disclosure_empty = not str(package.get("disclosure") or "").strip()
+    if critical == 0 and not disclosure_empty:
+        return
+    english = language == "English"
+    parts = []
+    if critical:
+        parts.append(
+            f"the claim check still found {critical} critical "
+            "issue(s) in the hook/package" if english else
+            f"pemeriksaan klaim masih menemukan {critical} temuan "
+            "kritis di hook/paket ini")
+    if disclosure_empty:
+        parts.append(
+            "the affiliate disclosure is still empty" if english else
+            "disclosure affiliate-nya masih kosong")
+    if english:
+        message = ("This package cannot be marked ready/posted yet "
+                   f"because {' and '.join(parts)}. Fix the flagged "
+                   "sentences first, or save it as a draft.")
+    else:
+        message = ("Paket ini belum bisa ditandai siap/posting "
+                   f"karena {' dan '.join(parts)}. Perbaiki dulu "
+                   "kalimat yang ditandai, atau simpan sebagai draft.")
+    raise HTTPException(422, message)
 
 
 def _product_row(row) -> dict:
@@ -1564,7 +1616,9 @@ async def generate_product_package(payload: ProductPackageGenerateIn,
         return {**_no_model_product_response(system, user_text, language),
                 "package": manual,
                 "claim_report": product_content.check_claims(
-                    product, manual, language)}
+                    product, manual, language,
+                    hook=payload.hook.strip(),
+                    angle=payload.angle.strip())}
     try:
         output, provider, model = await _generate_product_text(
             user, "product-content-package", system, user_text, language)
@@ -1577,7 +1631,9 @@ async def generate_product_package(payload: ProductPackageGenerateIn,
                 "code": exc.code or "provider_unavailable",
                 "message": exc.message, "package": manual,
                 "claim_report": product_content.check_claims(
-                    product, manual, language)}
+                    product, manual, language,
+                    hook=payload.hook.strip(),
+                    angle=payload.angle.strip())}
     try:
         package = product_content.parse_package(output)
     except (ValueError, json.JSONDecodeError):
@@ -1591,13 +1647,16 @@ async def generate_product_package(payload: ProductPackageGenerateIn,
                 "ada hasil karangan. Coba lagi atau lanjutkan manual."),
             "prompt": f"{system}\n\n{user_text}", "package": manual,
             "claim_report": product_content.check_claims(
-                product, manual, language),
+                product, manual, language,
+                hook=payload.hook.strip(),
+                angle=payload.angle.strip()),
             "provider": provider, "model": model,
         }
     return {
         "ok": True, "code": "ok", "package": package,
         "claim_report": product_content.check_claims(
-            product, package, language),
+            product, package, language,
+            hook=payload.hook.strip(), angle=payload.angle.strip()),
         "provider": provider, "model": model, "message": "",
     }
 
@@ -1606,11 +1665,18 @@ async def generate_product_package(payload: ProductPackageGenerateIn,
 def product_claim_check(payload: ProductClaimCheckIn, request: Request):
     language = _product_language(payload.language)
     product = _get_product(payload.product_id, current_user(request))
+    # clean_package membuang kunci di luar paket, jadi hook/angle yang
+    # menempel di package ditangkap dulu sebelum dibersihkan.
+    raw_hook = str(payload.package.get("hook") or "")
+    raw_angle = str(payload.package.get("angle") or "")
     try:
         package = product_content.clean_package(payload.package)
     except ValueError:
         raise HTTPException(422, "Bentuk paket konten belum benar.")
-    return product_content.check_claims(product, package, language)
+    return product_content.check_claims(
+        product, package, language,
+        hook=payload.hook.strip() or raw_hook.strip(),
+        angle=payload.angle.strip() or raw_angle.strip())
 
 
 @app.post("/api/product-content/packages")
@@ -1620,11 +1686,17 @@ def save_product_package(payload: ProductPackageIn, request: Request):
     product = _get_product(payload.product_id, user)
     if payload.status not in ("draft", "ready", "posted"):
         raise HTTPException(422, "Status paket tidak dikenal.")
+    raw_hook = str(payload.package.get("hook") or "")
+    raw_angle = str(payload.package.get("angle") or "")
     try:
         package = product_content.clean_package(payload.package)
     except ValueError:
         raise HTTPException(422, "Bentuk paket konten belum benar.")
-    report = product_content.check_claims(product, package, language)
+    hook = payload.hook.strip() or raw_hook.strip()
+    angle = payload.angle.strip() or raw_angle.strip()
+    report = product_content.check_claims(
+        product, package, language, hook=hook, angle=angle)
+    _enforce_package_gate(payload.status, package, report, language)
     package_id = db.new_id()
     now = db.now()
     with db.connect() as conn:
@@ -1634,7 +1706,7 @@ def save_product_package(payload: ProductPackageIn, request: Request):
             "posted_at, source, provider, model, created_at, updated_at) "
             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (package_id, (user or {}).get("id"), payload.product_id,
-             payload.angle.strip(), payload.hook.strip(),
+             angle, hook,
              json.dumps(package, ensure_ascii=False),
              json.dumps(report, ensure_ascii=False), payload.status,
              now if payload.status == "posted" else "",
@@ -1654,7 +1726,10 @@ def update_product_package(package_id: str,
     existing = _get_package(package_id, user)
     product = _get_product(existing["product_id"], user)
     package = existing["package"]
+    raw_hook = raw_angle = ""
     if payload.package is not None:
+        raw_hook = str(payload.package.get("hook") or "")
+        raw_angle = str(payload.package.get("angle") or "")
         try:
             package = product_content.clean_package(payload.package)
         except ValueError:
@@ -1667,17 +1742,22 @@ def update_product_package(package_id: str,
         posted_at = db.now()
     if status != "posted":
         posted_at = ""
-    report = product_content.check_claims(product, package, language)
+    angle = (payload.angle if payload.angle is not None
+             else raw_angle or existing["angle"]).strip()
+    hook = (payload.hook if payload.hook is not None
+            else raw_hook or existing["hook"]).strip()
+    report = product_content.check_claims(
+        product, package, language, hook=hook, angle=angle)
+    # Gerbang dinilai dari hasil akhir update: paket ready yang
+    # disunting jadi bermasalah juga tertahan, draft tetap bebas.
+    _enforce_package_gate(status, package, report, language)
     clause, params = owner_scope(user)
     with db.connect() as conn:
         conn.execute(
             "UPDATE product_packages SET angle=?, hook=?, package_json=?, "
             "claim_report_json=?, status=?, posted_at=?, updated_at=? "
             f"WHERE id=?{clause}",
-            ((payload.angle if payload.angle is not None
-              else existing["angle"]).strip(),
-             (payload.hook if payload.hook is not None
-              else existing["hook"]).strip(),
+            (angle, hook,
              json.dumps(package, ensure_ascii=False),
              json.dumps(report, ensure_ascii=False), status, posted_at,
              db.now(), package_id, *params))
