@@ -1041,7 +1041,6 @@ nav { gap: 3px; }
 .pc-phone {
   border-radius:34px; padding:30px; background:var(--surface);
   border:1px solid var(--border); box-shadow:0 30px 80px rgba(0,0,0,.22);
-  transform:rotate(1deg);
 }
 .pc-phone-hook { margin:0 0 26px; font-size:31px; line-height:1.18; font-weight:850; letter-spacing:-.025em; }
 .pc-phone-scenes { display:grid; gap:0; border-top:1px solid var(--border); }

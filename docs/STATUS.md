@@ -1,4 +1,4 @@
-# Status Proyek — v5.62.0 lokal, live v5.59.0 (2026-12-21)
+# Status Proyek — v5.62.1 lokal, live v5.62.0 (2026-12-21)
 
 AI Creative Ecosystem: platform AI kreatif open-source. Edisi lokal yang
 berjalan hari ini local-first/Rp0 tanpa API berbayar wajib; target final
@@ -16,12 +16,22 @@ disimpan; bisa disimpan opt-in di browser ini, maks 3) ·
 workflow + 4 runbook tim + antrean terjadwal · autentikasi opsional · installer desktop ·
 mode web statis · cadangan data · QR affiliate.
 Alamat web live terakhir: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
-(v5.59.0; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
+(v5.62.0; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
 fungsi AI dan pemrosesan media tetap lewat backend di perangkat
-pengguna; layanan publik tinggal pakai belum live). v5.60.0, v5.61.0,
-dan v5.62.0 di bawah ini masih lokal, belum diunggah/deploy.
+pengguna; layanan publik tinggal pakai belum live). v5.62.1 di bawah
+ini masih lokal, belum diunggah/deploy.
 
-## Perbaikan audit keseluruhan (v5.62.0 lokal, belum live)
+## Kartu Contoh hasil diluruskan (v5.62.1 lokal, belum live)
+
+Atas pilihan Sky saat uji mandiri v5.62.0, rotasi 1 derajat pada
+kartu Contoh hasil Paket Konten Produk (`.pc-phone`) dihapus supaya
+tampil lurus. Tanpa fitur/tool/dependency baru. Verifikasi lokal:
+build frontend bersih (peringatan chunk lama), 3 E2E Paket Konten
+Produk lulus, screenshot desktop tema gelap kartu lurus
+(`transform: none`), overflow horizontal 0. Live tetap v5.62.0;
+Sky tidak perlu memasang ulang di tengah uji mandirinya.
+
+## Perbaikan audit keseluruhan (v5.62.0, live)
 
 Menindaklanjuti `docs/AUDIT_KESELURUHAN_2026-12-21.md` tanpa fitur baru:
 suite E2E penuh yang merah dipulihkan (akar: helper navigasi rapuh,

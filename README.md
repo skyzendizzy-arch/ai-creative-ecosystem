@@ -33,9 +33,12 @@ bahasa output AI, dan transkripsi.
 > Interface in Indonesian and English. Quick start (local): run
 > `mulai.bat` (Windows) or `./mulai.sh` (macOS/Linux).
 
-> Status: **live v5.59.0** di GitHub `main` + alamat web (tampilan/PWA;
-> AI/media penuh tetap butuh mesin lokal). **v5.60.0 + v5.61.0 + v5.62.0
-> masih lokal, belum diunggah.** v5.62.0 adalah perbaikan audit
+> Status: **live v5.62.0** di GitHub `main` + alamat web (tampilan/PWA;
+> AI/media penuh tetap butuh mesin lokal). **v5.62.1 masih lokal, belum
+> diunggah**: kartu Contoh hasil Paket Konten Produk diluruskan atas
+> pilihan Sky (rotasi 1 derajat dihapus; build bersih, 3 E2E Paket
+> Konten Produk lulus, screenshot desktop gelap overflow 0).
+> v5.62.0 adalah perbaikan audit
 > keseluruhan 2026-12-21: suite E2E yang merah dipulihkan + gerbang CI
 > lokal (workflow belum diunggah), keamanan lokal bersama diperketat
 > (admin global, isolasi pemilik saat akun aktif, Host/Origin/CSRF,

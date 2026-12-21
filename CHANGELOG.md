@@ -5,6 +5,19 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.62.1] - 2026-12-21
+
+### Changed
+- **Kartu Contoh hasil diluruskan (lokal, belum live)**: atas pilihan
+  Sky saat uji mandiri v5.62.0, rotasi 1 derajat pada kartu contoh
+  hasil Paket Konten Produk (`.pc-phone`) dihapus supaya tampil lurus
+  dan rapi. Tidak ada fitur/tool/dependency baru. Verifikasi lokal:
+  build frontend bersih (peringatan chunk lama), 3 E2E Paket Konten
+  Produk lulus, screenshot desktop tema gelap menunjukkan kartu lurus
+  (`transform: none`) dengan overflow horizontal 0. Live tetap
+  v5.62.0; unggahan menunggu persetujuan Sky dan Sky tidak perlu
+  memasang ulang di tengah uji mandirinya.
+
 ## [5.62.0] - 2026-12-21
 
 ### Fixed
