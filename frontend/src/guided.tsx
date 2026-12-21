@@ -1833,7 +1833,11 @@ export function ShortVideoPage({ goToTool, initialScript = '',
 
   return (
     <section>
-      <h1 className="page-title">{L('Video Pendek dari Naskah & Gambarmu')}</h1>
+      <h1 className="page-title">{L('Buat Video dari Naskah & Gambarmu')}</h1>
+      <div className="banner info">
+        <strong>{L('Ini pembuat video milik aplikasi sendiri.')}</strong>{' '}
+        {L('Naskah, adegan, visual, caption, dan musik dirender menjadi video di perangkatmu. Ini bukan video generatif AI dari teks; fitur generatif itu belum tersedia karena membutuhkan model GPU atau penyedia khusus.')}
+      </div>
       <p className="muted">{L('Satu alur terpandu: tulis naskah, pilih gambarmu, beri musik latar bila mau, periksa, lalu buat videonya — semua di perangkat ini, Rp0, tanpa footage stok dan tanpa suara buatan. Belum punya naskah?')}{' '}
         <button className="link-btn inline"
                 onClick={() => goToTool('creator-video-script-generator')}>{L('Buat dulu dengan tool naskah video')}</button>{L(', lalu klik tombol “Kirim ke Video Pendek” di hasilnya — naskahnya langsung terisi di sini, tanpa salin-tempel.')}</p>
@@ -1842,6 +1846,14 @@ export function ShortVideoPage({ goToTool, initialScript = '',
       )}
       {error && <div className="banner warn">{error}</div>}
       {seriesNote && <div className="banner ok">{seriesNote}</div>}
+      <div className="actions wrap">
+        <button className="btn primary" onClick={() => {
+          document.getElementById('sv-langkah1')?.scrollIntoView({
+            behavior: 'smooth', block: 'start' });
+          window.setTimeout(() => scriptRef.current?.focus(), 350);
+        }}>{L('Mulai Langkah 1 — Tulis Naskah')}</button>
+        <span className="muted small">{L('Preset, ringkasan, dan cadangan seri ada di bawah untuk pemakaian berulang; pengguna baru bisa langsung mulai dari naskah.')}</span>
+      </div>
 
       <div className="panel">
         <label className="field"><span>{L('🧭 Ceritakan maumu di halaman ini (mis. "mau bikin seri tiktok tiap hari")')}</span>

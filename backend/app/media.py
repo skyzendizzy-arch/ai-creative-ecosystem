@@ -431,8 +431,10 @@ def cut_clip(path: Path, start: float, end: float, aspect: str = "9:16") -> Path
     duration = min(end, info["duration_seconds"]) - start
     if has_video:
         dst = settings.uploads_dir / f"{uuid.uuid4().hex}.mp4"
-        cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(path),
-               "-ss", f"{start:.3f}", "-t", f"{duration:.3f}"]
+        # Input seeking avoids decoding a long source from second zero;
+        # re-encoding keeps the cut frame-accurate.
+        cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.3f}",
+               "-i", str(path), "-t", f"{duration:.3f}"]
         size = ASPECTS[aspect]
         if size:
             w, h = size
@@ -470,6 +472,7 @@ def burn_subtitles(src: Path, srt_text: str, font_size: int = 28) -> Path:
              "Alignment=2,MarginV=40")
     cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src),
            "-vf", f"subtitles='{escaped}':force_style='{style}'",
+           "-c:v", "libx264", "-crf", "20", "-preset", "fast",
            "-c:a", "copy", str(dst)]
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)

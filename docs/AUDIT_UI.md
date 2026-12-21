@@ -133,3 +133,14 @@ konten ditulis ulang oleh Muse, bukan salinan).
   tema, belum pengukuran piksel di semua posisi wallpaper.
   Penilaian Sky menentukan apakah arah pastel kaca ini diterima
   sebelum unggah.
+
+
+## Video & Clipper dari URL (v5.60.0 lokal)
+
+Halaman Video & Clipper memakai panel kaca Pastel Kaca, dua kartu
+pekerjaan yang membedakan renderer kita sendiri dari video generatif
+yang belum tersedia, satu form URL dengan konfirmasi hak pakai, kartu
+klip berperingkat, rincian skor, dan CTA pill hitam. Desktop, HP
+360px, tema terang/gelap, English, fokus keyboard, dan reduced motion
+diperiksa lewat E2E/screenshot v5.60. Blur HP kelas rendah nyata tetap
+belum teruji.

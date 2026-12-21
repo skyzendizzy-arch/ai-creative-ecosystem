@@ -23,7 +23,7 @@ from app import external_provider, providers  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1")
 FAKE_KEY = "kunci-contoh-palsu-12345"
 
 
@@ -300,8 +300,14 @@ def test_non_admin_cannot_change_provider():
         assert reg.status_code == 200, reg.text
         client.headers.update(
             {"Authorization": f"Bearer {reg.json()['token']}"})
-    reg = client.post("/api/auth/register", json={
-        "username": "pengguna-ext", "password": "pengguna-kuat"})
+    # Registrasi lokal tertutup secara default; buka sengaja seperti
+    # operator mesin bersama (ACE_ALLOW_LOCAL_REGISTRATION=1).
+    object.__setattr__(settings, "allow_local_registration", True)
+    try:
+        reg = client.post("/api/auth/register", json={
+            "username": "pengguna-ext", "password": "pengguna-kuat"})
+    finally:
+        object.__setattr__(settings, "allow_local_registration", False)
     if reg.status_code != 200:  # sudah ada dari jalan sebelumnya
         reg = client.post("/api/auth/login", json={
             "username": "pengguna-ext", "password": "pengguna-kuat"})

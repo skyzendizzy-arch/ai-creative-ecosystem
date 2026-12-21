@@ -32,7 +32,8 @@ from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
 from app.media import IMAGE_OPS, OPERATIONS  # noqa: E402
 
-client = TestClient(app, raise_server_exceptions=False)
+client = TestClient(app, base_url="http://127.0.0.1",
+                    raise_server_exceptions=False)
 
 
 def _authenticate() -> None:

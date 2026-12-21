@@ -18,7 +18,13 @@ memudahkan pekerjaan semua orang.
    dan tombol yang belum bisa dipakai menjelaskan alasannya.
 4. **Jujur** — tidak ada tombol palsu, tidak ada hasil AI karangan,
    utilitas klasik dilabeli bukan AI, batas kemampuan dinyatakan apa adanya.
-5. **Gratis & privat** — lokal-first, Rp0, tanpa API berbayar wajib;
-   file pengguna tidak meninggalkan perangkatnya.
+5. **Gratis & privat, sadar edisi** — edisi lokal: local-first, Rp0,
+   tanpa API berbayar wajib, file pengguna tidak meninggalkan
+   perangkatnya (kecuali brief yang sengaja dikirim ke API pilihan
+   pengguna sendiri). Edisi publik final yang dituju adalah aplikasi
+   tinggal pakai yang membiayai dirinya sendiri: data tersimpan di
+   server dan brief dikirim ke provider terpusat berkuota — itu harus
+   dinyatakan apa adanya, tidak boleh disamarkan sebagai "semua lokal".
+   Fondasi kodenya ada; layanannya belum live.
 
 Setiap fitur baru wajib melewati kelima standar ini sebelum dirilis.

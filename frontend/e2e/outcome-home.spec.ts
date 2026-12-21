@@ -26,7 +26,7 @@ test('home leads with outcomes and a live wallpaper', async ({ page }) => {
   expect(animation).toContain('live-drift-a');
 
   for (const label of [
-    'Buat video pendek', 'Promosi & jualan', 'Konten & caption',
+    'Video & Clipper', 'Promosi & jualan', 'Konten & caption',
     'Tulis & perbaiki', 'Desain visual', 'Musik & audio',
     'Olah file & media',
   ]) {
@@ -91,4 +91,53 @@ test('mobile home shows the main action without horizontal overflow', async ({ p
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBe(0);
+});
+
+test('one black primary CTA; example result is a secondary text link', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /Buat paket konten produk/ }))
+    .toBeVisible();
+  const colors = await page.evaluate(() => {
+    const bg = (sel: string) => {
+      const el = document.querySelector(sel);
+      return el ? getComputedStyle(el).backgroundColor : '';
+    };
+    return {
+      primary: bg('.hero-primary'),
+      example: bg('.hero-outcome-link'),
+      catalog: bg('.catalog-layer .btn'),
+    };
+  });
+  expect(colors.primary).toBe('rgb(17, 19, 24)');
+  expect(colors.example).not.toBe('rgb(17, 19, 24)');
+  expect(colors.catalog).not.toBe('rgb(17, 19, 24)');
+});
+
+test('history and workflow are in main nav; nav-more state is user-owned', async ({ page }) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: /Navigasi utama/ });
+  await expect(nav.getByRole('button', { name: /Riwayat/ })).toBeVisible();
+  await expect(nav.getByRole('button', { name: /Workflow Otomatis/ }))
+    .toBeVisible();
+  const details = nav.locator('.nav-more');
+  await details.locator('summary').click();
+  await expect(details).toHaveJSProperty('open', true);
+  // Navigasi/render ulang tidak menutup grup yang dibuka pengguna.
+  await nav.getByRole('button', { name: /Semua Tools/ }).click();
+  await expect(details).toHaveJSProperty('open', true);
+  await nav.getByRole('button', { name: 'Beranda', exact: true }).click();
+  await expect(details).toHaveJSProperty('open', true);
+  // Pengguna menutupnya sendiri: tetap tertutup sesudah render.
+  await details.locator('summary').click();
+  await expect(details).toHaveJSProperty('open', false);
+  await nav.getByRole('button', { name: /Semua Tools/ }).click();
+  await expect(details).toHaveJSProperty('open', false);
+  // HP 360: menu navigasi terbuka tanpa overflow mendatar.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole('button', { name: 'Buka menu' }).click();
+  await expect(nav.getByRole('button', { name: /Workflow Otomatis/ }))
+    .toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

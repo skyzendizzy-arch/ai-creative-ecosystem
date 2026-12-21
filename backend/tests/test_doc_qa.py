@@ -20,7 +20,7 @@ from app import docqa  # noqa: E402
 from app import main as main_module  # noqa: E402
 from app.main import app  # noqa: E402
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1")
 
 DOC_TEXT = (
     "Kedai Kopiku buka setiap hari jam tujuh pagi sampai sepuluh malam.\n\n"

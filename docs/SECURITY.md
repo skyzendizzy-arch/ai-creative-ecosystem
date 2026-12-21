@@ -6,16 +6,20 @@ kerentanan, dan tanggung jawab pengguna. Arsitektur lengkap ada di
 
 ## 1. Prinsip
 
-1. **Local-first, privacy-first.** Secara bawaan, aplikasi berjalan di
-   komputer pengguna, inferensi dilakukan model lokal (Ollama), dan data
-   tersimpan di SQLite lokal. Konten pengguna tidak dikirim ke server
-   proyek — proyek ini tidak mengoperasikan server yang menerima konten
-   pengguna.
-2. **Tidak ada API berbayar wajib.** Provider eksternal OpenAI-compatible
-   bersifat opsional dan hanya aktif bila pengguna mengonfigurasinya
-   sendiri. Mengaktifkan provider eksternal berarti input skill dikirim
-   ke penyedia tersebut; keputusan dan konsekuensi privasinya ada pada
-   pengguna.
+1. **Dua edisi, dibedakan jujur.** Edisi lokal (yang berjalan hari ini,
+   live v5.59.0; v5.62.0 lokal belum diunggah) bersifat local-first:
+   aplikasi di komputer pengguna, inferensi model lokal (Ollama) atau
+   API pilihan pengguna sendiri, data di SQLite lokal, dan proyek tidak
+   mengoperasikan server yang menerima konten pengguna. Edisi publik
+   tinggal pakai adalah target final — fondasi kodenya fail-closed,
+   tetapi layanannya **belum live**; kelak data tersimpan di server dan
+   brief dikirim ke provider terpusat berkuota, dan teks aplikasi wajib
+   menyatakan itu apa adanya.
+2. **Tidak ada API berbayar wajib di edisi lokal.** Provider eksternal
+   (mis. Gemini dari Pengaturan) opsional dan hanya aktif bila pengguna
+   memasangnya sendiri; brief terkirim ke penyedia saat dipakai dan
+   kuota gratisnya terbatas. Di fondasi publik, provider hanya dari
+   environment/secret server operator, bukan kunci pengguna.
 3. **Least privilege.** Skill dan agent hanya menerima permission yang
    dinyatakan dan disetujui.
 4. **Gagal secara aman dan jujur.** Kegagalan validasi atau ketersediaan
@@ -76,12 +80,22 @@ instruksi yang mencoba membelokkan perilaku model.
 
 ### 3.3 API Key dan Rahasia
 
-- API key provider opsional hanya dibaca dari **environment variable
-  proses backend** (server-side).
-- API key tidak pernah disimpan di frontend, database, repositori, atau
-  berkas konfigurasi yang ikut ter-commit. Berkas `.env` lokal wajib masuk
-  `.gitignore`.
-- Endpoint API tidak pernah mengembalikan nilai rahasia.
+- Kunci provider edisi lokal bisa dipasang dari halaman Pengaturan dan
+  tersimpan sebagai **plaintext di file folder data mesin lokal**, di
+  luar database, cadangan ZIP, riwayat, dan log — tidak dienkripsi
+  tambahan, jadi keamanan folder data itu tanggung jawab perangkat.
+  Environment `ACE_EXTERNAL_*` lama tetap mengalahkan simpanan
+  Pengaturan. Di fondasi publik kunci hanya dari environment/secret
+  server operator.
+- Kunci tidak pernah disimpan di frontend/browser, repositori, atau
+  berkas yang ikut ter-commit; panel Pengaturan terkunci saat mesin
+  lokal mati agar kunci tidak terkirim ke hosting web statis.
+- Endpoint API tidak pernah mengembalikan nilai kunci (status hanya
+  "sudah terpasang"), dan info provider/sistem diredaksi untuk
+  non-admin (v5.62.0 lokal).
+- Memakai ulang kunci tersimpan ke tujuan/base URL baru butuh
+  konfirmasi eksplisit, dan provider non-loopback wajib HTTPS
+  (v5.62.0 lokal).
 - Jika API key terlanjur terekspos (mis. ter-commit), segera cabut dan
   ganti key tersebut di penyedia; menghapusnya dari riwayat Git saja tidak
   cukup.
@@ -100,20 +114,23 @@ instruksi yang mencoba membelokkan perilaku model.
 
 ### 3.5 Jaringan dan Deployment
 
-- **Mode A (Local)** adalah mode bawaan: backend melayani mesin pengguna
-  sendiri. Ini adalah konfigurasi yang direkomendasikan.
-- Membuka backend ke jaringan lokal/internet adalah keputusan eksplisit
-  pengguna. Pada phase awal belum tersedia autentikasi dan role-based
-  access control untuk multi-pengguna; **jangan** mengekspos backend ke
-  internet publik tanpa lapisan perlindungan tambahan (mis. reverse proxy
-  dengan autentikasi) yang Anda kelola sendiri.
-- **Mode B (Web)**: frontend statis di hosting gratis tidak memegang
-  rahasia dan tidak menjalankan model. Backend tetap lokal/self-hosted.
-  Batas dan ketentuan free tier penyedia hosting berlaku dan dapat
-  berubah; proyek tidak menjanjikan gratis tanpa batas.
-- Rate limiting diterapkan pada permukaan API sesuai konteks deployment;
-  untuk deployment publik, rate limiting dan autentikasi adalah syarat
-  phase berikutnya sebelum didukung resmi.
+- **Edisi lokal** adalah bawaan: backend melayani mesin pengguna
+  sendiri. Autentikasi multi-pengguna opsional sudah ada; v5.62.0 lokal
+  memperketat pemakaian bersama (tindakan global khusus admin, isolasi
+  pemilik saat akun aktif, pemeriksaan Host/Origin/CSRF, registrasi
+  lokal tertutup setelah akun pertama kecuali
+  `ACE_ALLOW_LOCAL_REGISTRATION`, data lama tanpa pemilik dialihkan ke
+  admin pertama, Docker terikat localhost). Itu perbaikan, **bukan
+  sertifikasi**: tetap **jangan** mengekspos backend lokal ke internet
+  publik.
+- **Alamat web statis** (GitHub Pages) hanya tampilan/PWA dan tidak
+  memegang rahasia atau menjalankan model; AI/media penuh butuh mesin
+  lokal.
+- **Fondasi publik** (`ACE_EDITION=public`) fail-closed dengan kuota AI
+  dan isolasi pemilik, tetapi belum layanan live: beta tertutup,
+  anti-abuse, sesi cookie aman, worker media, observability, dan
+  operasional publik belum siap. Jangan deploy sebagai layanan publik
+  umum.
 
 ### 3.6 Dependensi dan Rantai Pasok
 
@@ -130,11 +147,14 @@ instruksi yang mencoba membelokkan perilaku model.
 
 ### 3.7 Data Pengguna
 
-- Proyek, riwayat eksekusi, dan konfigurasi non-rahasia tersimpan di
-  SQLite lokal pengguna.
-- Tidak ada telemetri yang mengirim konten pengguna. Jika di masa depan
-  statistik penggunaan opsional dipertimbangkan, sifatnya harus opt-in
-  eksplisit dan didokumentasikan terlebih dahulu.
+- Di edisi lokal, proyek, riwayat eksekusi, dan konfigurasi non-rahasia
+  tersimpan di SQLite lokal pengguna; sebagian data (Konteksku, chat,
+  dokumen opt-in, preset) hanya di browser perangkat itu dan bisa
+  terlihat pemakai browser yang sama. Di fondasi publik data inti
+  terpisah per pemilik di server.
+- Tidak ada telemetri eksternal yang mengirim konten pengguna;
+  pengukuran validasi bersifat opt-in dan hanya mencatat kejadian
+  tanpa isi pribadi.
 - Pengguna dapat mengekspor dan menghapus datanya; menghapus berkas
   database lokal menghapus data aplikasi (buat cadangan terlebih dahulu
   bila masih dibutuhkan).
@@ -150,19 +170,33 @@ instruksi yang mencoba membelokkan perilaku model.
    tujuan.
 3. Periksa lisensi model dan skill pihak ketiga sebelum penggunaan,
    terutama penggunaan komersial.
-4. Jangan mengekspos backend ke internet publik pada phase yang belum
-   mendukung autentikasi multi-pengguna.
+4. Jangan mengekspos backend lokal ke internet publik; autentikasi ada
+   dan lokal bersama diperketat di v5.62.0, tetapi belum tersertifikasi
+   dan layanan publik tinggal pakai belum live.
 5. Cadangkan data proyek secara berkala melalui ekspor atau salinan
    berkas database.
 
 ## 5. Versi yang Didukung
 
-Selama proyek berada pada versi `0.x`, perbaikan keamanan diberikan untuk
-rilis terbaru. Kebijakan dukungan versi yang lebih formal ditetapkan pada
-Phase 9 (Release) dan akan dicatat di dokumen ini serta `CHANGELOG.md`.
+Perbaikan keamanan diberikan untuk rilis terbaru: **v5.62.x lokal**
+(belum diunggah) dan **v5.59.0 yang live**. Versi lama tidak didukung;
+perbarui ke rilis terbaru sebelum melaporkan kerentanan yang mungkin
+sudah diperbaiki.
 
 ## 6. Pengungkapan
 
 Perbaikan keamanan dicatat di `CHANGELOG.md`. Kerentanan yang telah
 diperbaiki dapat diungkapkan secara publik setelah perbaikan tersedia,
 dengan kredit kepada pelapor bila pelapor menyetujuinya.
+
+
+## Clipper dari URL (v5.60.0 lokal)
+
+Hanya tautan file video langsung http/https port standar yang
+pengguna konfirmasi hak pakainya. Kredensial URL, localhost/internal,
+alamat DNS non-publik, redirect tidak aman, content-type non-video,
+file di atas 200 MB, dan durasi di atas 2 jam ditolak. Koneksi dibuka
+ke IP hasil DNS yang sudah divalidasi dengan SNI/sertifikat host asli.
+URL lengkap tidak disimpan; file sementara terikat pemilik dan
+kedaluwarsa 24 jam. Platform sosial tidak di-scrape dan edisi publik
+menolak endpoint media ini sampai worker publik aman.

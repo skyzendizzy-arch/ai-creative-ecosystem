@@ -1,18 +1,69 @@
-# Status Proyek — v5.59.0 lokal (2026-12-21)
+# Status Proyek — v5.62.0 lokal, live v5.59.0 (2026-12-21)
 
-AI Creative Ecosystem: platform AI kreatif open-source, local-first, Rp0.
-97 tools · 6 studio · 97 AI Skills (92 dengan persona + metrik sukses) · Media Lab 87 operasi lokal ·
+AI Creative Ecosystem: platform AI kreatif open-source. Edisi lokal yang
+berjalan hari ini local-first/Rp0 tanpa API berbayar wajib; target final
+aplikasi publik tinggal pakai yang membiayai dirinya sendiri belum tercapai
+(fondasi kode ada, layanan belum live; publik kelak server/provider
+terpusat berkuota).
+97 tools · 6 studio (Creator 17, Clipper 15, Affiliate 15, Music 16,
+Design 18, Writing 16) = 66 tool model AI + 7 aturan tetap browser bukan
+AI + 24 media; katalog fondasi publik 73 siap + 24 media belum tersedia.
+97 AI Skills · Media Lab 56 operasi konversi terverifikasi dari kode
+(40+16; kemampuan khusus/panel lain belum diinventarisasi satu per satu —
+angka 87 adalah klaim lama yang dikoreksi, bukan total terverifikasi) ·
 Konteksku tersimpan lokal · Tanya Dokumenku (bawaan dokumen tidak
 disimpan; bisa disimpan opt-in di browser ini, maks 3) ·
 workflow + 4 runbook tim + antrean terjadwal · autentikasi opsional · installer desktop ·
 mode web statis · cadangan data · QR affiliate.
 Alamat web live terakhir: https://skyzendizzy-arch.github.io/ai-creative-ecosystem/
-(v5.58.0; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
+(v5.59.0; bisa dipasang seperti aplikasi/PWA dan dibuka offline;
 fungsi AI dan pemrosesan media tetap lewat backend di perangkat
-pengguna; layanan publik tinggal pakai belum live). v5.59.0 di
-bawah ini masih lokal, belum diunggah/deploy.
+pengguna; layanan publik tinggal pakai belum live). v5.60.0, v5.61.0,
+dan v5.62.0 di bawah ini masih lokal, belum diunggah/deploy.
 
-## Search bar Pastel Kaca (v5.59.0 lokal, belum live)
+## Perbaikan audit keseluruhan (v5.62.0 lokal, belum live)
+
+Menindaklanjuti `docs/AUDIT_KESELURUHAN_2026-12-21.md` tanpa fitur baru:
+suite E2E penuh yang merah dipulihkan (akar: helper navigasi rapuh,
+11 tes usang, server/data E2E dipakai ulang; label "Buat video pendek"
+dibedakan, state grup navigasi dan jalur cepat Tanya Dokumenku
+diperbaiki) dan gerbang CI lokal disiapkan — workflow-nya belum
+diunggah, jadi CI GitHub belum menjalankannya. Keamanan lokal bersama
+diperketat: tindakan global khusus admin, isolasi pemilik saat akun
+aktif, pemeriksaan Host/Origin/CSRF, konfirmasi sebelum kunci provider
+tersimpan dipakai ulang ke tujuan baru, HTTPS wajib provider
+non-loopback, Docker terikat localhost, registrasi lokal tertutup
+setelah akun pertama kecuali `ACE_ALLOW_LOCAL_REGISTRATION`, data lama
+tanpa pemilik (`owner NULL`) dialihkan ke admin pertama, dan info
+provider/sistem diredaksi untuk non-admin. Pencemar validasi
+diperbaiki: progres tahap analisis Clipper + waktu berjalan render, form URL Clipper di
+layar pertama, satu CTA utama Beranda, teks sadar edisi. Ini bukan
+sertifikasi keamanan dan bukan kesiapan publik: bukti manusia, beta
+publik tertutup, worker media, dan biaya/monetisasi tetap terbuka.
+Verifikasi v5.62.0 lokal: backend penuh 169 passed; E2E penuh 131 passed;
+subset kritis terintegrasi 25 passed; build bersih (peringatan chunk lama
+>500 kB); HP 360px overflow 0.
+
+## Pembuat Video + Clipper dari URL (v5.61.0 lokal, belum live)
+
+Menanggapi keyakinan Sky bahwa pengguna tools lengkap menginginkan
+pembuat video milik aplikasi dan clipper berbasis URL, halaman Video &
+Clipper kini mudah ditemukan dari jalur video Beranda, pencarian,
+navigasi, dan halaman Clipper tanpa mengalahkan Paket Konten Produk.
+Buat Video dijelaskan sebagai renderer kita sendiri dari ide/produk,
+naskah, adegan, visual, caption, dan musik; video generatif AI dari
+teks dinyatakan belum tersedia tanpa tombol palsu. Clipper dari URL
+hanya menerima tautan file video langsung .mp4/.webm/.mov/.m4v yang
+pengguna konfirmasi hak pakainya, dengan pagar SSRF/DNS/redirect/
+content-type/ukuran 200 MB/durasi 2 jam/timeout, URL lengkap tidak
+disimpan, file sementara terikat pemilik dan kedaluwarsa 24 jam.
+Kandidat 15–60 detik memakai transkrip lokal, jeda, dan adegan dengan
+rincian skor potensi aturan tetap; tanpa transkrip isi tidak dikarang.
+Kartu hasil dapat dirender vertikal 9:16 dengan caption dan
+dipratinjau. Tautan platform tidak di-scrape dan edisi publik tetap
+fail-closed. Detail: `docs/VIDEO_DAN_CLIPPER_URL.md`; kit dan aturan validasi manusia di `docs/VALIDASI_VIDEO_CLIPPER.md`. Uji kering internal menemukan caption terlalu besar, pembuka fragmen, waktu analisis/render CPU lama, dan panel seri sebelum Langkah 1; perbaikan caption/skor/CTA masuk v5.61.0 lokal. Permintaan dan problem–solution fit masih harus divalidasi manusia.
+
+## Search bar Pastel Kaca (v5.59.0, live)
 
 Sky menilai UI v5.58.0 sudah pas dan menyebut search bar sebagai
 sisa yang perlu diperbaiki. Search bar lama terlalu lebar dan
@@ -47,7 +98,7 @@ sebelum/sesudah viewport sama ada di folder screenshots goal
 dengan awalan `v5.58-`. Penilaian Sky menentukan sebelum unggah;
 problem–solution fit tetap belum terbukti.
 
-## UI terarah hasil + live wallpaper (v5.57.0 lokal, belum live)
+## UI terarah hasil + live wallpaper (v5.57.0, live)
 
 Menanggapi arahan Sky bahwa UI masih kurang berani, harus lebih
 clean, tool lebih terarah, dan wallpaper default terasa hidup:
@@ -91,7 +142,7 @@ sebelum/sesudah desktop dan HP 360px ada di folder screenshots
 goal dengan awalan `v5.56-`. Selera Sky tetap penentu berikutnya;
 problem–solution fit tetap belum terbukti.
 
-## Paket Konten Produk sebagai alur inti yang diuji (v5.55.0 lokal, belum live)
+## Paket Konten Produk sebagai alur inti yang diuji (v5.55.0, live)
 
 Sky menyetujui menguji satu problem–solution sebelum monetisasi:
 affiliate/penjual kecil Indonesia mengubah fakta produk menjadi
@@ -114,7 +165,7 @@ skor/ambang/pivot ada di `docs/VALIDASI_PAKET_KONTEN_PRODUK.md`.
 **Problem–solution fit belum terbukti** sampai wawancara dan uji
 pemakaian manusia selesai.
 
-## Katalog publik jujur + 7 tool browser (v5.54.0 lokal, belum live)
+## Katalog publik jujur + 7 tool browser (v5.54.0, live)
 
 Inventaris terprogram `docs/KESIAPAN_PUBLIK.md`: dari 97 tool,
 **73 siap katalog publik** (66 AI terpusat lewat gateway/kuota +
@@ -133,7 +184,7 @@ terhitung langsung dari kode; kemampuan khusus/panel lain belum
 diinventarisasi satu per satu dan tetap hanya lokal. Edisi lokal
 tetap 97 tool. Layanan publik belum live/deploy.
 
-## Fondasi aplikasi publik (v5.53.0 lokal, belum live)
+## Fondasi aplikasi publik (v5.53.0, live sebagai kode; layanan publik belum live)
 
 `ACE_EDITION=local|public` (default lokal). Mode publik fail-closed:
 CORS HTTPS eksplisit, secret sesi/operator berbeda, operator
@@ -162,7 +213,7 @@ Beranda mulai dari kebutuhan, pintasan tools tersering, lanjutkan
 pekerjaan, contoh isian satu klik, Media Lab berpanduan 3 langkah +
 pencarian, bahasa awam di seluruh aplikasi. Prinsip: docs/PRINSIP_PRODUK.md.
 
-## UI premium + chat Beranda + tema sendiri + pratinjau media (v5.52.0 lokal)
+## UI premium + chat Beranda + tema sendiri + pratinjau media (v5.52.0, live)
 Arah visual gabungan prinsip Krea (studio gelap premium, aksen
 terkendali), Linear (katalog/pencarian rapi cepat dipindai), dan
 Framer (hero Beranda premium) dengan implementasi sendiri tanpa
@@ -292,15 +343,17 @@ rilis mikro tidak wajib delta. Cara pakai: `openspec/README.md`.
 Dokumen internal Bahasa Indonesia; antarmuka tetap id/en.
 
 ## Kualitas
-150 tes backend lulus satu jalan penuh pada v5.55.0 lokal + build
-frontend bersih + 8 E2E relevan lulus (3 Paket Konten Produk
-model mock/tanpa model/English HP 360px, 4 katalog publik, dan
-1 fixture 7 tool browser); suite E2E penuh 105 tes
-terakhir diverifikasi pada v5.52.0. Rilis v0.1.0–v5.52.0,
-zip tiap rilis, repo publik github.com/skyzendizzy-arch/ai-creative-ecosystem.
+Audit 2026-12-21 menemukan backend penuh 161/161 lulus dan build lulus,
+tetapi suite E2E penuh merah (sekitar 106/126 berjalan, 84 lulus,
+22 gagal) — klaim E2E hijau lama (105 tes pada v5.52.0) sudah basi.
+Pemulihan E2E + gerbang CI lokal adalah isi v5.62.0 lokal dan terverifikasi:
+backend penuh 169 passed, E2E penuh 131 passed, subset kritis terintegrasi
+25 passed, build bersih (peringatan chunk lama), HP 360px overflow 0.
+Live v5.59.0; v5.60.0–v5.62.0 lokal belum diunggah. Repo publik
+github.com/skyzendizzy-arch/ai-creative-ecosystem.
 
 ## Yang sengaja tidak dikerjakan (pilihan pemilik)
 AI stem separation, AI upscaler, generasi gambar, diarization neural,
-GitHub Release/CI/topics, marketplace komunitas, ekspor ICS, dan
+GitHub Release/topics, marketplace komunitas, ekspor ICS, dan (CI E2E baru gerbang lokal v5.62.0, workflow belum diunggah)
 pendalaman 5 tools (YouTube Description, Repurposing, Content Calendar,
 Marketing Angle, Audience Persona).

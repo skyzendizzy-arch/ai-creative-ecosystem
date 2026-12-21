@@ -1,6 +1,9 @@
 # AI Creative Ecosystem — local stack (Mode A).
 # Ollama runs on your host (for GPU/RAM access); the backend reaches it via
 # host.docker.internal. On Linux this is mapped with extra_hosts below.
+# Ports bind to loopback only: the local API must not be exposed to
+# the LAN by default.  Deliberate LAN/self-host use needs an explicit
+# bind change plus ACE_ALLOWED_HOSTS (and accounts) on the backend.
 services:
   backend:
     build:
@@ -13,7 +16,7 @@ services:
     volumes:
       - ace-data:/data
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
   frontend:
     build:
@@ -22,7 +25,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "5173:80"
+      - "127.0.0.1:5173:80"
 
 volumes:
   ace-data:

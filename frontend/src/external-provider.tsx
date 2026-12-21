@@ -66,6 +66,11 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Konfirmasi eksplisit memakai kunci tersimpan ke tujuan berbeda
+  // (layanan/alamat lain). Tanpa konfirmasi ini tidak ada yang
+  // dikirim; backend juga menolak 409 sebagai pengaman kedua.
+  const [pendingKeyReuse, setPendingKeyReuse] =
+    useState<'save' | 'test' | null>(null);
 
   // Bila status awal tiba sesudah pengguna mulai mengetik (mesin
   // lambat), jangan timpa isian pengguna — terutama kunci yang
@@ -107,15 +112,38 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const payload = () => ({
+  const payload = (confirmKeyReuse = false) => ({
     service,
     base_url: service === 'custom' ? baseUrl.trim() : '',
     model: model.trim(),
     api_key: apiKey.trim(),
     prefer_external: preferExternal,
+    confirm_key_reuse: confirmKeyReuse,
   });
 
-  const handleActionError = (e: unknown, fallback: string) => {
+  const normUrl = (u: string) => u.trim().replace(/\/+$/, '');
+  // Kunci kosong + ada kunci tersimpan + tujuan (layanan/alamat)
+  // berbeda dari simpanan: kunci lama akan terkirim ke tujuan baru,
+  // jadi wajib konfirmasi eksplisit dulu.
+  const keyReuseNeedsConfirm = Boolean(
+    status?.key_installed && status.saved_in_settings
+    && apiKey.trim() === ''
+    && (service !== status.service
+      || (service === 'custom'
+        && normUrl(baseUrl) !== normUrl(status.base_url))));
+  const destinationLabel = service === 'gemini'
+    ? L('Gemini (Google)') : (baseUrl.trim() || L('layanan lain'));
+
+  const handleActionError = (
+    e: unknown, fallback: string, action?: 'save' | 'test') => {
+    // Backend menolak pemakaian kunci tersimpan ke tujuan berbeda
+    // tanpa konfirmasi: tampilkan konfirmasinya, jangan kirim ulang
+    // diam-diam.
+    if (e instanceof ApiError && e.status === 409 && action) {
+      setPendingKeyReuse(action);
+      setError(e.message || L('Kunci tersimpan akan dipakai ke tujuan yang berbeda. Periksa konfirmasi di bawah.'));
+      return;
+    }
     // 404/405 dari hosting statis / mesin mati bukan pesan untuk
     // pengguna: kunci form dan jelaskan dengan bahasa awam.
     if (!(e instanceof ApiError) || e.status === 404 || e.status === 405) {
@@ -125,28 +153,28 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
     setError(e.message || L(fallback));
   };
 
-  const save = async () => {
+  const save = async (confirmKeyReuse = false) => {
     if (!canEdit) return;
     setBusy('save'); setError(''); setNotice('');
     try {
       const s = await api<ExternalStatus>('/api/settings/external-provider', {
-        method: 'PUT', body: JSON.stringify(payload()),
+        method: 'PUT', body: JSON.stringify(payload(confirmKeyReuse)),
       });
       applyStatus(s);
       setNotice(L('Tersimpan di mesin ini. Kuncinya tidak ditampilkan lagi di halaman ini — statusnya hanya menunjukkan sudah terpasang.'));
     } catch (e) {
-      handleActionError(e, 'Gagal menyimpan. Coba lagi sebentar lagi.');
+      handleActionError(e, 'Gagal menyimpan. Coba lagi sebentar lagi.', 'save');
     } finally { setBusy(''); }
   };
 
-  const test = async () => {
+  const test = async (confirmKeyReuse = false) => {
     if (!canEdit) return;
     const unsaved = hasUnsavedChanges;
     const envOverride = status?.source === 'environment';
     setBusy('test'); setError(''); setNotice('');
     try {
       const r = await api<TestResult>('/api/settings/external-provider/test', {
-        method: 'POST', body: JSON.stringify(payload()),
+        method: 'POST', body: JSON.stringify(payload(confirmKeyReuse)),
       });
       if (r.ok && unsaved && envOverride) {
         setNotice(Lf('Berhasil terhubung ke {0} (model {1}). Tapi yang barusan diuji bukan pengaturan mesin (environment) yang sedang dipakai tool AI, jadi tool tetap memakai pengaturan mesin itu.',
@@ -161,8 +189,23 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
         setError(L(TEST_MESSAGES[r.code] ?? r.message));
       }
     } catch (e) {
-      handleActionError(e, 'Tes koneksi gagal. Coba lagi sebentar lagi.');
+      handleActionError(e, 'Tes koneksi gagal. Coba lagi sebentar lagi.', 'test');
     } finally { setBusy(''); }
+  };
+
+  const requestSave = () => {
+    if (keyReuseNeedsConfirm) { setPendingKeyReuse('save'); return; }
+    void save(false);
+  };
+  const requestTest = () => {
+    if (keyReuseNeedsConfirm) { setPendingKeyReuse('test'); return; }
+    void test(false);
+  };
+  const confirmKeyReuse = () => {
+    const action = pendingKeyReuse;
+    setPendingKeyReuse(null);
+    if (action === 'save') void save(true);
+    else if (action === 'test') void test(true);
   };
 
   const remove = async () => {
@@ -289,12 +332,24 @@ export function ExternalProviderPanel({ focused }: { focused?: boolean }) {
           {L('Isian di halaman ini berbeda dari pengaturan mesin (environment) yang sedang dipakai tool AI. Selama pengaturan mesin itu aktif, tool tetap memakai pengaturan mesin, bukan isian halaman ini.')}
         </div>
       )}
+      {pendingKeyReuse && (
+        <div className="banner warn" role="alert">
+          <p>{Lf('Kolom kunci kosong, jadi kunci yang sudah tersimpan akan dipakai — tetapi tujuannya berubah ke {0}, berbeda dari tujuan simpanan sebelumnya. Kunci itu akan terkirim ke tujuan baru tersebut. Kuncinya sendiri tidak ditampilkan di sini. Lanjutkan hanya kalau kamu memang memercayai tujuan baru itu.', destinationLabel)}</p>
+          <div className="actions wrap">
+            <button className="btn primary" disabled={!canEdit || busy !== ''}
+                    onClick={confirmKeyReuse}>
+              {L('Ya, pakai kunci tersimpan ke tujuan baru')}</button>
+            <button className="btn" disabled={!canEdit || busy !== ''}
+                    onClick={() => setPendingKeyReuse(null)}>{L('Batal')}</button>
+          </div>
+        </div>
+      )}
       <div className="actions wrap">
         <button className="btn primary" disabled={!canEdit || busy !== ''}
-                onClick={save}>
+                onClick={requestSave}>
           {busy === 'save' ? L('Menyimpan…') : L('Simpan')}</button>
         <button className="btn" disabled={!canEdit || busy !== ''}
-                onClick={test}>
+                onClick={requestTest}>
           {busy === 'test' ? L('Menghubungi layanan…') : L('Tes koneksi')}</button>
         {status?.saved_in_settings && !confirmDelete && (
           <button className="btn" disabled={!canEdit || busy !== ''}

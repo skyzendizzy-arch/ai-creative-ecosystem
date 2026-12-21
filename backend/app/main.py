@@ -6,6 +6,7 @@ Docs:         http://localhost:8000/docs
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 import json
@@ -17,6 +18,7 @@ import sys
 import time
 from collections import defaultdict, deque
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
@@ -25,7 +27,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import ai_gateway, auth, background, bpm as bpm_module, clipper, db, docqa, exporters, external_provider, guided, local_tools, media, musicgen, ocr, product_content, providers, smartcrop, speakers, transcription
+from . import ai_gateway, auth, background, bpm as bpm_module, clipper, db, docqa, exporters, external_provider, guided, local_tools, media, musicgen, ocr, product_content, providers, smartcrop, speakers, transcription, url_clipper
 from .catalog import get_tool, load_catalog
 from .config import settings
 from .skills import SKILL_ID_RE, registry, render_prompt, validate_manifest
@@ -44,7 +46,7 @@ async def lifespan(_app):
     task.cancel()
 
 
-app = FastAPI(title="AI Creative Ecosystem", version="5.59.0", lifespan=lifespan,
+app = FastAPI(title="AI Creative Ecosystem", version="5.62.0", lifespan=lifespan,
               description="Open-source, local-first AI creative platform. No paid API required.")
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
@@ -54,6 +56,140 @@ auth.init_auth()
 
 # --- simple in-memory rate limiting (per IP, sliding window) ---
 _hits: dict[str, deque] = defaultdict(deque)
+
+
+# --- Host/Origin guard (CSRF + DNS rebinding) ---
+# The API is a local service by default: a random website must not be
+# able to POST to it (multipart/no-body forms need no CORS preflight)
+# and a rebinding domain must not be able to read it.  Allowed:
+# loopback hosts/origins (local edition, any port for dev/preview/
+# Docker), a genuine same-origin request, origins listed explicitly
+# in ACE_CORS_ORIGINS, and hosts the operator deliberately listed in
+# ACE_ALLOWED_HOSTS (self-host/LAN).  Public edition stays
+# fail-closed: no loopback shortcut, HTTPS origins only.
+_MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _parse_authority(value: str) -> tuple[str, int | None] | None:
+    value = (value or "").strip()
+    if not value or any(ch.isspace() or ch in "/@?#_\\" for ch in value):
+        return None
+    host, port = value, None
+    if value.startswith("["):
+        closing = value.find("]")
+        if closing < 0:
+            return None
+        host, rest = value[1:closing], value[closing + 1:]
+        if rest:
+            if not rest.startswith(":"):
+                return None
+            port = rest[1:]
+    elif value.count(":") == 1:
+        host, port = value.rsplit(":", 1)
+    host = host.rstrip(".").lower()
+    if not host:
+        return None
+    if port is not None:
+        if not port.isdigit() or not 1 <= int(port) <= 65535:
+            return None
+        port = int(port)
+    return host, port
+
+
+def _is_loopback_host(host: str) -> bool:
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _cors_authorities() -> set[tuple[str, str, int]]:
+    out = set()
+    for origin in settings.cors_origins:
+        parsed = urlsplit(origin)
+        if parsed.hostname:
+            out.add((parsed.scheme, parsed.hostname.lower(),
+                     parsed.port or (443 if parsed.scheme == "https" else 80)))
+    return out
+
+
+def _host_allowed(host: str, port: int | None) -> bool:
+    if not settings.is_public and _is_loopback_host(host):
+        return True
+    for entry in settings.allowed_hosts:
+        parsed = _parse_authority(entry)
+        if parsed and parsed[0] == host and (
+                parsed[1] is None or parsed[1] == port):
+            return True
+    if settings.cors_origins_explicit:
+        for _scheme, cors_host, cors_port in _cors_authorities():
+            if cors_host == host and (port is None or port == cors_port):
+                return True
+    return False
+
+
+def _origin_allowed(value: str, host: str, port: int | None) -> bool:
+    parsed = urlsplit((value or "").strip())
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    if parsed.username or parsed.password or parsed.path not in ("", "/"):
+        return False
+    origin_host = parsed.hostname.rstrip(".").lower()
+    origin_port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    if (parsed.scheme, origin_host, origin_port) in _cors_authorities():
+        return True
+    if settings.is_public and parsed.scheme == "http" \
+            and not _is_loopback_host(origin_host):
+        return False
+    if not settings.is_public and _is_loopback_host(origin_host):
+        return True
+    # Genuine same-origin: origin authority matches the Host header
+    # (which itself already passed _host_allowed).
+    if origin_host == host and (
+            origin_port == port
+            or (port is None and origin_port in (80, 443))):
+        return True
+    for entry in settings.allowed_hosts:
+        allowed = _parse_authority(entry)
+        if allowed and allowed[0] == origin_host and (
+                allowed[1] is None or allowed[1] == origin_port):
+            return True
+    return False
+
+
+def _request_origin_ok(request: Request, host: str,
+                       port: int | None) -> bool:
+    origin = request.headers.get("origin")
+    if origin:
+        return _origin_allowed(origin, host, port)
+    referer = request.headers.get("referer")
+    if referer:
+        parsed = urlsplit(referer.strip())
+        if not parsed.hostname:
+            return False
+        return _origin_allowed(
+            f"{parsed.scheme}://{parsed.netloc}", host, port)
+    return True
+
+
+def _is_global_admin_path(path: str, method: str) -> bool:
+    """Actions that change/read the whole machine's data or global
+    skill state.  Ordinary catalog/skill reads stay available."""
+    if path.startswith("/api/backup"):
+        return True
+    if path in ("/api/system", "/api/models/benchmark",
+                "/api/skills/export", "/api/skills/import"):
+        return True
+    if path.startswith("/api/skills/") and (
+            path.endswith("/toggle") or path.endswith("/instructions")
+            or "/versions" in path):
+        return True
+    if path.startswith("/api/settings/external-provider") \
+            and method != "GET":
+        return True
+    return False
 
 
 @app.middleware("http")
@@ -70,6 +206,27 @@ async def guard(request: Request, call_next):
     if request.url.path.startswith("/api/"):
         bucket.append(now)
     path = request.url.path
+    if path.startswith("/api/"):
+        authority = _parse_authority(request.headers.get("host", ""))
+        if authority is None or not _host_allowed(*authority):
+            return JSONResponse(
+                {"detail": "Alamat tujuan permintaan ini tidak dikenal "
+                           "aplikasi, jadi ditolak demi keamanan. Buka "
+                           "aplikasi dari alamat resminya ya."},
+                status_code=403)
+        if not _request_origin_ok(request, *authority):
+            return JSONResponse(
+                {"detail": "Permintaan dari situs/alamat lain ditolak "
+                           "demi keamanan. Buka aplikasi langsung dari "
+                           "alamat resminya ya."},
+                status_code=403)
+        if request.method in _MUTATING_METHODS and \
+                request.headers.get("sec-fetch-site", "").lower() == "cross-site":
+            return JSONResponse(
+                {"detail": "Permintaan dari situs lain ditolak demi "
+                           "keamanan. Buka aplikasi langsung dari alamat "
+                           "resminya ya."},
+                status_code=403)
     if settings.is_public and path.startswith("/api/"):
         # Fondasi publik fail-closed: tindakan global, info mesin,
         # provider yang bisa diubah pengguna, dan media sinkron belum
@@ -97,13 +254,27 @@ async def guard(request: Request, call_next):
     # mempertahankan perilaku lama (katalog ikut terkunci setelah
     # akun lokal pertama dibuat).
     open_paths = ("/api/health", "/api/catalog") if settings.is_public else ("/api/health",)
+    user = None
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.startswith("Bearer "):
+        user = auth.user_for_token(auth_header[7:])
     if (path.startswith("/api/") and path not in open_paths
             and not path.startswith("/api/auth/")
             and (settings.is_public or auth.user_count() > 0)):
-        token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-        if not auth.user_for_token(token):
+        if not user:
             return JSONResponse(
                 {"detail": "Silakan masuk terlebih dahulu."}, status_code=401)
+    # Mesin bersama: tindakan global hanya admin.  Tanpa akun lokal,
+    # pemakai tunggal tepercaya di mesin ini tetap bisa semuanya.
+    if (not settings.is_public and path.startswith("/api/")
+            and _is_global_admin_path(path, request.method)
+            and auth.user_count() > 0
+            and (not user or user.get("role") != "admin")):
+        return JSONResponse(
+            {"detail": "Bagian ini hanya untuk admin mesin ini. "
+                       "Masuk sebagai admin dulu ya; data dan tool "
+                       "biasamu tetap bisa dipakai."},
+            status_code=403)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
@@ -120,20 +291,49 @@ def current_user(request: Request | None) -> dict | None:
     return auth.user_for_token(token)
 
 
-def owner_scope(user: dict | None) -> tuple[str, list]:
-    """SQL fragment for public ownership filtering.
+def _auth_active() -> bool:
+    return settings.is_public or auth.user_count() > 0
 
-    Local edition keeps its single-machine behavior.  In public mode
-    legacy rows with owner_id NULL match nobody.
+
+def owner_scope(user: dict | None) -> tuple[str, list]:
+    """SQL fragment for ownership filtering.
+
+    Public edition: strictly the signed-in owner; legacy rows with
+    owner_id NULL match nobody.  Local edition with accounts: the
+    same isolation between accounts, except the admin also sees
+    unclaimed legacy rows (owner_id NULL) so pre-auth data is not
+    lost — a non-admin never inherits them.  Local edition without
+    any account keeps the trusted single-user behavior (no filter).
     """
-    if not settings.is_public:
+    if settings.is_public:
+        return " AND owner_id=?", [str((user or {}).get("id", ""))]
+    if auth.user_count() == 0:
         return "", []
-    return " AND owner_id=?", [str((user or {}).get("id", ""))]
+    if user and user.get("role") == "admin":
+        return " AND (owner_id=? OR owner_id IS NULL)", [str(user["id"])]
+    if user:
+        return " AND owner_id=?", [str(user["id"])]
+    return " AND owner_id=?", [""]
 
 
 def owner_where(user: dict | None) -> tuple[str, list]:
     clause, params = owner_scope(user)
     return ((" WHERE" + clause[4:]) if clause else ""), params
+
+
+def _capabilities(user: dict | None) -> dict:
+    """What the UI may offer this visitor; backend guards enforce it
+    regardless.  No local account = trusted single user."""
+    allowed = (not settings.is_public
+               and (auth.user_count() == 0
+                    or bool(user and user.get("role") == "admin")))
+    return {"can_backup": allowed, "can_manage_skills": allowed,
+            "can_view_system": allowed, "can_manage_provider": allowed}
+
+
+def _is_local_non_admin(user: dict | None) -> bool:
+    return (not settings.is_public and auth.user_count() > 0
+            and not (user and user.get("role") == "admin"))
 
 
 # ---------------- schemas ----------------
@@ -247,6 +447,8 @@ def auth_status(request: Request):
     return {"auth_enabled": settings.is_public or auth.user_count() > 0,
             "edition": settings.edition,
             "user": user,
+            "registration_open": auth.registration_open(),
+            "capabilities": _capabilities(user),
             "usage": (ai_gateway.usage_status(user["id"])
                       if settings.is_public and user else None)}
 
@@ -266,6 +468,8 @@ def auth_register(body: AuthIn):
     try:
         user = auth.register(body.username.strip(), body.password,
                              operator_secret=body.operator_secret)
+    except auth.RegistrationClosed as exc:
+        raise HTTPException(403, str(exc))
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     return {"user": user, "token": auth.login(body.username.strip(), body.password)}
@@ -293,6 +497,9 @@ class ExternalProviderIn(BaseModel):
     model: str = Field(default="", max_length=200)
     api_key: str = Field(default="", max_length=512)
     prefer_external: bool = False
+    # Wajib true bila kunci tersimpan akan dipakai ke layanan/alamat
+    # berbeda (kolom kunci kosong); backend menolak 409 tanpanya.
+    confirm_key_reuse: bool = False
 
 
 def _require_provider_admin(request: Request) -> None:
@@ -313,11 +520,17 @@ def _require_provider_admin(request: Request) -> None:
 @app.get("/api/settings/external-provider")
 def external_provider_status(request: Request):
     status = external_provider.public_status()
-    can_edit = not settings.is_public
-    if not settings.is_public and auth.user_count() > 0:
-        token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-        user = auth.user_for_token(token)
-        can_edit = bool(user and user.get("role") == "admin")
+    user = current_user(request)
+    can_edit = not settings.is_public and not _is_local_non_admin(user)
+    if _is_local_non_admin(user):
+        # Seperti edisi publik: non-admin cukup tahu layanan terpasang
+        # atau tidak, bukan alamat/modelnya.
+        status = {**status, "service": "",
+                  "service_label": ("Layanan AI internet"
+                                    if status["configured"] else ""),
+                  "base_url": "", "model": "", "key_masked": "",
+                  "saved_in_settings": False, "gemini_base_url": "",
+                  "gemini_default_model": ""}
     return {**status, "can_edit": can_edit}
 
 
@@ -327,7 +540,10 @@ def external_provider_save(body: ExternalProviderIn, request: Request):
     try:
         status = external_provider.save(
             body.service, body.base_url, body.model, body.api_key,
-            prefer_external=body.prefer_external)
+            prefer_external=body.prefer_external,
+            confirm_key_reuse=body.confirm_key_reuse)
+    except external_provider.KeyReuseConfirmationRequired as exc:
+        raise HTTPException(409, str(exc))
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     return {**status, "can_edit": True}
@@ -355,6 +571,11 @@ async def external_provider_test(body: ExternalProviderIn, request: Request):
         if not cfg["api_key"]:
             saved = external_provider.effective_config()
             if saved and saved["api_key"]:
+                try:
+                    external_provider.require_key_reuse_confirmation(
+                        cfg, saved, body.confirm_key_reuse)
+                except external_provider.KeyReuseConfirmationRequired as exc:
+                    raise HTTPException(409, str(exc))
                 cfg["api_key"] = saved["api_key"]
             else:
                 raise HTTPException(
@@ -374,7 +595,7 @@ def backup_export():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(settings.db_path, "ace.sqlite3")
         zf.writestr("manifest.json", json.dumps(
-            {"app": "ai-creative-ecosystem", "version": "5.59.0",
+            {"app": "ai-creative-ecosystem", "version": "5.62.0",
              "created_at": db.now()}))
     from fastapi.responses import Response
     return Response(buf.getvalue(), media_type="application/zip",
@@ -491,7 +712,7 @@ async def system_info():
 
 
 @app.get("/api/readiness")
-async def readiness():
+async def readiness(request: Request):
     """Plain-language readiness check, one row per part of the app.
 
     Inspired by the engine-diagnostics idea in similar local-first
@@ -563,9 +784,24 @@ async def readiness():
                 if external["available"] else
                 " Tidak ada layanan berbayar yang dipakai.")),
     ]
-    return {"ram_gb": ram, "disk_free_gb": free_gb, "parts": parts,
-            "ready_count": sum(1 for p in parts if p["ready"]),
-            "total_count": len(parts)}
+    result = {"ram_gb": ram, "disk_free_gb": free_gb, "parts": parts,
+              "ready_count": sum(1 for p in parts if p["ready"]),
+              "total_count": len(parts)}
+    if _is_local_non_admin(current_user(request)):
+        # Pengguna biasa cukup tahu siap/tidak; detail mesin, nama
+        # model, dan langkah teknis hanya untuk admin.
+        result = {
+            "ram_gb": None, "disk_free_gb": None,
+            "parts": [{"key": part["key"], "name": part["name"],
+                       "ready": part["ready"],
+                       "detail": ("Siap dipakai." if part["ready"] else
+                                  "Belum siap. Minta admin mesin ini "
+                                  "memeriksanya ya."),
+                       "next_step": ""} for part in parts],
+            "ready_count": result["ready_count"],
+            "total_count": result["total_count"],
+        }
+    return result
 
 
 @app.get("/api/catalog")
@@ -698,10 +934,24 @@ async def home_chat(payload: ChatIn, request: Request):
 
 
 @app.get("/api/models")
-async def models():
+async def models(request: Request):
     ram = total_ram_gb()
-    return {"ollama": await providers.ollama_status(),
-            "external": providers.external_status(),
+    ollama = await providers.ollama_status()
+    external = providers.external_status()
+    if _is_local_non_admin(current_user(request)):
+        # Siap/tidak saja; alamat, nama model, dan RAM hanya admin.
+        return {
+            "ollama": {"provider": "ollama", "url": "",
+                       "available": bool(ollama.get("available")),
+                       "models": []},
+            "external": {**external, "models": [], "service": "",
+                         "service_label": ("Layanan AI internet"
+                                           if external.get("available")
+                                           else ""),
+                         "source": "", "note": ""},
+            "ram_gb": None, "recommendations": [], "install_hint": "",
+        }
+    return {"ollama": ollama, "external": external,
             "ram_gb": ram, "recommendations": model_recommendations(ram),
             "install_hint": "Pasang Ollama dari https://ollama.com, lalu: ollama pull llama3.2:3b"}
 
@@ -1693,9 +1943,9 @@ def execution_patterns(request: Request):
     disarankan. Transisi A→B (A≠B) dihitung sekali per hari kalender
     (zona waktu perangkat ini) supaya satu hari sibuk tidak menjadi
     "kebiasaan" palsu; pola tampil bila terjadi ≥3 kali di ≥2 hari
-    berbeda. Batas jujur: riwayat tidak dipisah per pengguna
-    (tanpa user_id), jadi di mesin bersama pola semua pengguna
-    tercampur, dan langkah workflow yang pernah berjalan ikut
+    berbeda. Bila akun lokal aktif, pola hanya dari riwayat milik
+    pengguna yang masuk (admin juga melihat data lama tanpa pemilik).
+    Batas jujur: langkah workflow yang pernah berjalan ikut
     tercatat sama seperti pemakaian manual — asalnya tidak bisa
     dibedakan. Menghapus riwayat menghapus pola ini juga.
     """
@@ -1812,7 +2062,7 @@ def delete_execution(execution_id: str, request: Request):
         cur = conn.execute(
             f"DELETE FROM executions WHERE id=?{clause}",
             [execution_id, *params])
-    if settings.is_public and cur.rowcount == 0:
+    if _auth_active() and cur.rowcount == 0:
         raise HTTPException(404, "Riwayat tidak ditemukan.")
     return {"deleted": execution_id}
 
@@ -1922,12 +2172,13 @@ def delete_workflow(workflow_id: str, request: Request):
             f"DELETE FROM workflows WHERE id=?{clause}",
             [workflow_id, *params])
         if cur.rowcount:
-            # Jadwal milik workflow yang sama tidak boleh tertinggal
-            # dan berjalan untuk pemilik lain.
+            # Jadwal yang menunjuk workflow ini tidak boleh tertinggal
+            # dan berjalan untuk pemilik lain; workflow-nya sudah
+            # terhapus sah oleh pemilik/admin legacy.
             conn.execute(
-                f"DELETE FROM schedules WHERE workflow_id=?{clause}",
-                [workflow_id, *params])
-    if settings.is_public and cur.rowcount == 0:
+                "DELETE FROM schedules WHERE workflow_id=?",
+                [workflow_id])
+    if _auth_active() and cur.rowcount == 0:
         raise HTTPException(404, "Workflow tidak ditemukan.")
     return {"deleted": workflow_id}
 
@@ -2107,7 +2358,16 @@ async def _run_due_schedules() -> int:
         try:
             schedule_user = None
             if row["owner_id"]:
-                schedule_user = {"id": row["owner_id"], "role": "user"}
+                schedule_user = auth.user_by_id(row["owner_id"])
+                if schedule_user is None:
+                    raise HTTPException(
+                        404, "Pemilik jadwal ini sudah tidak ada.")
+            elif _auth_active():
+                # Jadwal lama tanpa pemilik tidak boleh berjalan
+                # memakai data siapa pun setelah akun aktif; admin
+                # pertama seharusnya sudah mewarisinya via backfill.
+                raise HTTPException(
+                    404, "Jadwal lama ini belum punya pemilik.")
             result = await _run_workflow(
                 row["workflow_id"],
                 WorkflowRunRequest(
@@ -2276,6 +2536,82 @@ async def media_clip_suggestions(file: UploadFile = File(...),
     finally:
         if path:
             path.unlink(missing_ok=True)
+
+
+class UrlClipperIn(BaseModel):
+    url: str = Field(max_length=2048)
+    rights_confirmed: bool = False
+    language: str = Field(default="", max_length=8)
+
+
+class UrlClipRenderIn(BaseModel):
+    rank: int = Field(ge=1, le=20)
+    captions: bool = True
+
+
+def _url_clipper_http(exc: url_clipper.UrlClipperError) -> HTTPException:
+    return HTTPException(exc.status_code, str(exc))
+
+
+@app.post("/api/media/url-clipper/analyze")
+def media_url_clipper_analyze(body: UrlClipperIn, request: Request):
+    """Analyze one direct video URL locally (local edition only).
+
+    The public-edition guard blocks /api/media/* before this handler, and
+    url_clipper repeats the fail-closed check. Platform pages are not
+    scraped; only direct media files the user confirms rights to use.
+    """
+    user = current_user(request)
+    try:
+        # Job dibuat segera; tahap nyata di-polling lewat GET job.
+        return url_clipper.start_job(
+            body.url, body.rights_confirmed, body.language.strip(),
+            owner_id=(user or {}).get("id"),
+            allow_legacy_owner=bool(user and user.get("role") == "admin"))
+    except url_clipper.UrlClipperError as exc:
+        raise _url_clipper_http(exc)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@app.get("/api/media/url-clipper/{job_id}")
+def media_url_clipper_get(job_id: str, request: Request):
+    user = current_user(request)
+    try:
+        return url_clipper.get_job(
+            job_id, owner_id=(user or {}).get("id"),
+            allow_legacy_owner=bool(user and user.get("role") == "admin"))
+    except url_clipper.UrlClipperError as exc:
+        raise _url_clipper_http(exc)
+
+
+@app.post("/api/media/url-clipper/{job_id}/render")
+def media_url_clipper_render(job_id: str, body: UrlClipRenderIn,
+                             request: Request):
+    user = current_user(request)
+    try:
+        dst, filename = url_clipper.render_job_clip(
+            job_id, body.rank, captions=body.captions,
+            owner_id=(user or {}).get("id"),
+            allow_legacy_owner=bool(user and user.get("role") == "admin"))
+    except url_clipper.UrlClipperError as exc:
+        raise _url_clipper_http(exc)
+    except media.MediaError as exc:
+        raise HTTPException(422, str(exc))
+    return FileResponse(
+        dst, filename=filename, media_type="video/mp4",
+        background=BackgroundTask(lambda: dst.unlink(missing_ok=True)))
+
+
+@app.delete("/api/media/url-clipper/{job_id}")
+def media_url_clipper_delete(job_id: str, request: Request):
+    user = current_user(request)
+    try:
+        return url_clipper.delete_job(
+            job_id, owner_id=(user or {}).get("id"),
+            allow_legacy_owner=bool(user and user.get("role") == "admin"))
+    except url_clipper.UrlClipperError as exc:
+        raise _url_clipper_http(exc)
 
 
 @app.post("/api/media/clip")

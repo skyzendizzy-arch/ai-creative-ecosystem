@@ -106,7 +106,7 @@ def test_product_content_flow_with_mock_model_and_no_model():
         from app import providers
         from app.main import app
 
-        client = TestClient(app)
+        client = TestClient(app, base_url="http://127.0.0.1")
         product = client.post('/api/product-content/products', json={
             'name': 'Botol lipatku',
             'facts': 'botolnya bisa dilipat, tutup rapat, isi 500 ml',
@@ -216,7 +216,7 @@ def test_product_content_public_owner_isolation_and_gateway():
                 {'angle': 'C', 'hook': 'Hook C?', 'why': 'C'},
             ]}), 'openai-compatible', 'fake-model'
         providers.generate = fake_generate
-        client = TestClient(app)
+        client = TestClient(app, base_url="https://app.example.com")
         def register(name):
             response = client.post('/api/auth/register', json={
                 'username': name, 'password': 'kata-sandi-' + name})

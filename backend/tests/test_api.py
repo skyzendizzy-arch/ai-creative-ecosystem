@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
 from app.skills import validate_manifest  # noqa: E402
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1")
 
 
 def test_health_and_catalog():
@@ -1604,9 +1604,10 @@ def test_auth_flow_locks_api_after_first_registration():
     bad = client.post("/api/auth/login",
                       json={"username": "sky", "password": "salah-sekali"})
     assert bad.status_code == 401
+    # Registrasi lokal tertutup setelah akun pertama (v5.62.0).
     dup = client.post("/api/auth/register",
                       json={"username": "sky", "password": "rahasia-kuat"})
-    assert dup.status_code == 422
+    assert dup.status_code == 403
     client.post("/api/auth/logout", headers={"Authorization": f"Bearer {token}"})
     assert client.get("/api/catalog",
                       headers={"Authorization": f"Bearer {token}"}).status_code == 401

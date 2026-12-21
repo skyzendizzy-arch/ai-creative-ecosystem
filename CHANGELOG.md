@@ -5,10 +5,67 @@ Seluruh perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 
+## [5.62.0] - 2026-12-21
+
+### Fixed
+- **Perbaikan audit keseluruhan (lokal, belum live)**: menindaklanjuti
+  `docs/AUDIT_KESELURUHAN_2026-12-21.md` tanpa fitur/tool baru dan tanpa
+  klaim siap publik. Suite E2E penuh yang merah dipulihkan — akar
+  masalahnya helper navigasi yang rapuh, 11 tes usang, dan server/data
+  E2E yang dipakai ulang; label "Buat video pendek" dibedakan, state
+  grup navigasi dan jalur cepat Tanya Dokumenku diperbaiki — dan
+  gerbang CI lokal disiapkan (workflow belum diunggah). Keamanan lokal
+  bersama diperketat: tindakan global khusus admin, isolasi pemilik
+  saat akun aktif, pemeriksaan Host/Origin/CSRF, konfirmasi sebelum
+  kunci provider tersimpan dipakai ulang ke tujuan baru, HTTPS wajib
+  untuk provider non-loopback, Docker terikat localhost, registrasi
+  lokal tertutup setelah akun pertama kecuali
+  `ACE_ALLOW_LOCAL_REGISTRATION`, data lama tanpa pemilik dialihkan ke
+  admin pertama, dan info provider/sistem diredaksi untuk non-admin.
+  Pencemar validasi diperbaiki: progres tahap Clipper, form URL
+  Clipper di layar pertama, satu CTA utama Beranda, teks sadar edisi.
+  Dokumen disamakan: live v5.59.0, v5.60.0–v5.62.0 lokal; 97 tool =
+  66 AI + 7 aturan tetap browser bukan AI + 24 media; Media Lab 56
+  operasi konversi terverifikasi (klaim lama 87 dikoreksi). Verifikasi lokal: backend penuh 169 passed, E2E penuh 131 passed,
+  subset kritis terintegrasi 25 passed, build bersih (peringatan chunk
+  lama), HP 360px overflow 0. Bukti manusia, beta publik,
+  worker media, dan biaya tetap terbuka.
+
+## [5.61.0] - 2026-12-21
+
+### Changed
+- **Validasi internal Video & Clipper (lokal, belum live)**: uji kering
+  video contoh domain publik dan produk fiktif menemukan caption klip
+  menutupi frame, pembuka fragmen dinilai terlalu tinggi, dan panel
+  seri menghalangi Langkah 1 Buat Video. Caption kini dipecah menjadi
+  frasa pendek dari timestamp kata, font clipper diperkecil, hook hanya
+  dari awal kalimat, pembuka fragmen dihukum, frasa penekanan berulang
+  menjadi sinyal energi transparan, pemotongan memakai input seeking,
+  dan halaman Buat Video mempunyai CTA langsung ke Langkah 1. Kit
+  rekrutmen/sesi/pelacakan/keputusan ada di
+  `docs/VALIDASI_VIDEO_CLIPPER.md`. Ini belum bukti permintaan pengguna.
+
+## [5.60.0] - 2026-12-21
+
+### Added
+- **Pembuat Video + Clipper dari URL (lokal, belum live)**: halaman
+  Video & Clipper menyatukan Buat Video dari ide/produk memakai renderer
+  aplikasi sendiri (bukan video generatif AI dari teks, yang dinyatakan
+  belum tersedia) dan clipper untuk tautan file video langsung
+  .mp4/.webm/.mov/.m4v yang pengguna konfirmasi hak pakainya.
+  Pengunduhan memakai pagar SSRF/DNS/redirect/content-type/ukuran/
+  durasi/timeout, URL lengkap tidak disimpan, file sementara terikat
+  pemilik dan kedaluwarsa 24 jam. Kartu klip 15–60 detik menampilkan
+  rincian skor potensi aturan tetap (hook, kelengkapan, energi,
+  kejelasan, ritme, durasi, konteks), alasan, judul/transkrip nyata,
+  pratinjau, dan render vertikal 9:16 dengan caption bila tersedia.
+  Tanpa transkripsi, isi tidak dikarang. Tautan platform tidak
+  di-scrape; edisi publik tetap fail-closed.
+
 ## [5.59.0] - 2026-12-21
 
 ### Changed
-- **Search bar Pastel Kaca (lokal, belum live)**: pill kaca ringkas
+- **Search bar Pastel Kaca (live)**: pill kaca ringkas
   yang tidak lagi bersaing dengan judul/CTA, ikon pastel, shortcut
   Ctrl K tidak mendominasi, tombol hapus pencarian, dropdown saran
   kaca membulat berisi jalur cepat (saat kosong) atau sampai 6 tool
@@ -21,7 +78,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [5.58.0] - 2026-12-21
 
 ### Changed
-- **UI pastel kaca dari referensi Sky (lokal, belum live)**:
+- **UI pastel kaca dari referensi Sky (live)**:
   prinsip lima gambar referensi diterapkan dengan implementasi
   sendiri tanpa menyalin aset, teks, merek, atau layout persis.
   Pengguna baru kini membuka preset terang **Pastel Kaca**;
@@ -40,7 +97,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [5.57.0] - 2026-12-21
 
 ### Changed
-- **UI terarah hasil + live wallpaper bawaan (lokal, belum live)**:
+- **UI terarah hasil + live wallpaper bawaan (live)**:
   Beranda membuka dengan “Mau menyelesaikan apa hari ini?”,
   Paket Konten Produk sebagai jalur utama berisi contoh hasil,
   dan tujuh jalur berdasarkan pekerjaan/hasil. Katalog menjadi
@@ -57,7 +114,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [5.56.0] - 2026-12-21
 
 ### Changed
-- **Redesain fokus Paket Konten Produk (lokal, belum live)**:
+- **Redesain fokus Paket Konten Produk (live)**:
   menanggapi kritik Sky bahwa UI v5.55.0 kurang menarik dan kurang
   to the point. Alur menjadi wizard tiga layar Produk → Hook →
   Paket siap posting; sidebar/pencarian global disembunyikan selama
@@ -76,8 +133,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [5.55.0] - 2026-12-21
 
 ### Added
-- **Paket Konten Produk sebagai alur inti yang diuji (lokal, belum
-  live)**: Beranda dan navigasi menonjolkan alur id/en untuk
+- **Paket Konten Produk sebagai alur inti yang diuji (live)**: Beranda dan navigasi menonjolkan alur id/en untuk
   affiliate/penjual kecil, bukan tool katalog ke-98. Fakta produk,
   pengalaman pribadi terpisah, harga/tautan opsional dari pengguna
   dengan waktu harga dicatat, audiens, platform, dan gaya bicara
@@ -98,7 +154,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [5.54.0] - 2026-12-21
 
 ### Added
-- **Katalog publik jujur + 7 tool browser (lokal, belum live)**:
+- **Katalog publik jujur + 7 tool browser (live)**:
   inventaris terprogram 97 tool di `docs/KESIAPAN_PUBLIK.md`
   menyatakan 73 siap katalog publik (66 AI terpusat lewat
   gateway/kuota + 7 browser) dan 24 media belum tersedia menunggu
@@ -118,7 +174,7 @@ dan proyek ini menggunakan [Semantic Versioning](https://semver.org/lang/id/).
 ## [5.53.0] - 2026-12-21
 
 ### Added
-- **Fondasi edisi publik tinggal pakai (lokal, belum live)**:
+- **Fondasi edisi publik tinggal pakai (live)**:
   `ACE_EDITION=local|public` dengan default lokal dan validasi
   fail-closed untuk mode publik (CORS HTTPS eksplisit, secret
   sesi/operator, operator eksplisit, provider hanya environment

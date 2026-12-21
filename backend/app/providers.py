@@ -30,7 +30,8 @@ class ProviderUnavailable(Exception):
 
 async def ollama_status() -> dict:
     try:
-        async with httpx.AsyncClient(timeout=3.0, trust_env=False) as client:
+        async with httpx.AsyncClient(timeout=3.0, trust_env=False,
+                              follow_redirects=False) as client:
             resp = await client.get(f"{settings.ollama_url}/api/tags")
             resp.raise_for_status()
             models = [m["name"] for m in resp.json().get("models", [])]
@@ -76,8 +77,8 @@ async def _generate_ollama(system: str, user: str,
             f"Model '{chosen}' belum terunduh di Ollama. "
             f"Jalankan: ollama pull {chosen}")
     try:
-        async with httpx.AsyncClient(timeout=300.0,
-                                     trust_env=False) as client:
+        async with httpx.AsyncClient(timeout=300.0, trust_env=False,
+                                     follow_redirects=False) as client:
             resp = await client.post(
                 f"{settings.ollama_url}/api/chat",
                 json={"model": chosen, "stream": False, "messages": [
@@ -208,12 +209,21 @@ async def _chat_external(cfg: dict, system: str, user: str,
         if max_tokens:
             payload["max_tokens"] = max_tokens
     try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
+        async with httpx.AsyncClient(timeout=timeout, trust_env=False,
+                                     follow_redirects=False) as client:
             resp = await client.post(url, headers=headers, json=payload)
     except Exception as exc:
         code = external_provider.classify_error(None, exc)
         raise ProviderUnavailable(
             external_provider.ERROR_MESSAGES_ID[code], code=code) from exc
+    if 300 <= resp.status_code < 400:
+        # Never follow a provider redirect with the API key attached:
+        # the Location could point at a different origin entirely.
+        raise ProviderUnavailable(
+            "Layanan mengalihkan alamatnya, jadi permintaan dihentikan "
+            "demi keamanan kunci API. Periksa alamat layanan di "
+            "Pengaturan dan pakai alamat akhirnya langsung.",
+            code="provider_error")
     if resp.status_code >= 400:
         code = _provider_error_code(resp)
         message = external_provider.ERROR_MESSAGES_ID[code]

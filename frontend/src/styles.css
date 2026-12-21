@@ -1739,12 +1739,16 @@ html[data-theme="dark"] .hero-outcome {
 .hero-outcome-hook { color: var(--text); }
 .hero-outcome-lines span { color: var(--muted); }
 .hero-outcome-lines b { color: var(--text); }
+/* CTA contoh hasil adalah tautan teks sekunder: satu-satunya CTA
+   hitam utama di Beranda adalah Paket Konten Produk. */
 .hero-outcome-link {
   display: inline-flex; align-items: center; gap: 8px;
-  padding: 13px 19px; border-radius: 999px;
-  background: var(--cta-bg); color: var(--cta-text);
+  padding: 6px 2px; border-radius: 0;
+  background: none; color: var(--text);
+  font-weight: 750; text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.hero-outcome-link:hover { color: var(--cta-text); transform: translateY(-1px); }
+.hero-outcome-link:hover { color: var(--accent-2); }
 
 .outcome-section-head h2, .home-ask-head h2,
 .catalog-layer h2, .page-title { color: var(--text); font-weight: 850; }
@@ -2116,4 +2120,109 @@ html[data-theme="dark"] .pc-screen-text {
 @media (prefers-reduced-motion: reduce) {
   .search-dropdown { animation: none; }
   .search { transition: none; }
+}
+
+/* Video & URL Clipper (v5.60.0): satu pintu terarah, kartu klip pastel,
+   skor transparan, dan CTA pill hitam yang sama dengan Pastel Kaca. */
+.url-clipper-page { max-width: 1180px; margin: 0 auto; }
+.url-clipper-lead { max-width: 820px; font-size: 17px; line-height: 1.65; }
+.video-maker-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px; margin: 24px 0;
+}
+.video-maker-card {
+  display: flex; gap: 16px; align-items: flex-start; margin: 0;
+  border-radius: 30px;
+}
+.video-maker-card h3 { margin: 2px 0 7px; font-size: 21px; letter-spacing: -.025em; }
+.video-maker-card p { line-height: 1.58; }
+.video-maker-card.muted-card { opacity: .88; }
+.video-maker-icon {
+  flex: none; width: 52px; height: 52px; display: grid; place-items: center;
+  border-radius: 18px; font-size: 22px; color: var(--text);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--accent) 24%, var(--control)),
+    color-mix(in srgb, var(--accent-2, var(--accent)) 20%, var(--control)));
+}
+.url-clipper-form { border-radius: 32px; margin: 0 0 28px; }
+.url-clipper-form h3 { font-size: 24px; letter-spacing: -.03em; }
+.check-row {
+  display: flex; gap: 11px; align-items: flex-start; margin: 16px 0;
+  line-height: 1.55; cursor: pointer;
+}
+.check-row input {
+  flex: none; width: 21px; height: 21px; margin-top: 2px;
+  accent-color: var(--cta-bg);
+}
+.url-clipper-actions {
+  display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-top: 18px;
+}
+.compact-field { min-width: 190px; margin: 0; }
+.url-clipper-primary { min-height: 52px; padding-inline: 26px; }
+.url-clipper-result-head {
+  display: flex; justify-content: space-between; gap: 18px;
+  align-items: end; flex-wrap: wrap; margin-top: 30px;
+}
+.url-clipper-result-head h2 { margin: 4px 0; font-size: 34px; letter-spacing: -.04em; }
+.captions-toggle { margin: 18px 2px; font-weight: 650; }
+.url-clip-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px; align-items: start;
+}
+.url-clip-card { margin: 0; border-radius: 30px; min-width: 0; }
+.url-clip-card.selected {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 20px 48px rgba(51,65,85,.12);
+}
+.url-clip-card-head { display: flex; align-items: center; gap: 12px; }
+.url-clip-rank {
+  width: 42px; height: 42px; display: grid; place-items: center; flex: none;
+  border-radius: 50%; background: var(--cta-bg); color: var(--cta-text);
+  font-weight: 850;
+}
+.url-clip-score { margin-left: auto; font-size: 34px; font-weight: 900; letter-spacing: -.05em; }
+.url-clip-score small { font-size: 14px; color: var(--muted); letter-spacing: 0; }
+.url-clip-card h3 { font-size: 21px; line-height: 1.35; letter-spacing: -.025em; }
+.score-breakdown { display: grid; gap: 7px; margin: 16px 0; }
+.score-row {
+  display: grid; grid-template-columns: 132px minmax(0, 1fr) 42px;
+  gap: 10px; align-items: center; font-size: 12.5px;
+}
+.score-row > span:first-child { color: var(--muted); font-weight: 650; }
+.score-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.score-bar {
+  height: 8px; overflow: hidden; border-radius: 999px;
+  background: var(--surface-2);
+}
+.score-bar > span {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2, var(--accent)));
+}
+.url-clip-reasons { margin: 14px 0; padding-left: 20px; line-height: 1.55; }
+.url-clip-reasons li + li { margin-top: 4px; }
+.url-clip-transcript {
+  margin: 14px 0; padding: 13px 15px; border-radius: 18px;
+  background: var(--surface-2); line-height: 1.6;
+}
+.url-clip-transcript summary { cursor: pointer; font-weight: 750; }
+.url-clip-card .media-preview { margin-top: 16px; }
+.pathway-actions { justify-content: flex-end; }
+@media (max-width: 820px) {
+  .video-maker-grid, .url-clip-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .url-clipper-lead { font-size: 15.5px; }
+  .video-maker-card { padding: 19px; border-radius: 25px; }
+  .video-maker-icon { width: 44px; height: 44px; border-radius: 15px; }
+  .url-clipper-form, .url-clip-card { padding: 19px; border-radius: 25px; }
+  .url-clipper-actions { display: grid; }
+  .url-clipper-actions .btn { width: 100%; justify-content: center; }
+  .compact-field { min-width: 0; }
+  .url-clipper-result-head h2 { font-size: 29px; }
+  .score-row { grid-template-columns: 112px minmax(0, 1fr) 40px; gap: 8px; }
+  .pathway-actions { justify-content: stretch; width: 100%; }
+  .pathway-actions .btn { flex: 1 1 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .url-clip-card, .video-maker-card { transition: none; }
 }

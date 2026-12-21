@@ -54,3 +54,18 @@ test('search bar fits phone width without overflow', async ({ page }) => {
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(360);
 });
+
+test('quick paths and search suggestions include Tanya Dokumenku', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByPlaceholder(/Cari hasil atau tool/);
+  await search.click();
+  await expect(page.getByRole('option', { name: /Tanya Dokumenku/ }))
+    .toBeVisible();
+  await search.fill('tanya isi dokumen pdf');
+  const dropdown = page.locator('.search-dropdown');
+  await expect(dropdown.getByRole('option', { name: /Tanya Dokumenku/ }))
+    .toBeVisible();
+  await dropdown.getByRole('option', { name: /Tanya Dokumenku/ }).click();
+  await expect(page.getByRole('heading', { name: /Tanya Dokumenku/ }))
+    .toBeVisible();
+});

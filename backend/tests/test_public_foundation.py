@@ -76,7 +76,7 @@ def test_public_foundation_end_to_end_with_fake_provider():
             return "Hasil fake terpusat.", "openai-compatible", "fake-model"
         providers.generate = fake_generate
 
-        client = TestClient(app)
+        client = TestClient(app, base_url="https://app.example.com")
         def auth(token):
             return {"Authorization": f"Bearer {token}"}
 

@@ -17,6 +17,7 @@ says so when that is the case.
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 from urllib.parse import urlparse
@@ -136,6 +137,47 @@ def public_status() -> dict:
     }
 
 
+class KeyReuseConfirmationRequired(ValueError):
+    """Saved key would be sent to a different service/origin."""
+
+
+def _is_loopback_host(hostname: str) -> bool:
+    host = (hostname or "").rstrip(".").lower()
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _origin(cfg: dict) -> tuple:
+    parsed = urlparse(cfg.get("base_url", ""))
+    try:
+        port = parsed.port
+    except ValueError:
+        port = -1
+    port = port or (443 if parsed.scheme == "https" else 80)
+    return (cfg.get("service", ""), parsed.scheme,
+            (parsed.hostname or "").lower(), port)
+
+
+def require_key_reuse_confirmation(new_cfg: dict, previous: dict | None,
+                                   confirm_key_reuse: bool) -> None:
+    """A blank key field must not silently send the saved key to a
+    different service or origin.  Changing only the model (same
+    service + origin) is fine; anything else needs explicit
+    confirmation from the admin in Settings."""
+    if confirm_key_reuse or not previous or not previous.get("api_key"):
+        return
+    if _origin(new_cfg) != _origin(previous):
+        raise KeyReuseConfirmationRequired(
+            "Kunci API tersimpan akan dipakai ke layanan/alamat yang "
+            "berbeda dari sebelumnya. Demi keamanan, konfirmasi dulu "
+            "bahwa kunci itu memang boleh dipakai di alamat baru ini, "
+            "atau tempel kunci yang benar untuk layanan tersebut.")
+
+
 def validate(service: str, base_url: str, model: str,
              api_key: str) -> dict:
     """Validate user input; raise ValueError with a plain message."""
@@ -151,10 +193,29 @@ def validate(service: str, base_url: str, model: str,
             or len(api_key) > _MAX_KEY_LEN:
         raise ValueError("Isiannya kepanjangan. Periksa lagi alamat, "
                          "nama model, dan kunci API-nya.")
-    parsed = urlparse(base_url)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+    if any(c.isspace() for c in base_url):
         raise ValueError("Alamat layanannya belum benar. Contoh: "
                          "https://generativelanguage.googleapis.com/v1beta/openai")
+    parsed = urlparse(base_url)
+    try:
+        parsed_port = parsed.port
+    except ValueError:
+        parsed_port = -1
+    if parsed.scheme not in ("http", "https") or not parsed.hostname \
+            or parsed_port == -1:
+        raise ValueError("Alamat layanannya belum benar. Contoh: "
+                         "https://generativelanguage.googleapis.com/v1beta/openai")
+    if parsed.query or parsed.fragment:
+        raise ValueError("Alamat layanan tidak boleh memuat tanda tanya "
+                         "atau pagar. Isi alamat dasarnya saja ya.")
+    if parsed.scheme == "http" and not _is_loopback_host(parsed.hostname):
+        # A key sent over plain HTTP to the internet can be read in
+        # transit.  Loopback HTTP stays allowed for a provider the
+        # user runs on this same machine.
+        raise ValueError("Alamat layanan internet harus diawali "
+                         "https:// supaya kunci API-mu tidak terkirim "
+                         "terbuka. HTTP hanya boleh untuk layanan di "
+                         "komputer ini sendiri (localhost).")
     if parsed.username or parsed.password:
         raise ValueError("Alamat layanan tidak boleh memuat nama "
                          "pengguna/kata sandi. Kunci API diisi di "
@@ -171,13 +232,17 @@ def validate(service: str, base_url: str, model: str,
 
 
 def save(service: str, base_url: str, model: str, api_key: str,
-         prefer_external: bool = False) -> dict:
+         prefer_external: bool = False,
+         confirm_key_reuse: bool = False) -> dict:
     """Save from the Settings page. An empty key keeps the previously
-    saved key (so the model can be changed without re-pasting)."""
+    saved key (so the model can be changed without re-pasting), but
+    only for the same service/origin unless the admin explicitly
+    confirms reusing it elsewhere."""
     cfg = validate(service, base_url, model, api_key)
     if not cfg["api_key"]:
         previous = _read_saved()
         if previous and previous["api_key"]:
+            require_key_reuse_confirmation(cfg, previous, confirm_key_reuse)
             cfg["api_key"] = previous["api_key"]
         else:
             raise ValueError("Kunci API-nya belum diisi. Tempel kunci "

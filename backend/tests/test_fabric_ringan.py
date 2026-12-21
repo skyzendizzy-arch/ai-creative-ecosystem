@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import main as main_module  # noqa: E402
 from app.main import app  # noqa: E402
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1")
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = json.loads((ROOT / "shared" / "tools.json").read_text(encoding="utf-8"))
 NEW_TOOLS = {

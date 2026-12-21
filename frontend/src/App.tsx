@@ -9,6 +9,7 @@ import { t, L, Lf, LANGUAGES, currentLang, opLabel, studioTagline, shortcutLabel
 import { BatchQueue, BrowserImageStudio, extractScriptForShortVideo, ReadinessPanel, ReviewPanel, ShortVideoPage } from './guided';
 import { DocQaPage } from './docqa';
 import { ProductContentPage } from './product-content';
+import { UrlClipperPage } from './url-clipper';
 import { ExternalProviderPanel } from './external-provider';
 import { HomeChat } from './home-chat';
 import { catalogReadinessCounts, isToolReady, publicReadiness,
@@ -36,7 +37,7 @@ type View =
   | { kind: 'tool'; id: string } | { kind: 'skills' } | { kind: 'agents' }
   | { kind: 'projects' } | { kind: 'history' } | { kind: 'models' }
   | { kind: 'media' } | { kind: 'settings'; focusExternal?: boolean } | { kind: 'docs' }
-  | { kind: 'docqa' }
+  | { kind: 'docqa' } | { kind: 'url-clipper' }
   | { kind: 'shortvideo'; script?: string; title?: string; fromTool?: string };
 
 function modeLabel(tool: Tool, edition: Edition): string {
@@ -173,7 +174,7 @@ function SentenceFinder({ page, label, placeholder, examplesId, examplesEn,
 
 interface UsageStatus { requests_remaining: number; requests_limit: number; units_remaining: number; units_limit: number; resets_at: string }
 
-function AuthGate({ onDone, edition }: { onDone: () => void; edition: string }) {
+function AuthGate({ onDone, edition, registrationOpen }: { onDone: () => void; edition: string; registrationOpen: boolean }) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -199,8 +200,8 @@ function AuthGate({ onDone, edition }: { onDone: () => void; edition: string }) 
       <div className="row">
         <button className="primary" onClick={submit}>
           {mode === 'login' ? L('Masuk') : L('Daftar & masuk')}</button>
-        <button onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-          {mode === 'login' ? L('Belum punya akun?') : L('Sudah punya akun?')}</button>
+{registrationOpen && <button onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
+          {mode === 'login' ? L('Belum punya akun?') : L('Sudah punya akun?')}</button>}
       </div>
     </div>
   );
@@ -215,15 +216,23 @@ export default function App() {
   const [searchActive, setSearchActive] = useState(-1);
   const [backend, setBackend] = useState<'checking' | 'online' | 'offline'>('checking');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Grup "Jalur & halaman lain" adalah state milik pengguna: membuka
+  // halaman di dalam grup membukanya, tetapi render ulang tidak pernah
+  // menutupnya sendiri — hanya pengguna yang menutup lewat summary.
+  const [navMoreOpen, setNavMoreOpen] = useState(false);
   const [authState, setAuthState] = useState<'checking' | 'open' | 'locked'>('checking');
   const [edition, setEdition] = useState<Edition>('local');
   const [editionReady, setEditionReady] = useState(false);
   const [usage, setUsage] = useState<UsageStatus | null>(null);
+  const [registrationOpen, setRegistrationOpen] = useState(true);
+  const [capabilities, setCapabilities] = useState<{ can_backup: boolean; can_view_system: boolean }>({ can_backup: true, can_view_system: true });
   const checkAuth = useCallback(() => {
-    api<{ auth_enabled: boolean; user: unknown; edition?: string; usage?: UsageStatus | null }>('/api/auth/status')
+    api<{ auth_enabled: boolean; user: unknown; edition?: string; usage?: UsageStatus | null; registration_open?: boolean; capabilities?: { can_backup: boolean; can_view_system: boolean } }>('/api/auth/status')
       .then((s) => {
         setEdition(s.edition === 'public' ? 'public' : 'local');
         setUsage(s.usage ?? null);
+        setRegistrationOpen(s.registration_open ?? true);
+        if (s.capabilities) setCapabilities(s.capabilities);
         setAuthState(!s.auth_enabled || s.user ? 'open' : 'locked');
         setEditionReady(true);
       })
@@ -260,6 +269,13 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  useEffect(() => {
+    if (['studio', 'tool', 'skills', 'media', 'shortvideo', 'url-clipper',
+         'docqa', 'models', 'docs'].includes(view.kind)) {
+      setNavMoreOpen(true);
+    }
+  }, [view.kind]);
 
   const go = (v: View) => {
     if (v.kind === 'tool' && toolOf(v.id)
@@ -300,7 +316,9 @@ export default function App() {
   const quickPaths: { label: string; icon: string; target: View }[] = [
     { label: L('Paket Konten Produk'), icon: '✦', target: { kind: 'product-content' } },
     ...(edition !== 'public'
-      ? [{ label: L('Buat video pendek'), icon: '▶', target: { kind: 'shortvideo' } as View }]
+      ? [{ label: L('Buat video pendek'), icon: '▶', target: { kind: 'shortvideo' } as View },
+         { label: L('Clipper dari URL'), icon: '✂', target: { kind: 'url-clipper' } as View },
+         { label: L('Tanya Dokumenku'), icon: '▱', target: { kind: 'docqa' } as View }]
       : []),
     { label: L('Promosi & jualan'), icon: '↗', target: { kind: 'studio', id: 'affiliate' } },
     { label: L('Konten & caption'), icon: '◎', target: { kind: 'studio', id: 'creator' } },
@@ -319,7 +337,7 @@ export default function App() {
     </div></>);
   if (authState === 'locked') return (<>
     <LiveWallpaper />
-    <AuthGate onDone={checkAuth} edition={edition} /></>);
+    <AuthGate onDone={checkAuth} edition={edition} registrationOpen={registrationOpen} /></>);
   return (
     <div className={`shell ${view.kind === 'product-content' ? 'focus-shell' : ''}`}>
       <LiveWallpaper />
@@ -337,15 +355,16 @@ export default function App() {
           {navItem(L('Paket Konten Produk'), '✦', { kind: 'product-content' }, view.kind === 'product-content')}
           {navItem(t('allTools'), '⌕', { kind: 'explore' }, view.kind === 'explore')}
           {navItem(t('projects'), '▤', { kind: 'projects' }, view.kind === 'projects')}
+          {navItem(t('history'), '↺', { kind: 'history' }, view.kind === 'history')}
+          {navItem(t('workflow'), '⬢', { kind: 'agents' }, view.kind === 'agents')}
           {navItem(t('settings'), '⚙', { kind: 'settings' }, view.kind === 'settings')}
-          <details className="nav-more" open={[
-            'studio', 'tool', 'agents', 'skills', 'media', 'shortvideo',
-            'docqa', 'history', 'models', 'docs',
-          ].includes(view.kind)}>
+          <details className="nav-more" open={navMoreOpen}
+                   onToggle={(e) => setNavMoreOpen(e.currentTarget.open)}>
             <summary>{L('Jalur & halaman lain')}</summary>
             <div className="nav-more-list">
               <div className="nav-group">{L('Berdasarkan pekerjaan')}</div>
               {edition !== 'public' && navItem(L('Buat video pendek'), '▶', { kind: 'shortvideo' }, view.kind === 'shortvideo')}
+              {edition !== 'public' && navItem(L('Clipper dari URL'), '✂', { kind: 'url-clipper' }, view.kind === 'url-clipper')}
               {navItem(L('Promosi & jualan'), '↗', { kind: 'studio', id: 'affiliate' },
                 (view.kind === 'studio' && view.id === 'affiliate') ||
                 (view.kind === 'tool' && toolOf(view.id)?.studio === 'affiliate'))}
@@ -363,8 +382,6 @@ export default function App() {
                 (view.kind === 'tool' && toolOf(view.id)?.studio === 'music'))}
               {edition !== 'public' && navItem(L('Olah file & media'), '▣', { kind: 'media' }, view.kind === 'media')}
               <div className="nav-group">{t('others')}</div>
-              {navItem(t('history'), '↺', { kind: 'history' }, view.kind === 'history')}
-              {navItem(t('workflow'), '⬢', { kind: 'agents' }, view.kind === 'agents')}
               {edition !== 'public' && navItem(L('Tanya Dokumenku'), '▱', { kind: 'docqa' }, view.kind === 'docqa')}
               {edition !== 'public' && navItem(t('instructions'), '❖', { kind: 'skills' }, view.kind === 'skills')}
               {edition !== 'public' && navItem(t('models'), '⬡', { kind: 'models' }, view.kind === 'models')}
@@ -472,6 +489,30 @@ export default function App() {
                   </p>
                 ) : (
                   <>
+                    {edition !== 'public' && /(dokumen|pdf|docx|tanya isi|isi dokumen|baca file)/i.test(query) && (
+                      <button type="button" role="option" aria-selected={false}
+                              className="search-option search-docqa"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => { setSearchOpen(false); go({ kind: 'docqa' }); }}>
+                        <span className="search-option-icon" aria-hidden="true">▱</span>
+                        <span className="search-option-copy">
+                          <strong>{L('Tanya Dokumenku')}</strong>
+                          <span>{L('Unggah PDF, Word, atau teksmu, lalu tanyakan isinya dengan sumber yang ditampilkan.')}</span>
+                        </span>
+                        <span className="search-option-mode">{L('Lokal')}</span>
+                      </button>)}
+                    {edition !== 'public' && /(clip|klip|url|viral|potong video|video panjang)/i.test(query) && (
+                      <button type="button" role="option" aria-selected={false}
+                              className="search-option search-url-clipper"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => { setSearchOpen(false); go({ kind: 'url-clipper' }); }}>
+                        <span className="search-option-icon" aria-hidden="true">✂</span>
+                        <span className="search-option-copy">
+                          <strong>{L('Clipper dari URL')}</strong>
+                          <span>{L('Tempel tautan file video langsung, temukan klip berpotensi, lalu render 9:16.')}</span>
+                        </span>
+                        <span className="search-option-mode">{L('Lokal')}</span>
+                      </button>)}
                     {searchSuggestions.map((tool, i) => (
                       <button key={tool.id} type="button" role="option"
                               id={`ace-search-opt-${i}`}
@@ -523,14 +564,15 @@ export default function App() {
         {view.kind === 'tool' && <ToolPage key={view.id} toolId={view.id} go={go} edition={edition} />}
         {view.kind === 'skills' && <SkillsPage go={go} />}
         {view.kind === 'agents' && <AgentsPage go={go} edition={edition} />}
-        {view.kind === 'projects' && <ProjectsPage go={go} />}
-        {view.kind === 'history' && <HistoryPage go={go} />}
+        {view.kind === 'projects' && <ProjectsPage go={go} edition={edition} />}
+        {view.kind === 'history' && <HistoryPage go={go} edition={edition} />}
         {view.kind === 'models' && <ModelsPage go={go} />}
         {view.kind === 'media' && <MediaPage />}
+        {view.kind === 'url-clipper' && <UrlClipperPage edition={edition} goProduct={() => go({ kind: 'product-content' })} goShortVideo={() => go({ kind: 'shortvideo' })} goMedia={() => go({ kind: 'media' })} />}
         {view.kind === 'shortvideo' && <ShortVideoPage goToTool={(id) => go({ kind: 'tool', id })} initialScript={view.script ?? ''} initialTitle={view.title ?? ''} fromToolName={view.fromTool ?? ''} />}
         {view.kind === 'docqa' && <DocQaPage />}
-        {view.kind === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} focusExternal={view.focusExternal} edition={edition} usage={usage} />}
-        {view.kind === 'docs' && <DocsPage />}
+        {view.kind === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} focusExternal={view.focusExternal} edition={edition} usage={usage} capabilities={capabilities} />}
+        {view.kind === 'docs' && <DocsPage edition={edition} />}
       </main>
     </div>
   );
@@ -970,10 +1012,13 @@ function Dashboard({ go, edition, usage }: { go: Go; edition: Edition; usage: Us
     target: View; accent: string;
   }[] = [
     {
-      icon: '▶', title: L('Buat video pendek'),
-      result: L('Dari ide atau naskah menjadi adegan, caption, dan video siap posting.'),
-      examples: L('Hook · skrip · subtitle · render'),
-      target: edition === 'public' ? { kind: 'studio', id: 'creator' } : { kind: 'shortvideo' },
+      icon: '▶',
+      title: edition === 'public' ? L('Buat video pendek') : L('Video & Clipper'),
+      result: edition === 'public'
+        ? L('Dari ide atau naskah menjadi adegan, caption, dan video siap posting.')
+        : L('Buat video dari ide/produk, atau tempel tautan video untuk menemukan klip berpotensi.'),
+      examples: L('Buat video · clipper URL · subtitle · render'),
+      target: edition === 'public' ? { kind: 'studio', id: 'creator' } : { kind: 'url-clipper' },
       accent: '#0284c7',
     },
     {
@@ -1174,7 +1219,7 @@ function Dashboard({ go, edition, usage }: { go: Go; edition: Edition; usage: Us
           <p>{Lf('Katalog lengkap tetap ada: {0} tools siap dijelajahi dan dicari berdasarkan nama, hasil, atau cara kerjanya.', visibleTools.length)}</p>
         </div>
         <div className="catalog-layer-actions">
-          <button className="btn primary" onClick={() => go({ kind: 'explore' })}>
+          <button className="btn" onClick={() => go({ kind: 'explore' })}>
             {L('Buka katalog')} →
           </button>
           <div className="catalog-studio-links">
@@ -1305,10 +1350,16 @@ function StudioPage({ go, studioId, edition }: {
             {L('Mulai paket konten')} →
           </button>)}
         {studio.id === 'clipper' && edition !== 'public' && (
-          <button className="btn primary pathway-primary"
-                  onClick={() => go({ kind: 'shortvideo' })}>
-            {L('Buat video pendek')} →
-          </button>)}
+          <div className="actions wrap pathway-actions">
+            <button className="btn primary pathway-primary"
+                    onClick={() => go({ kind: 'url-clipper' })}>
+              {L('Clipper dari URL')} →
+            </button>
+            <button className="btn pathway-primary"
+                    onClick={() => go({ kind: 'shortvideo' })}>
+              {L('Buat video pendek')}
+            </button>
+          </div>)}
       </div>
       {studioTools.length > 0
         ? <div className="tool-grid">{studioTools.map((tool) => (
@@ -2114,7 +2165,7 @@ function AgentsPage({ go, edition }: { go: Go; edition: Edition }) {
   );
 }
 
-function ProjectsPage({ go }: { go: Go }) {
+function ProjectsPage({ go, edition }: { go: Go; edition: Edition }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [query, setQuery] = useState('');
   const [tagFilter, setTagFilter] = useState('');
@@ -2176,7 +2227,9 @@ function ProjectsPage({ go }: { go: Go }) {
   return (
     <section>
       <h1 className="page-title">{t('projects')}</h1>
-      <p className="muted">{L('Semua hasil kerjamu tersimpan aman di perangkat ini — tidak ada yang dikirim ke internet. Klik Buka untuk mengedit (perubahan tersimpan otomatis), atau klik Unduh pada proyek di daftar untuk mengunduhnya langsung tanpa membuka dulu.')}</p>
+      <p className="muted">{edition === 'public'
+        ? L('Proyekmu tersimpan di server edisi publik untuk akunmu, jadi bisa dibuka lagi saat kamu masuk. Brief yang kamu kirim ke tool AI terpusat terkirim ke layanan AI untuk diproses. Klik Buka untuk mengedit (perubahan tersimpan otomatis), atau klik Unduh untuk mengunduhnya langsung.')
+        : L('Semua hasil kerjamu tersimpan aman di perangkat ini — tidak ada yang dikirim ke internet. Klik Buka untuk mengedit (perubahan tersimpan otomatis), atau klik Unduh pada proyek di daftar untuk mengunduhnya langsung tanpa membuka dulu.')}</p>
       {notice && <div className="banner ok">{notice}</div>}
       <SentenceFinder page="projects"
         label={'🧭 Ceritakan maumu di halaman ini (mis. "proyek lamaku mana ya")'}
@@ -2279,7 +2332,7 @@ function ProjectsPage({ go }: { go: Go }) {
   );
 }
 
-function HistoryPage({ go }: { go: Go }) {
+function HistoryPage({ go, edition }: { go: Go; edition: Edition }) {
   const [items, setItems] = useState<Execution[]>([]);
   const [total, setTotal] = useState(0);
   const [query, setQuery] = useState('');
@@ -2434,7 +2487,9 @@ function HistoryPage({ go }: { go: Go }) {
   return (
     <section>
       <h1 className="page-title">{t('history')}</h1>
-      <p className="muted">{L('Riwayat eksekusi skill di perangkat ini.')}</p>
+      <p className="muted">{edition === 'public'
+        ? L('Riwayat pemakaian akunmu, tersimpan di server edisi publik. Brief yang kamu kirim ke AI terpusat tercatat di sini beserta hasilnya; kamu bisa menghapusnya kapan pun.')
+        : L('Riwayat eksekusi skill di perangkat ini.')}</p>
       <SentenceFinder page="history"
         label={'🧭 Ceritakan maumu di halaman ini (mis. "hasil kemarin mana ya")'}
         placeholder={'Mis. hapus riwayat lama…'}
@@ -3684,14 +3739,15 @@ function MediaPage() {
   );
 }
 
-function SettingsPage({ theme, setTheme, focusExternal, edition, usage }: {
+function SettingsPage({ theme, setTheme, focusExternal, edition, usage, capabilities }: {
   theme: 'dark' | 'light'; setTheme: (t: 'dark' | 'light') => void;
   focusExternal?: boolean; edition: string; usage: UsageStatus | null;
+  capabilities: { can_backup: boolean; can_view_system: boolean };
 }) {
   const [system, setSystem] = useState<Record<string, unknown> | null>(null);
   const [apiUrlInput, setApiUrlInput] = useState(
     () => localStorage.getItem('ace-api-url') ?? '');
-  useEffect(() => { if (edition !== 'public') api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, [edition]);
+  useEffect(() => { if (edition !== 'public' && capabilities.can_view_system) api<Record<string, unknown>>('/api/system').then(setSystem).catch(() => {}); }, [edition, capabilities.can_view_system]);
   useEffect(() => {
     if (!focusExternal) return;
     const el = document.getElementById('settings-external-provider');
@@ -3730,7 +3786,7 @@ function SettingsPage({ theme, setTheme, focusExternal, edition, usage }: {
           }}>{L('Simpan & muat ulang')}</button>
         </div>
       </div>
-      <div className="panel">
+      {capabilities.can_backup && <div className="panel">
         <h3>{L('Cadangan data')}</h3>
         <p className="muted small">{L('Simpan salinan seluruh datamu (proyek, alur otomatis, jadwal, akun) dalam satu file ZIP. Kalau pindah perangkat atau ada masalah, pulihkan dari file itu — data lama tetap disimpan sebagai cadangan pengaman.')}</p>
         <div className="actions">
@@ -3756,8 +3812,8 @@ function SettingsPage({ theme, setTheme, focusExternal, edition, usage }: {
               if (resp.ok) location.reload();
             }} /></label>
         </div>
-      </div>
-      <div className="panel">
+      </div>}
+      {capabilities.can_view_system && <div className="panel">
         <h3>{L('Perangkat ini')}</h3>
         {system ? (
           <ul>
@@ -3768,7 +3824,7 @@ function SettingsPage({ theme, setTheme, focusExternal, edition, usage }: {
           </ul>
         ) : <p className="muted">{L('Mesin aplikasi belum menyala, jadi info perangkat belum bisa ditampilkan. Nyalakan lewat file mulai di folder proyek.')}</p>}
         <p className="muted small">{L('Pengaturan lanjutan untuk pengguna teknis ada di README. Kunci layanan internet yang kamu pasang tersimpan hanya di folder data mesin ini, tidak pernah ditampilkan lagi di halaman web.')}</p>
-      </div>
+      </div>}
       </>)}
       <div className="panel">
         <h3>{L('Prinsip proyek')}</h3>
@@ -3784,7 +3840,48 @@ function SettingsPage({ theme, setTheme, focusExternal, edition, usage }: {
   );
 }
 
-function DocsPage() {
+function DocsPage({ edition }: { edition: Edition }) {
+  // Panduan sadar edisi: edisi publik tidak menyuruh memasang Ollama,
+  // menjalankan file mulai, atau mengurus kunci API — AI berjalan
+  // terpusat, data akun tersimpan di server, dan hanya tool yang
+  // benar-benar siap yang ditawarkan.
+  if (edition === 'public') {
+    const steps: [string, string][] = [
+      [L('1. Masuk ke akunmu'),
+       L('Kamu tinggal pakai dari browser — tidak perlu memasang Ollama, menjalankan mesin lokal, atau mengurus kunci API.')],
+      [L('2. Pilih kebutuhanmu di Beranda'),
+       Lf('Klik kartu kebutuhan (mis. paket konten produk, promosi, caption) atau cari tool lewat kolom pencarian. Ada {0} tools siap di edisi publik.', readinessCounts.publicReady)],
+      [L('3. Ceritakan kebutuhanmu'),
+       L('Di halaman tool, isi kolom brief dengan kata-katamu sendiri: untuk siapa, gaya apa, tujuannya apa. Brief itu terkirim ke AI terpusat untuk diproses, jadi jangan tulis rahasia pribadi di dalamnya.')],
+      [L('4. Klik "Buat Hasilnya"'),
+       L('Tool AI terpusat memakai jatah harianmu; sisa jatah terlihat di kiri bawah. Tool yang berjalan di browser memberi hasil langsung tanpa memakai jatah dan dilabeli bukan AI.')],
+      [L('5. Tool media belum tersedia di publik'),
+       L('Mengolah file video/audio/gambar dan Clipper dari URL belum tersedia di edisi publik karena worker media publik belum siap, jadi tidak ditampilkan sebagai bisa dipakai.')],
+      [L('6. Simpan hasilmu'),
+       L('Hasil yang kamu simpan masuk ke Proyek Saya dan tercatat di Riwayat akunmu di server edisi publik. Kamu bisa membuka, mengunduh, dan menghapusnya kapan pun.')],
+    ];
+    return (
+      <section>
+        <h1 className="page-title">{t('guide')}</h1>
+        <p className="muted">{Lf('Panduan singkat edisi publik: {0} tools siap pakai dari browser, AI berjalan terpusat dengan jatah harian terbatas, dan proyek serta riwayat akunmu tersimpan di server.', readinessCounts.publicReady)}</p>
+        <div className="list">
+          {steps.map(([title, note]) => (
+            <div key={title} className="list-row">
+              <div className="grow"><strong>{title}</strong>
+                <div className="muted small">{note}</div></div>
+            </div>))}
+        </div>
+        <div className="panel">
+          <h3>{L('Kalau ada yang tidak jalan')}</h3>
+          <ul>
+            <li><strong>{L('Jatah AI habis')}</strong>{L('— jatah harian terbatas supaya layanan adil untuk semua. Tool browser tetap bisa dipakai, dan jatahmu terisi lagi besok.')}</li>
+            <li><strong>{L('Tool media tidak ada tombolnya')}</strong>{L('— itu disengaja: worker media publik belum siap, jadi kami tidak menampilkan tombol palsu.')}</li>
+            <li><strong>{L('Hasil belum sesuai')}</strong>{L('— perjelas brief-mu: sebutkan untuk siapa, gaya apa, dan fakta produk yang benar, lalu buat lagi.')}</li>
+          </ul>
+        </div>
+      </section>
+    );
+  }
   const steps: [string, string][] = [
     [L('1. Nyalakan mesin aplikasi'),
      L('Klik dua kali file "mulai" di folder proyek (mulai.bat di Windows). ') +

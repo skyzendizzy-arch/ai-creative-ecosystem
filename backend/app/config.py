@@ -33,6 +33,10 @@ def _env_tuple(name: str, default: str = "") -> tuple[str, ...]:
     return tuple(item.strip() for item in os.getenv(name, default).split(",") if item.strip())
 
 
+def _env_bool(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
 @dataclass(frozen=True)
 class Settings:
     edition: str = os.getenv("ACE_EDITION", "local").strip().lower()
@@ -48,6 +52,14 @@ class Settings:
     cors_origins: tuple[str, ...] = _env_tuple(
         "ACE_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     cors_origins_explicit: bool = "ACE_CORS_ORIGINS" in os.environ
+    # Host tambahan yang sengaja diizinkan (self-host/LAN), format
+    # "host" atau "host:port" dipisah koma. Tanpa ini hanya loopback
+    # (edisi lokal) dan host dari ACE_CORS_ORIGINS eksplisit yang lolos
+    # pemeriksaan Host anti DNS-rebinding.
+    allowed_hosts: tuple[str, ...] = _env_tuple("ACE_ALLOWED_HOSTS")
+    # Registrasi lokal ditutup setelah akun pertama (admin) dibuat,
+    # kecuali operator sengaja membukanya untuk mesin bersama.
+    allow_local_registration: bool = _env_bool("ACE_ALLOW_LOCAL_REGISTRATION")
     session_secret: str = field(default=os.getenv("ACE_SESSION_SECRET", ""), repr=False)
     operator_secret: str = field(default=os.getenv("ACE_OPERATOR_SECRET", ""), repr=False)
     operator_usernames: tuple[str, ...] = _env_tuple("ACE_OPERATOR_USERNAMES")
@@ -83,12 +95,41 @@ def _is_safe_public_origin(origin: str) -> bool:
     return parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1", "::1")
 
 
+def _is_valid_allowed_host(entry: str) -> bool:
+    if not entry or entry == "*" or any(
+            ch.isspace() or ch in "/*@?#_\\" for ch in entry):
+        return False
+    host, port = entry, None
+    if entry.startswith("["):
+        end = entry.find("]")
+        if end < 0:
+            return False
+        host, rest = entry[1:end], entry[end + 1:]
+        if rest:
+            if not rest.startswith(":"):
+                return False
+            port = rest[1:]
+    elif entry.count(":") == 1:
+        host, port = entry.rsplit(":", 1)
+    # Bare IPv6 (many colons) is a host without a port.
+    if not host:
+        return False
+    if port is not None and not (port.isdigit() and 1 <= int(port) <= 65535):
+        return False
+    return True
+
+
 def validate_settings(candidate: Settings) -> None:
     """Raise ValueError when a configuration is unsafe or incomplete."""
     if candidate.edition not in ("local", "public"):
         raise ValueError("ACE_EDITION harus 'local' atau 'public'.")
     if candidate.max_upload_mb <= 0:
         raise ValueError("ACE_MAX_UPLOAD_MB harus bilangan positif.")
+    for entry in candidate.allowed_hosts:
+        if not _is_valid_allowed_host(entry):
+            raise ValueError(
+                "ACE_ALLOWED_HOSTS harus berisi host atau host:port "
+                "tanpa skema/path/wildcard, mis. 192.168.1.10:8000.")
     if not candidate.is_public:
         return
     problems: list[str] = []

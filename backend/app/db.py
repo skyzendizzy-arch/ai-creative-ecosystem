@@ -69,6 +69,20 @@ CREATE TABLE IF NOT EXISTS validation_events (
     event_type TEXT NOT NULL, duration_seconds INTEGER,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS url_clip_jobs (
+    id TEXT PRIMARY KEY, owner_id TEXT,
+    source_host TEXT NOT NULL, source_name TEXT NOT NULL,
+    source_path TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'queued',
+    stage TEXT NOT NULL DEFAULT 'queued', error_message TEXT NOT NULL DEFAULT '',
+    error_code TEXT NOT NULL DEFAULT '',
+    duration_seconds REAL NOT NULL DEFAULT 0,
+    size_bytes INTEGER NOT NULL DEFAULT 0,
+    transcript_status TEXT NOT NULL DEFAULT 'unavailable',
+    transcript_language TEXT DEFAULT '', method TEXT NOT NULL,
+    metadata_json TEXT DEFAULT '{}', suggestions_json TEXT DEFAULT '[]',
+    segments_json TEXT DEFAULT '[]', created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ai_usage (
     id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, period TEXT NOT NULL,
     feature TEXT NOT NULL, provider TEXT DEFAULT '', model TEXT DEFAULT '',
@@ -137,8 +151,26 @@ def init_db() -> None:
                 f"CREATE INDEX IF NOT EXISTS idx_{table}_owner "
                 f"ON {table}(owner_id, created_at)")
         conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_url_clip_jobs_owner "
+            "ON url_clip_jobs(owner_id, created_at)")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_url_clip_jobs_expiry "
+            "ON url_clip_jobs(expires_at)")
+        conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_product_packages_product "
             "ON product_packages(product_id, created_at)")
+        # v5.62.0: progres tahap Clipper yang nyata (queued ->
+        # downloading -> checking -> transcribing -> scoring ->
+        # ready/failed) disimpan agar bisa di-polling.
+        clip_columns = {row[1] for row in
+                        conn.execute("PRAGMA table_info(url_clip_jobs)")}
+        for column, ddl in (
+                ("stage", "TEXT NOT NULL DEFAULT ''"),
+                ("error_message", "TEXT NOT NULL DEFAULT ''"),
+                ("error_code", "TEXT NOT NULL DEFAULT ''")):
+            if column not in clip_columns:
+                conn.execute(
+                    f"ALTER TABLE url_clip_jobs ADD COLUMN {column} {ddl}")
 
 
 def rows_to_dicts(rows: list[sqlite3.Row], json_fields: tuple[str, ...] = ()) -> list[dict[str, Any]]:

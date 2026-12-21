@@ -42,6 +42,12 @@ async function mockPublic(page: Page, executeRequests: string[]) {
     }
     if (url.pathname === '/api/usage') return json({ usage });
     if (url.pathname === '/api/projects') return json({ projects: [] });
+    if (url.pathname === '/api/projects/templates/list') {
+      return json({ templates: [] });
+    }
+    if (url.pathname === '/api/executions') {
+      return json({ executions: [], total: 0, matched: 0, studio_counts: {} });
+    }
     if (url.pathname === '/api/habits/patterns') {
       return json({ enabled: true, patterns: [{
         from_tool_id: 'creator-hook-generator',
@@ -125,4 +131,31 @@ test('katalog publik HP 360px tanpa overflow', async ({ page }) => {
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('teks Proyek/Riwayat/Panduan sadar edisi publik', async ({ page }) => {
+  const executeRequests: string[] = [];
+  await mockPublic(page, executeRequests);
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: /Navigasi utama/ });
+
+  await nav.getByRole('button', { name: /Proyek Saya/ }).click();
+  await expect(page.getByText(/tersimpan di server edisi publik/)).toBeVisible();
+  await expect(page.getByText(/terkirim ke layanan AI/)).toBeVisible();
+  await expect(page.locator('body'))
+    .not.toContainText('tidak ada yang dikirim ke internet');
+
+  await nav.getByRole('button', { name: /Riwayat/ }).click();
+  await expect(page.getByText(/tersimpan di server edisi publik/)).toBeVisible();
+  await expect(page.getByText(/Brief yang kamu kirim ke AI terpusat/))
+    .toBeVisible();
+  await expect(page.locator('body'))
+    .not.toContainText('Riwayat eksekusi skill di perangkat ini');
+
+  await nav.locator('.nav-more summary').click();
+  await nav.getByRole('button', { name: /Panduan/ }).click();
+  await expect(page.getByText(/73 tools siap pakai dari browser/)).toBeVisible();
+  await expect(page.getByText(/tidak perlu memasang Ollama/)).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Klik dua kali file');
+  await expect(page.locator('body')).not.toContainText('Ada 97 tools');
 });
